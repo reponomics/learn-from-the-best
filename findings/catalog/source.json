@@ -1,0 +1,13 @@
+{
+  "catalog_sha256": "522d0eb9c692b9603f6baab3660d7e01b4b4fa409cac3497a1dccb10c53b6017",
+  "checked_at": "2026-12-02T08:18:08.126937+00:00",
+  "files": {
+    "LICENSE": "d579030dcd292b0925056544b00fe6e6895dcd68c1b8ae1d38014e376ef631d9",
+    "config/locales/en.yml": "2dec2815dafb6444e2213ea224dab22633164f618c6297c3d511bcd6c4a8b5e8",
+    "criteria/baseline_criteria.yml": "e6225fc05b8e58f6aaa5cd6d0f39bd050c6ba9bef8c8a8b40adaf42e2ff37b91",
+    "criteria/criteria.yml": "ca39078ee02032152210f0816add8b096a78d5c6d2f31f90e1de948ec190b1b9"
+  },
+  "generator_sha256": "03f289451a96ebdddf416c6dd8a07a4566a08592ab132604c9ee0ca36bd87390",
+  "repository": "https://github.com/ossf/best-practices-badge",
+  "revision": "32447ea1c63d44c6b8bb749779979d5781d5a773"
+}

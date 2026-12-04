@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python ${{ matrix.python-version }} — lint, types, tests and coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.13']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements-catalog.txt
+            requirements-dev.txt
+            requirements-service.txt
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # Python HTTP integration tests exercise the real compiled browser assets.
+      - name: Install locked dependencies
+        run: make setup-python-dev frontend-install
+      - name: Generate the current criterion catalog for integration tests
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: make catalog-refresh
+      - name: Python lint
+        run: make python-lint
+      - name: Python type checking
+        run: make python-typecheck
+      - name: Python tests and branch coverage
+        run: make python-coverage
+      - name: Retain Python coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-coverage-${{ matrix.python-version }}
+          path: output/coverage/python/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  typescript:
+    name: TypeScript and Vue — lint, types, tests, coverage and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install locked frontend dependencies
+        run: make frontend-install
+      - name: TypeScript and Vue lint
+        run: make frontend-lint
+      - name: TypeScript and Vue type checking
+        run: make frontend-typecheck
+      - name: Frontend tests and coverage
+        run: make frontend-test
+      - name: Production frontend build
+        run: make frontend-build
+      - name: Retain frontend coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: typescript-coverage
+          path: web/coverage/
+          if-no-files-found: ignore
+          retention-days: 14

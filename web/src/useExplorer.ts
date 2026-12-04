@@ -1,0 +1,51 @@
+import { computed, ref } from 'vue'
+import { defaults, removeFilter, projectResults } from './search'
+import type { Criterion, Filters, Project, SearchTarget, Suggestion } from './types'
+
+export function useExplorer() {
+  const filters = ref<Filters>(defaults()), query = ref(''), input = ref('')
+  const target = ref<SearchTarget>('responses')
+  const selection = computed(() => ({ query: query.value, filters: filters.value }))
+  const isProjects = computed(() => projectResults(filters.value))
+  function changeInput(value: string) {
+    if (filters.value.includeEmpty && target.value === 'responses') return
+    input.value = value; if (target.value === 'responses') query.value = value
+  }
+  function find(kind: SearchTarget) {
+    if (kind === 'responses' && isProjects.value) {
+      filters.value = { ...filters.value, conditions: [], projectsOnly: false }
+    }
+    target.value = kind; input.value = kind === 'responses' ? query.value : ''
+  }
+  function returnToSearch() { target.value = isProjects.value ? 'projects' : 'responses'; input.value = isProjects.value ? '' : query.value }
+  function choose(option: Suggestion) {
+    if (option.project) filterProject(option.project)
+    if (option.language && !filters.value.languages.some(item => item.id === option.language!.id)) filters.value.languages.push(option.language)
+    if (option.criterion) filterCriterion(option.criterion)
+    returnToSearch()
+  }
+  function clearFilters() {
+    filters.value = defaults(); input.value = query.value; target.value = 'responses'
+  }
+  function reset() { query.value = ''; clearFilters() }
+  function browse(project: Project) { reset(); filters.value.projects = [project] }
+  function filterProject(project: Project) {
+    if (!filters.value.projects.some(item => item.id === project.id)) filters.value.projects.push(project)
+  }
+  function filterCriterion(criterion: Criterion) {
+    if (isProjects.value) find('responses')
+    if (!filters.value.criteria.some(item => item.id === criterion.id)) filters.value.criteria.push(criterion)
+    filters.value.metalLevel = 'all'; filters.value.baselineLevel = 'all'
+  }
+  function remove(key: keyof Filters) { filters.value = removeFilter(filters.value, key) }
+  function updateFilters(value: Filters) {
+    const wasProjects = isProjects.value
+    filters.value = value
+    if (value.includeEmpty) {
+      query.value = ''; input.value = ''; target.value = 'responses'
+      filters.value = { ...value, conditions: [], projectsOnly: false }
+    } else if (wasProjects !== isProjects.value) returnToSearch()
+  }
+  return { filters, query, input, target, selection, isProjects, changeInput, find, choose, clearFilters, reset, browse,
+    filterProject, filterCriterion, remove, updateFilters }
+}

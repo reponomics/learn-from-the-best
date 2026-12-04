@@ -1,0 +1,146 @@
+name: Daily data and weekly Findings refresh
+
+on:
+  schedule:
+    - cron: '23 7 * * 0,2-6' # Search only, 07:23 UTC except Monday.
+    - cron: '23 7 * * 1' # Monday: search and Findings, 07:23 UTC.
+  workflow_dispatch:
+    inputs:
+      refresh_findings:
+        description: Recalculate Findings too (required for the first deployment)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# A deployment must finish before the next refresh can start.
+concurrency:
+  group: weekly-data-production
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    uses: ./.github/workflows/ci.yml
+
+  refresh-and-deploy:
+    needs: quality
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      APP: ${{ secrets.FLY_APP_NAME }}
+      SNAPSHOT_DIR: data/raw/daily
+      SNAPSHOT: data/raw/daily/projects.json
+      IMAGE: best-practices-data:ci
+      REFRESH_FINDINGS: ${{ github.event.schedule == '23 7 * * 1' || inputs.refresh_findings == true }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check deployment configuration
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          test -n "$APP" || { echo 'Set the FLY_APP_NAME repository secret.'; exit 1; }
+          test -n "$FLY_API_TOKEN" || { echo 'Set the FLY_API_TOKEN repository secret.'; exit 1; }
+          [[ "$APP" =~ ^[a-z0-9][a-z0-9-]*[a-z0-9]$ ]] || { echo 'Invalid Fly app name.'; exit 1; }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: make setup-catalog
+      - name: Fetch the upstream dataset and reconcile the public count
+        run: make fetch
+      - name: Refresh criterion wording from upstream production
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: make catalog-refresh
+      - name: Refresh search indexes
+        run: make refresh-index
+      - name: Recalculate weekly Findings
+        id: analysis
+        if: env.REFRESH_FINDINGS == 'true'
+        run: make findings-refresh
+      - uses: superfly/flyctl-actions/setup-flyctl@fc53c09e1bc3be6f54706524e3b82c4f462f77be # 1.5
+        with:
+          version: '0.5.25'
+      - name: Reuse the deployed Findings for a search-only refresh
+        id: restore
+        if: env.REFRESH_FINDINGS != 'true'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          flyctl auth docker
+          make findings-restore FLY=flyctl
+      - name: Build the deployment image
+        run: make container-build
+      - name: Verify the image with production resource limits
+        run: make container-check
+      - name: Deploy the tested image
+        id: deploy
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          REGISTRY_IMAGE: registry.fly.io/${{ secrets.FLY_APP_NAME }}:current
+        run: make deploy-image FLY=flyctl
+      - name: Verify the deployed dataset and application
+        id: verify
+        run: make smoke BASE_URL="https://${APP}.fly.dev"
+      - name: Summarize the refresh
+        if: always()
+        env:
+          DEPLOY_RESULT: ${{ steps.deploy.outcome }}
+          VERIFY_RESULT: ${{ steps.verify.outcome }}
+          ANALYSIS_RESULT: ${{ steps.analysis.outcome }}
+          RESTORE_RESULT: ${{ steps.restore.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          provenance = {}
+          report = Path('data/refresh-report.json')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              if report.exists():
+                  data = json.loads(report.read_text())
+                  provenance['dataset'] = data['dataset']
+                  mode = 'rebuilt' if data['rebuilt'] else 'reused after validation'
+                  summary.write(f"Index: {mode}. Projects: {data['dataset']['projects']:,}.\n\n")
+                  summary.write(f"Retrieval: {data['dataset'].get('acquisition_started_at', 'not recorded')} to {data['dataset'].get('acquisition_completed_at', 'not recorded')}.\n\n")
+                  summary.write(f"Snapshot SHA-256: `{data['dataset']['snapshot_sha256']}`\n\n")
+              else:
+                  summary.write('No validated refresh artifact was produced.\n\n')
+              publication = Path('analysis/published/current.json')
+              if publication.exists() and 'success' in (os.environ['ANALYSIS_RESULT'], os.environ['RESTORE_RESULT']):
+                  manifest = json.loads(publication.read_text())
+                  mode = 'recalculated' if os.environ['ANALYSIS_RESULT'] == 'success' else 'reused from deployed image'
+                  provenance['findings'] = {'generation': manifest['generation'], 'analysis': manifest['analysis'],
+                                            'snapshot': manifest['snapshot'], 'mode': mode}
+                  summary.write(f"Findings: {mode}.\n\n")
+                  summary.write(f"Findings generation: `{manifest['generation']}`. Studies: {len(manifest['studies'])}.\n\n")
+                  summary.write(f"Analysis: {manifest['analysis']['started_at']} to {manifest['analysis']['completed_at']}.\n\n")
+              else:
+                  summary.write('No complete Findings publication was prepared by this run.\n\n')
+              catalog_source = Path('catalog/source.json')
+              if catalog_source.exists():
+                  catalog = json.loads(catalog_source.read_text())
+                  provenance['catalog_revision'] = catalog['revision']
+                  summary.write(f"Criterion catalog: `{catalog['revision']}`. Checked: {catalog['checked_at']}.\n\n")
+              count_report = Path('data/raw/daily/count-check.json')
+              if count_report.exists():
+                  count_check = json.loads(count_report.read_text())
+                  provenance['count_check'] = count_check['status']
+                  summary.write(f"Public project count check: {count_check['status']}.\n\n")
+              provenance['deployment'] = os.environ['DEPLOY_RESULT']
+              provenance['verification'] = os.environ['VERIFY_RESULT']
+              summary.write(f"Deployment: {os.environ['DEPLOY_RESULT']}. Public verification: {os.environ['VERIFY_RESULT']}.\n")
+          Path('data').mkdir(exist_ok=True)
+          Path('data/refresh-provenance.json').write_text(json.dumps(provenance, indent=2) + '\n')
+          PY
+      - name: Retain operational metadata without assessment data
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: refresh-provenance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: data/refresh-provenance.json
+          if-no-files-found: ignore
+          retention-days: 30

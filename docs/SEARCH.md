@@ -1,0 +1,31 @@
+# Response search
+
+A "response," here, generally refers to the text that is entered by a bestpractices.dev user into the "justification" field that typically accompanies a criterion in the assessment UI. For criteria that have a non-"?" value, it is also used to refer to the assessment's "status," especially when the justification is absent. More broadly, it can easily be read as: "whatever the user has submitted for this criterion, if they have submitted anything."
+
+## Search and filters
+
+The search field matches response text when the "Justifications" toggle is enabled; if the toggle is set to "All Responses," the results contain responses with or without justifications. The filter tabs apply narrowing conditions over the result set. Multiple selections within one field match any selected value (OR). Separate constraints intersect (AND), including Metal and Baseline score ranges and criterion and category selections, even when they share a tab. The **Criterion**, **Language**, and **Project** filter tabs accept multiple selections, shown as individually removable chips.
+
+**Responses** matches literal, case-insensitive substrings of 3–200 characters. With justifications required, global results preserve project order from the snapshot (starting from 1, ascending; this generally corresponds to the date that the project was registered on the website) and follow upstream criterion presentation order within each project, with 30 responses per page. If a criterion ID is shared across multiple levels, it will appear in the order of its lowest applicable level.
+
+**Justifications:** The "Justifications" toggle, below the search field, determines whether the result set should include all responses that match the other filters, or only those that have non-empty justification bodies. The search input is enabled only when the "Justifications" toggle is enabled.
+
+**Languages** selects exact membership in BadgeApp's recorded `implementation_languages` field; "C" does not match "C++." One-character searches such as "C" and "R" are acceptable. The index preserves the original field, splits comma-separated entries, normalizes capitalization and a small explicit alias set, and retains CII-estimate annotations. Ambiguous entries remain literal choices. Missing or blank values and an explicit `-` remain separate **Unknown language** and **No implementation language** choices.
+
+Reponses are presented on separate cards, which provide quick access to the full response text, the full criterion wording, and links to the response itself as found on bestpractices.dev. Because the application serves data from a dated snapshot, updated daily, it's always possible that the response is stale relative to the upstream source at the time it is access. Daily refreshes reduce the likelihood of this.
+
+## API
+
+Response routes are `/api/search` and `/api/count`.
+
+The response search/count APIs accept repeated `project=<positive ID>` and `criterion=<identifier>` parameters, matching any value within each facet. `include_empty=1` includes recorded criteria without justification alongside populated responses, even without a project filter. A nonempty API `q` still requires matching text; the UI clears `q` when enabling this option. Pagination uses opaque `next_after` values: row-ID cursors for ordinary global browsing, offsets for singleton project browsing and justification-optional browsing. Singleton projects use badge order; justification-optional browsing across projects uses project ID and criterion ID order.
+
+All response/project search and count routes also accept repeated `language` parameters (matching any selected language), using the normalized key returned by `/api/languages?q=` (for example, `python`, `c`, or URL-encoded `c++`). Special keys `@unknown` and `@none` select missing language information and explicitly no implementation language respectively. Omit the parameter to remove the filter. Suggestions return `{languages: [{id, label, count}], total, has_more}`, capped at eight; empty input shows popular choices. Exact membership combines with all other project filters and is included in both count-cache keys. Selected project responses expose `project.implementation_languages` with the original `raw` field, `state`, `annotations`, and ordered normalized `languages`.
+
+For tiered filtering, supply both `gteq` and `lteq`, satisfying `0 <= gteq <= lteq <= 300`. The API accepts empty text with a range and includes both endpoints. Explicit ranges exclude unknown percentages; the UI's default full span omits these parameters and leaves all projects eligible.
+
+## Index and matching semantics
+
+The index uses SQLite FTS5 trigram candidates followed by literal substring verification. Search case-folds text without removing accents or normalizing Unicode. Punctuation is literal, not wildcard syntax. Queries without a three-character literal segment fall back to a scan. Original text is retained for display.
+
+The index builder streams the downloader's one-project-per-line JSON array and retains source records for evidence. The index includes all project, criterion, language, progress, and date indexes.

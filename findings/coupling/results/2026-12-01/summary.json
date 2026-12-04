@@ -1,0 +1,464 @@
+{
+  "criteria": 191,
+  "default_eligible_pairs": 3789,
+  "default_selection": {
+    "limit": 200,
+    "min_n": 100,
+    "min_state": 20,
+    "population": "all",
+    "q": "",
+    "reuse": "all",
+    "scope": "all",
+    "sort": "phi",
+    "track": "all"
+  },
+  "format_version": 1,
+  "highest_phi_pairs": [
+    {
+      "a": "osps_gv_01_02",
+      "agreement_percent": 99.731903,
+      "b": "roles_responsibilities",
+      "cells": [
+        296,
+        1,
+        0,
+        76
+      ],
+      "conditional": {
+        "a_met_given_b_met": 100.0,
+        "a_unmet_given_b_unmet": 98.701299,
+        "b_met_given_a_met": 99.6633,
+        "b_unmet_given_a_unmet": 100.0
+      },
+      "id": "osps_gv_01_02:roles_responsibilities",
+      "marked": 105,
+      "minority": 76,
+      "n": 373,
+      "phi": 0.991811328309189
+    },
+    {
+      "a": "governance",
+      "agreement_percent": 99.457995,
+      "b": "osps_gv_01_02",
+      "cells": [
+        293,
+        0,
+        2,
+        74
+      ],
+      "conditional": {
+        "a_met_given_b_met": 99.322034,
+        "a_unmet_given_b_unmet": 100.0,
+        "b_met_given_a_met": 100.0,
+        "b_unmet_given_a_unmet": 97.368421
+      },
+      "id": "governance:osps_gv_01_02",
+      "marked": 0,
+      "minority": 74,
+      "n": 369,
+      "phi": 0.9834037632841313
+    },
+    {
+      "a": "osps_gv_01_01",
+      "agreement_percent": 98.901099,
+      "b": "roles_responsibilities",
+      "cells": [
+        288,
+        3,
+        1,
+        72
+      ],
+      "conditional": {
+        "a_met_given_b_met": 99.653979,
+        "a_unmet_given_b_unmet": 96.0,
+        "b_met_given_a_met": 98.969072,
+        "b_unmet_given_a_unmet": 98.630137
+      },
+      "id": "osps_gv_01_01:roles_responsibilities",
+      "marked": 0,
+      "minority": 73,
+      "n": 364,
+      "phi": 0.9662169904256752
+    },
+    {
+      "a": "governance",
+      "agreement_percent": 98.885794,
+      "b": "osps_gv_01_01",
+      "cells": [
+        285,
+        1,
+        3,
+        70
+      ],
+      "conditional": {
+        "a_met_given_b_met": 98.958333,
+        "a_unmet_given_b_unmet": 98.591549,
+        "b_met_given_a_met": 99.65035,
+        "b_unmet_given_a_unmet": 95.890411
+      },
+      "id": "governance:osps_gv_01_01",
+      "marked": 0,
+      "minority": 71,
+      "n": 359,
+      "phi": 0.9654009521296532
+    },
+    {
+      "a": "osps_vm_05_01",
+      "agreement_percent": 98.847926,
+      "b": "osps_vm_05_02",
+      "cells": [
+        346,
+        3,
+        2,
+        83
+      ],
+      "conditional": {
+        "a_met_given_b_met": 99.425287,
+        "a_unmet_given_b_unmet": 96.511628,
+        "b_met_given_a_met": 99.140401,
+        "b_unmet_given_a_unmet": 97.647059
+      },
+      "id": "osps_vm_05_01:osps_vm_05_02",
+      "marked": 0,
+      "minority": 85,
+      "n": 434,
+      "phi": 0.9636124919104823
+    },
+    {
+      "a": "osps_gv_01_01",
+      "agreement_percent": 98.962656,
+      "b": "osps_gv_01_02",
+      "cells": [
+        398,
+        4,
+        1,
+        79
+      ],
+      "conditional": {
+        "a_met_given_b_met": 99.749373,
+        "a_unmet_given_b_unmet": 95.180723,
+        "b_met_given_a_met": 99.004975,
+        "b_unmet_given_a_unmet": 98.75
+      },
+      "id": "osps_gv_01_01:osps_gv_01_02",
+      "marked": 0,
+      "minority": 80,
+      "n": 482,
+      "phi": 0.9633218156369074
+    },
+    {
+      "a": "governance",
+      "agreement_percent": 98.417722,
+      "b": "osps_gv_04_01",
+      "cells": [
+        240,
+        4,
+        1,
+        71
+      ],
+      "conditional": {
+        "a_met_given_b_met": 99.585062,
+        "a_unmet_given_b_unmet": 94.666667,
+        "b_met_given_a_met": 98.360656,
+        "b_unmet_given_a_unmet": 98.611111
+      },
+      "id": "governance:osps_gv_04_01",
+      "marked": 0,
+      "minority": 72,
+      "n": 316,
+      "phi": 0.9560207466733908
+    },
+    {
+      "a": "governance",
+      "agreement_percent": 98.192771,
+      "b": "osps_vm_06_01",
+      "cells": [
+        253,
+        4,
+        2,
+        73
+      ],
+      "conditional": {
+        "a_met_given_b_met": 99.215686,
+        "a_unmet_given_b_unmet": 94.805195,
+        "b_met_given_a_met": 98.44358,
+        "b_unmet_given_a_unmet": 97.333333
+      },
+      "id": "governance:osps_vm_06_01",
+      "marked": 0,
+      "minority": 75,
+      "n": 332,
+      "phi": 0.9489483524799497
+    },
+    {
+      "a": "governance",
+      "agreement_percent": 98.176292,
+      "b": "osps_vm_05_01",
+      "cells": [
+        250,
+        4,
+        2,
+        73
+      ],
+      "conditional": {
+        "a_met_given_b_met": 99.206349,
+        "a_unmet_given_b_unmet": 94.805195,
+        "b_met_given_a_met": 98.425197,
+        "b_unmet_given_a_unmet": 97.333333
+      },
+      "id": "governance:osps_vm_05_01",
+      "marked": 0,
+      "minority": 75,
+      "n": 329,
+      "phi": 0.9488101640922815
+    },
+    {
+      "a": "osps_gv_04_01",
+      "agreement_percent": 98.119122,
+      "b": "roles_responsibilities",
+      "cells": [
+        241,
+        1,
+        5,
+        72
+      ],
+      "conditional": {
+        "a_met_given_b_met": 97.96748,
+        "a_unmet_given_b_unmet": 98.630137,
+        "b_met_given_a_met": 99.586777,
+        "b_unmet_given_a_unmet": 93.506494
+      },
+      "id": "osps_gv_04_01:roles_responsibilities",
+      "marked": 0,
+      "minority": 73,
+      "n": 319,
+      "phi": 0.9482925732358449
+    },
+    {
+      "a": "osps_vm_05_01",
+      "agreement_percent": 98.169336,
+      "b": "osps_vm_06_01",
+      "cells": [
+        347,
+        4,
+        4,
+        82
+      ],
+      "conditional": {
+        "a_met_given_b_met": 98.860399,
+        "a_unmet_given_b_unmet": 95.348837,
+        "b_met_given_a_met": 98.860399,
+        "b_unmet_given_a_unmet": 95.348837
+      },
+      "id": "osps_vm_05_01:osps_vm_06_01",
+      "marked": 0,
+      "minority": 86,
+      "n": 437,
+      "phi": 0.9420923606970119
+    },
+    {
+      "a": "governance",
+      "agreement_percent": 98.696319,
+      "b": "roles_responsibilities",
+      "cells": [
+        1129,
+        5,
+        12,
+        158
+      ],
+      "conditional": {
+        "a_met_given_b_met": 98.948291,
+        "a_unmet_given_b_unmet": 96.932515,
+        "b_met_given_a_met": 99.559083,
+        "b_unmet_given_a_unmet": 92.941176
+      },
+      "id": "governance:roles_responsibilities",
+      "marked": 0,
+      "minority": 163,
+      "n": 1304,
+      "phi": 0.9417536541809914
+    },
+    {
+      "a": "governance",
+      "agreement_percent": 97.859327,
+      "b": "osps_vm_05_02",
+      "cells": [
+        247,
+        5,
+        2,
+        73
+      ],
+      "conditional": {
+        "a_met_given_b_met": 99.196787,
+        "a_unmet_given_b_unmet": 93.589744,
+        "b_met_given_a_met": 98.015873,
+        "b_unmet_given_a_unmet": 97.333333
+      },
+      "id": "governance:osps_vm_05_02",
+      "marked": 0,
+      "minority": 75,
+      "n": 327,
+      "phi": 0.9405914131968655
+    },
+    {
+      "a": "osps_br_07_02",
+      "agreement_percent": 98.067633,
+      "b": "osps_vm_05_01",
+      "cells": [
+        326,
+        3,
+        5,
+        80
+      ],
+      "conditional": {
+        "a_met_given_b_met": 98.489426,
+        "a_unmet_given_b_unmet": 96.385542,
+        "b_met_given_a_met": 99.088146,
+        "b_unmet_given_a_unmet": 94.117647
+      },
+      "id": "osps_br_07_02:osps_vm_05_01",
+      "marked": 0,
+      "minority": 83,
+      "n": 414,
+      "phi": 0.9403667708983408
+    },
+    {
+      "a": "osps_gv_01_02",
+      "agreement_percent": 97.994987,
+      "b": "osps_gv_04_01",
+      "cells": [
+        315,
+        8,
+        0,
+        76
+      ],
+      "conditional": {
+        "a_met_given_b_met": 100.0,
+        "a_unmet_given_b_unmet": 90.47619,
+        "b_met_given_a_met": 97.52322,
+        "b_unmet_given_a_unmet": 100.0
+      },
+      "id": "osps_gv_01_02:osps_gv_04_01",
+      "marked": 0,
+      "minority": 76,
+      "n": 399,
+      "phi": 0.9393364366277243
+    },
+    {
+      "a": "governance",
+      "agreement_percent": 97.770701,
+      "b": "osps_br_07_02",
+      "cells": [
+        237,
+        6,
+        1,
+        70
+      ],
+      "conditional": {
+        "a_met_given_b_met": 99.579832,
+        "a_unmet_given_b_unmet": 92.105263,
+        "b_met_given_a_met": 97.530864,
+        "b_unmet_given_a_unmet": 98.591549
+      },
+      "id": "governance:osps_br_07_02",
+      "marked": 0,
+      "minority": 71,
+      "n": 314,
+      "phi": 0.9387754055938091
+    },
+    {
+      "a": "crypto_certificate_verification",
+      "agreement_percent": 99.293785,
+      "b": "crypto_verification_private",
+      "cells": [
+        663,
+        4,
+        1,
+        40
+      ],
+      "conditional": {
+        "a_met_given_b_met": 99.849398,
+        "a_unmet_given_b_unmet": 90.909091,
+        "b_met_given_a_met": 99.4003,
+        "b_unmet_given_a_unmet": 97.560976
+      },
+      "id": "crypto_certificate_verification:crypto_verification_private",
+      "marked": 0,
+      "minority": 41,
+      "n": 708,
+      "phi": 0.9380862862079005
+    },
+    {
+      "a": "copyright_per_file",
+      "agreement_percent": 97.626113,
+      "b": "license_per_file",
+      "cells": [
+        494,
+        4,
+        12,
+        164
+      ],
+      "conditional": {
+        "a_met_given_b_met": 97.628458,
+        "a_unmet_given_b_unmet": 97.619048,
+        "b_met_given_a_met": 99.196787,
+        "b_unmet_given_a_unmet": 93.181818
+      },
+      "id": "copyright_per_file:license_per_file",
+      "marked": 0,
+      "minority": 168,
+      "n": 674,
+      "phi": 0.9380208833653432
+    },
+    {
+      "a": "osps_vm_05_03",
+      "agreement_percent": 98.039216,
+      "b": "osps_vm_06_02",
+      "cells": [
+        327,
+        4,
+        4,
+        73
+      ],
+      "conditional": {
+        "a_met_given_b_met": 98.791541,
+        "a_unmet_given_b_unmet": 94.805195,
+        "b_met_given_a_met": 98.791541,
+        "b_unmet_given_a_unmet": 94.805195
+      },
+      "id": "osps_vm_05_03:osps_vm_06_02",
+      "marked": 0,
+      "minority": 77,
+      "n": 408,
+      "phi": 0.9359673559069329
+    },
+    {
+      "a": "osps_vm_05_02",
+      "agreement_percent": 97.931034,
+      "b": "osps_vm_06_01",
+      "cells": [
+        345,
+        4,
+        5,
+        81
+      ],
+      "conditional": {
+        "a_met_given_b_met": 98.571429,
+        "a_unmet_given_b_unmet": 95.294118,
+        "b_met_given_a_met": 98.853868,
+        "b_unmet_given_a_unmet": 94.186047
+      },
+      "id": "osps_vm_05_02:osps_vm_06_01",
+      "marked": 0,
+      "minority": 85,
+      "n": 435,
+      "phi": 0.9345181867702904
+    }
+  ],
+  "pairs": 18145,
+  "population": {
+    "badge_holders": 5364,
+    "projects": 14662
+  },
+  "study": "coupling"
+}

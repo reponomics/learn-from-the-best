@@ -1,0 +1,45 @@
+{
+  "format_version": 1,
+  "population": {
+    "badge_holders": 5364,
+    "excluded_names": 419,
+    "matching_responses": {
+      "combined": {
+        "all": 182367,
+        "external": 32337,
+        "self": 161733
+      },
+      "name": {
+        "all": 41314,
+        "external": 31193,
+        "self": 12316
+      },
+      "url": {
+        "all": 155450,
+        "external": 1543,
+        "self": 154216
+      }
+    },
+    "projects": 14662,
+    "responses": 523293,
+    "shared_url_identities": 56
+  },
+  "ranked_targets": {
+    "combined": {
+      "all": 5279,
+      "external": 594,
+      "self": 5278
+    },
+    "name": {
+      "all": 1992,
+      "external": 452,
+      "self": 1826
+    },
+    "url": {
+      "all": 5258,
+      "external": 228,
+      "self": 5258
+    }
+  },
+  "study": "mentions"
+}

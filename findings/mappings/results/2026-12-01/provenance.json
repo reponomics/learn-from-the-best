@@ -1,0 +1,39 @@
+{
+  "analyzed_at": "2026-12-03T21:45:57.643848+00:00",
+  "attribution": "OpenSSF Best Practices badge contributors",
+  "code_sha256": {
+    "findings/mappings/run.py": "f9cadc2fd0e1995157f41eb8b7c4ad3b31aa4eb2f2afe875c30dd5326f4e6ceb",
+    "scripts/aggregate_outputs.py": "59949594510cc9c08505847f3cb25381674acaec995ec21d10483ba5cc639a83",
+    "scripts/analyze_mappings.py": "3f8e109586554fd0ab6394272a81f92ba8ca76ed6064e4674c2f91f1db54cfbb",
+    "scripts/criterion_text.py": "c7251854938931324898d0734a929a211fb075603ad5b419ec41db22ee939a90",
+    "scripts/mapping_findings.py": "e93b19000c277599fcda0e7663f403966b85dafc6428b0f3ff91eb902618eaa9",
+    "scripts/provenance.py": "b7fc6c3087d8f13a02b2b4ea48bdf53db4a414c5f977ace46bbc9b86e5a989ea",
+    "scripts/snapshot_reader.py": "a279b3c855a6a9b5e47c2bcf1f999167f4eef904a22e58fafc927393c02e38b1"
+  },
+  "files_sha256": {
+    "rankings.csv": "4276b12d545bf54626dc195c09d6fbdd27c359c97fcef2730a70fa1717fa8254",
+    "summary.json": "9707fd030ed651d9d8f7ad4e006be326aa9d54c585e78819b04571f9cda3b6da"
+  },
+  "format_version": 1,
+  "inputs_sha256": {
+    "catalog/criteria.json": "522d0eb9c692b9603f6baab3660d7e01b4b4fa409cac3497a1dccb10c53b6017",
+    "catalog/source.json": "341e62df2634df8f637af9fa5f686b3d09466e49126085c5e435ff1ca01a3ba8",
+    "mappings/upstream/LICENSE.txt": "d579030dcd292b0925056544b00fe6e6895dcd68c1b8ae1d38014e376ef631d9",
+    "mappings/upstream/baseline_to_metal_map.yml": "b146746b0b688778aa00c668a94f1162564bf858aaa9c6d655fa7b3d4cbeabf9",
+    "mappings/upstream/catalog-source.json": "341e62df2634df8f637af9fa5f686b3d09466e49126085c5e435ff1ca01a3ba8",
+    "mappings/upstream/criteria.json": "522d0eb9c692b9603f6baab3660d7e01b4b4fa409cac3497a1dccb10c53b6017",
+    "mappings/upstream/mapping_detective.rb": "72a3a151fb4bdd0b44b74e34d3f4c419b9302b025417b6c6edf5d9e5f2021b93",
+    "mappings/upstream/source.json": "c1dbaa451cbbbc38772676ac8dabf9529a6c0454ed13cee45a8892e886d55405",
+    "requirements-catalog.txt": "ce3134e8c8d80a0b7997ee507a42d8e6b3521694ea8974d00b00b0b53d34325b"
+  },
+  "license_note": "Source assessment data: CDLA-Permissive-2.0 for content updated on/after 2024-08-23T12:00:00Z; older content CC-BY-3.0 or CC-BY-3.0+. Upstream API license fields can retain older CC labels; preserve supplied rights and attribution. See https://www.bestpractices.dev/en and https://github.com/ossf/best-practices-badge#license.",
+  "python_version": "3.12.4",
+  "snapshot": {
+    "acquisition_completed_at": "2026-12-01T04:18:33.018342+00:00",
+    "acquisition_started_at": "2026-12-01T04:02:11.061456+00:00",
+    "projects": 14662,
+    "sha256": "6ac39dbf9fe37db3d36174180ad3eedbf145c2997ba3bdb2dff8ad9a560446a2"
+  },
+  "source": "https://www.bestpractices.dev/projects.json",
+  "study": "mappings"
+}

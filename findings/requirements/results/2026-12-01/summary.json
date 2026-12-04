@@ -1,0 +1,289 @@
+{
+  "cohorts": [
+    {
+      "eligible": 940,
+      "in_score_band": 940,
+      "level": "passing",
+      "maximum_percentage": 99,
+      "minimum_percentage": 90,
+      "prerequisite_excluded": 0,
+      "remaining_count_distribution": {
+        "1": 193,
+        "2": 174,
+        "3": 139,
+        "4": 127,
+        "5": 95,
+        "6": 104,
+        "7": 107
+      },
+      "score_mismatch_excluded": 1,
+      "verified": 939
+    },
+    {
+      "eligible": 506,
+      "in_score_band": 506,
+      "level": "passing",
+      "maximum_percentage": 99,
+      "minimum_percentage": 95,
+      "prerequisite_excluded": 0,
+      "remaining_count_distribution": {
+        "1": 193,
+        "2": 174,
+        "3": 139
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 506
+    },
+    {
+      "eligible": 193,
+      "in_score_band": 193,
+      "level": "passing",
+      "maximum_percentage": 99,
+      "minimum_percentage": 98,
+      "prerequisite_excluded": 0,
+      "remaining_count_distribution": {
+        "1": 193
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 193
+    },
+    {
+      "eligible": 335,
+      "in_score_band": 351,
+      "level": "silver",
+      "maximum_percentage": 99,
+      "minimum_percentage": 90,
+      "prerequisite_excluded": 16,
+      "remaining_count_distribution": {
+        "1": 144,
+        "2": 79,
+        "3": 46,
+        "4": 39,
+        "5": 27
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 335
+    },
+    {
+      "eligible": 269,
+      "in_score_band": 279,
+      "level": "silver",
+      "maximum_percentage": 99,
+      "minimum_percentage": 95,
+      "prerequisite_excluded": 10,
+      "remaining_count_distribution": {
+        "1": 144,
+        "2": 79,
+        "3": 46
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 269
+    },
+    {
+      "eligible": 144,
+      "in_score_band": 150,
+      "level": "silver",
+      "maximum_percentage": 99,
+      "minimum_percentage": 98,
+      "prerequisite_excluded": 6,
+      "remaining_count_distribution": {
+        "1": 144
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 144
+    },
+    {
+      "eligible": 31,
+      "in_score_band": 34,
+      "level": "gold",
+      "maximum_percentage": 99,
+      "minimum_percentage": 90,
+      "prerequisite_excluded": 3,
+      "remaining_count_distribution": {
+        "1": 19,
+        "2": 12
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 31
+    },
+    {
+      "eligible": 19,
+      "in_score_band": 21,
+      "level": "gold",
+      "maximum_percentage": 99,
+      "minimum_percentage": 95,
+      "prerequisite_excluded": 2,
+      "remaining_count_distribution": {
+        "1": 19
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 19
+    },
+    {
+      "eligible": 0,
+      "in_score_band": 0,
+      "level": "gold",
+      "maximum_percentage": 99,
+      "minimum_percentage": 98,
+      "prerequisite_excluded": 0,
+      "remaining_count_distribution": {},
+      "score_mismatch_excluded": 0,
+      "verified": 0
+    }
+  ],
+  "format_version": 1,
+  "project_count": 14662,
+  "remaining_cohorts": [
+    {
+      "eligible": 193,
+      "in_score_band": 193,
+      "level": "passing",
+      "maximum_percentage": 99,
+      "maximum_remaining": 1,
+      "minimum_percentage": 0,
+      "prerequisite_excluded": 0,
+      "remaining_count_distribution": {
+        "1": 193
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 193
+    },
+    {
+      "eligible": 506,
+      "in_score_band": 506,
+      "level": "passing",
+      "maximum_percentage": 99,
+      "maximum_remaining": 3,
+      "minimum_percentage": 0,
+      "prerequisite_excluded": 0,
+      "remaining_count_distribution": {
+        "1": 193,
+        "2": 174,
+        "3": 139
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 506
+    },
+    {
+      "eligible": 728,
+      "in_score_band": 728,
+      "level": "passing",
+      "maximum_percentage": 99,
+      "maximum_remaining": 5,
+      "minimum_percentage": 0,
+      "prerequisite_excluded": 0,
+      "remaining_count_distribution": {
+        "1": 193,
+        "2": 174,
+        "3": 139,
+        "4": 127,
+        "5": 95
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 728
+    },
+    {
+      "eligible": 144,
+      "in_score_band": 150,
+      "level": "silver",
+      "maximum_percentage": 99,
+      "maximum_remaining": 1,
+      "minimum_percentage": 0,
+      "prerequisite_excluded": 6,
+      "remaining_count_distribution": {
+        "1": 144
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 144
+    },
+    {
+      "eligible": 269,
+      "in_score_band": 279,
+      "level": "silver",
+      "maximum_percentage": 99,
+      "maximum_remaining": 3,
+      "minimum_percentage": 0,
+      "prerequisite_excluded": 10,
+      "remaining_count_distribution": {
+        "1": 144,
+        "2": 79,
+        "3": 46
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 269
+    },
+    {
+      "eligible": 335,
+      "in_score_band": 351,
+      "level": "silver",
+      "maximum_percentage": 99,
+      "maximum_remaining": 5,
+      "minimum_percentage": 0,
+      "prerequisite_excluded": 16,
+      "remaining_count_distribution": {
+        "1": 144,
+        "2": 79,
+        "3": 46,
+        "4": 39,
+        "5": 27
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 335
+    },
+    {
+      "eligible": 19,
+      "in_score_band": 21,
+      "level": "gold",
+      "maximum_percentage": 99,
+      "maximum_remaining": 1,
+      "minimum_percentage": 0,
+      "prerequisite_excluded": 2,
+      "remaining_count_distribution": {
+        "1": 19
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 19
+    },
+    {
+      "eligible": 57,
+      "in_score_band": 72,
+      "level": "gold",
+      "maximum_percentage": 99,
+      "maximum_remaining": 3,
+      "minimum_percentage": 0,
+      "prerequisite_excluded": 15,
+      "remaining_count_distribution": {
+        "1": 19,
+        "2": 12,
+        "3": 26
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 57
+    },
+    {
+      "eligible": 105,
+      "in_score_band": 154,
+      "level": "gold",
+      "maximum_percentage": 99,
+      "maximum_remaining": 5,
+      "minimum_percentage": 0,
+      "prerequisite_excluded": 49,
+      "remaining_count_distribution": {
+        "1": 19,
+        "2": 12,
+        "3": 26,
+        "4": 30,
+        "5": 18
+      },
+      "score_mismatch_excluded": 0,
+      "verified": 105
+    }
+  ],
+  "score_matches_by_level": {
+    "gold": 14662,
+    "passing": 14661,
+    "silver": 14662
+  },
+  "score_mismatch_count": 1,
+  "study": "requirements"
+}

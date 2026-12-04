@@ -1,0 +1,24 @@
+{
+  "files": {
+    "LICENSE.txt": {
+      "sha256": "d579030dcd292b0925056544b00fe6e6895dcd68c1b8ae1d38014e376ef631d9",
+      "upstream_path": "LICENSE"
+    },
+    "baseline_to_metal_map.yml": {
+      "sha256": "b146746b0b688778aa00c668a94f1162564bf858aaa9c6d655fa7b3d4cbeabf9",
+      "upstream_path": "criteria/baseline_to_metal_map.yml"
+    },
+    "catalog-source.json": {
+      "sha256": "341e62df2634df8f637af9fa5f686b3d09466e49126085c5e435ff1ca01a3ba8"
+    },
+    "criteria.json": {
+      "sha256": "522d0eb9c692b9603f6baab3660d7e01b4b4fa409cac3497a1dccb10c53b6017"
+    },
+    "mapping_detective.rb": {
+      "sha256": "72a3a151fb4bdd0b44b74e34d3f4c419b9302b025417b6c6edf5d9e5f2021b93",
+      "upstream_path": "app/lib/mapping_detective.rb"
+    }
+  },
+  "repository": "https://github.com/ossf/best-practices-badge",
+  "revision": "32447ea1c63d44c6b8bb749779979d5781d5a773"
+}

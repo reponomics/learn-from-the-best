@@ -1,0 +1,23 @@
+{
+  "default_project_mapping_counts": {
+    "agree": 25844,
+    "comparable": 27070,
+    "disagree": 1226,
+    "marked_excluded": 0,
+    "missing_target": 7867,
+    "no_source": 20345,
+    "skipped": 166
+  },
+  "default_selection": {
+    "confidence": 1,
+    "population": "baseline",
+    "reuse": "all"
+  },
+  "format_version": 1,
+  "mapping_pairs": 58,
+  "population": {
+    "baseline_projects": 956,
+    "projects": 14662
+  },
+  "study": "mappings"
+}

@@ -1,0 +1,20 @@
+_metadata:
+  description: Synthetic test criteria
+baseline-1:
+  Baseline:
+    General:
+      osps_ac_01_01:
+        category: MUST
+        original_id: OSPS-AC-01.01
+baseline-2:
+  Baseline:
+    General:
+      osps_qa_02_01:
+        category: MUST
+        original_id: OSPS-QA-02.01
+baseline-3:
+  Baseline:
+    General:
+      osps_vm_03_01:
+        category: MUST
+        original_id: OSPS-VM-03.01

@@ -1,0 +1,2 @@
+# Preserve generated CSV bytes and their recorded checksums (allow CRLF row terminators).
+findings/*/results/*/*.csv -text whitespace=cr-at-eol

@@ -1,0 +1,31 @@
+{
+  "analyzed_at": "2026-12-03T21:45:50.008005+00:00",
+  "attribution": "OpenSSF Best Practices badge contributors",
+  "code_sha256": {
+    "findings/languages/run.py": "139d369f9192349d605afc7c788b42f308ff61c5fb38d91c690d94e7d71597b6",
+    "scripts/aggregate_outputs.py": "59949594510cc9c08505847f3cb25381674acaec995ec21d10483ba5cc639a83",
+    "scripts/analyze_languages.py": "c31fff72f270e91c463acc011ba0fdaa9b73b5ce48eab0ab24b1b785a880a3a2",
+    "scripts/language_findings.py": "a1eb612052d51c840993408f9d959f242365f551b0d6a6695a9398d06714c7cf",
+    "scripts/project_languages.py": "b5ab5b92b8ffe779c185bb62af9c8129d7ba9647182e3e15d16dbcfa3c419ee7",
+    "scripts/provenance.py": "b7fc6c3087d8f13a02b2b4ea48bdf53db4a414c5f977ace46bbc9b86e5a989ea",
+    "scripts/snapshot_reader.py": "a279b3c855a6a9b5e47c2bcf1f999167f4eef904a22e58fafc927393c02e38b1"
+  },
+  "files_sha256": {
+    "rankings.csv": "5a93dce61a80806c59299e64e38e1c1ae989e18779ca80825f80c7839feeddac",
+    "summary.json": "ecb732a99ceffaed77c080d420d822e047f41fa0aba02b473594c5f1affaf93a"
+  },
+  "format_version": 1,
+  "inputs_sha256": {
+    "requirements-catalog.txt": "ce3134e8c8d80a0b7997ee507a42d8e6b3521694ea8974d00b00b0b53d34325b"
+  },
+  "license_note": "Source assessment data: CDLA-Permissive-2.0 for content updated on/after 2024-08-23T12:00:00Z; older content CC-BY-3.0 or CC-BY-3.0+. Upstream API license fields can retain older CC labels; preserve supplied rights and attribution. See https://www.bestpractices.dev/en and https://github.com/ossf/best-practices-badge#license.",
+  "python_version": "3.12.4",
+  "snapshot": {
+    "acquisition_completed_at": "2026-12-01T04:18:33.018342+00:00",
+    "acquisition_started_at": "2026-12-01T04:02:11.061456+00:00",
+    "projects": 14662,
+    "sha256": "6ac39dbf9fe37db3d36174180ad3eedbf145c2997ba3bdb2dff8ad9a560446a2"
+  },
+  "source": "https://www.bestpractices.dev/projects.json",
+  "study": "languages"
+}

@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest'
+import { useExplorer } from './useExplorer'
+import { defaults, searchParams, validate } from './search'
+
+const vlc = { id: 234, name: 'VLC', repo_url: 'https://example.test/vlc' }
+const criterion = { id: 'build_reproducible' }
+
+describe('explorer transitions', () => {
+  it('adds multiple selections without replacing or duplicating prior selections', () => {
+    const e = useExplorer()
+    const other = { id: 9, name: 'Nine' }
+    const language = { id: 'python', label: 'Python' }
+    e.filterProject(vlc); e.filterProject(other); e.filterProject(vlc)
+    e.filterCriterion(criterion); e.filterCriterion({ id: 'license' }); e.filterCriterion(criterion)
+    e.choose({ id: language.id, label: language.label, language })
+    e.choose({ id: language.id, label: language.label, language })
+    e.choose({ id: 'c', label: 'C', language: { id: 'c', label: 'C' } })
+    expect(e.filters.value.projects).toEqual([vlc, other])
+    expect(e.filters.value.criteria).toEqual([criterion, { id: 'license' }])
+    expect(e.filters.value.languages).toEqual([language, { id: 'c', label: 'C' }])
+  })
+
+  it('ignores justification globally and does not restore discarded text when toggled off', () => {
+    const e = useExplorer()
+    e.changeInput('timestamps'); e.filterProject(vlc)
+    e.updateFilters({ ...e.filters.value, includeEmpty: true })
+    expect(e.query.value).toBe('')
+    expect(e.input.value).toBe('')
+    expect(e.target.value).toBe('responses')
+    e.changeInput('cannot enter text')
+    expect(e.query.value).toBe('')
+    expect(e.input.value).toBe('')
+    e.remove('projects')
+    expect(e.filters.value.includeEmpty).toBe(true)
+    expect(searchParams(e.selection.value).get('include_empty')).toBe('1')
+    e.updateFilters({ ...e.filters.value, includeEmpty: false })
+    expect(e.input.value).toBe('')
+    e.changeInput('review')
+    expect(e.query.value).toBe('review')
+  })
+
+  it('returns from project matching to response results when ignoring justification', () => {
+    const e = useExplorer()
+    e.updateFilters({ ...e.filters.value, conditions: [{ criterion: 'license', status: 'Met' }] })
+    e.updateFilters({ ...e.filters.value, includeEmpty: true })
+    expect(e.isProjects.value).toBe(false)
+    expect(e.filters.value.conditions).toEqual([])
+    expect(e.target.value).toBe('responses')
+    expect(validate(e.selection.value)).toBe('')
+  })
+
+  it('keeps response text separate from lookup text and restores it after selecting a project', () => {
+    const e = useExplorer()
+    e.changeInput('timestamps'); e.find('projects'); e.changeInput('vlc')
+    expect(e.query.value).toBe('timestamps')
+    e.choose({ id: vlc.id, label: vlc.name, project: vlc })
+    expect(e.input.value).toBe('timestamps')
+    expect(e.target.value).toBe('responses')
+    expect(Object.fromEntries(searchParams(e.selection.value))).toMatchObject({ q: 'timestamps', project: '234' })
+  })
+
+  it('preserves unrelated filters when choosing languages or criteria', () => {
+    const e = useExplorer()
+    e.changeInput('review'); e.find('languages')
+    const language = { id: 'c++', label: 'C++' }
+    e.choose({ id: language.id, label: language.label, language })
+    e.filters.value.metalLevel = 'none'; e.filters.value.baselineLevel = ['baseline-2']
+    e.find('criteria'); e.choose({ id: criterion.id, label: criterion.id, criterion })
+    expect(e.filters.value).toMatchObject({ languages: [language], criteria: [criterion], metalLevel: 'all', baselineLevel: 'all' })
+    expect(e.input.value).toBe('review')
+  })
+
+  it('switches explicitly back to response search without leaving incompatible conditions', () => {
+    const e = useExplorer()
+    e.updateFilters({ ...e.filters.value, conditions: [{ criterion: criterion.id, status: 'Met' }] }); e.find('responses'); e.changeInput('review')
+    expect(e.isProjects.value).toBe(false)
+    expect(validate(e.selection.value)).toBe('')
+  })
+
+  it('browses a whole assessment and resets existing filters', () => {
+    const e = useExplorer()
+    e.changeInput('timestamps'); e.filters.value.languages = [{ id: 'python', label: 'Python' }]
+    e.browse(vlc)
+    expect(e.filters.value).toEqual({ ...defaults(), projects: [vlc] })
+    expect(e.input.value).toBe(''); expect(e.query.value).toBe('')
+  })
+
+  it('clears project conditions back to response search', () => {
+    const e = useExplorer()
+    e.filterProject(vlc)
+    e.updateFilters({ ...e.filters.value, conditions: [{ criterion: criterion.id, status: 'Met' }] })
+    e.clearFilters()
+    expect(e.filters.value).toEqual(defaults())
+    expect(e.isProjects.value).toBe(false)
+    expect(e.target.value).toBe('responses')
+    expect(e.input.value).toBe(e.query.value)
+  })
+})
+
+it('keeps category filtering when selecting criteria and clears it with all filters', () => {
+  const e = useExplorer()
+  e.updateFilters({ ...e.filters.value, categories: ['Basics'] })
+  e.filterCriterion({ id: 'license' })
+  expect(e.filters.value.categories).toEqual(['Basics'])
+  expect(validate(e.selection.value)).toBe('')
+  e.clearFilters()
+  expect(e.filters.value.categories).toEqual([])
+})
+
+it('returns project-card criterion selections to response filtering without losing project constraints', () => {
+  const e = useExplorer()
+  e.updateFilters({ ...defaults(), projects: [vlc], conditions: [{ criterion: 'license', status: 'Met' }] })
+  e.filterCriterion(criterion)
+  expect(e.filters.value).toMatchObject({ projects: [vlc], criteria: [criterion], conditions: [], projectsOnly: false })
+  expect(e.isProjects.value).toBe(false)
+  expect(e.target.value).toBe('responses')
+  expect(validate(e.selection.value)).toBe('')
+})

@@ -1,0 +1,24 @@
+en:
+  criteria:
+    '0':
+      shared:
+        description: Passing requirement.
+        details: Guidance inherited by Silver.
+      alpha:
+        description: Another requirement.
+    '1':
+      shared:
+        description: Silver requirement.
+    '2':
+      shared:
+        description: Gold requirement.
+        details: Gold-specific guidance.
+    baseline-1:
+      osps_ac_01_01:
+        description: Access control requirement.
+    baseline-2:
+      osps_qa_02_01:
+        description: Quality requirement.
+    baseline-3:
+      osps_vm_03_01:
+        description: Vulnerability management requirement.

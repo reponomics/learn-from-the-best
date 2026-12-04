@@ -1,0 +1,63 @@
+{
+  "format_version": 1,
+  "groupings": {
+    "cumulative": {
+      "cohorts": {
+        "gold": {
+          "labels": 66,
+          "none": 0,
+          "projects": 121,
+          "reported": 118,
+          "unknown": 3
+        },
+        "passing": {
+          "labels": 383,
+          "none": 5,
+          "projects": 5364,
+          "reported": 5268,
+          "unknown": 91
+        },
+        "silver": {
+          "labels": 138,
+          "none": 0,
+          "projects": 526,
+          "reported": 518,
+          "unknown": 8
+        }
+      },
+      "language_labels": 383
+    },
+    "highest": {
+      "cohorts": {
+        "gold": {
+          "labels": 66,
+          "none": 0,
+          "projects": 121,
+          "reported": 118,
+          "unknown": 3
+        },
+        "passing": {
+          "labels": 355,
+          "none": 5,
+          "projects": 4838,
+          "reported": 4750,
+          "unknown": 83
+        },
+        "silver": {
+          "labels": 121,
+          "none": 0,
+          "projects": 405,
+          "reported": 400,
+          "unknown": 5
+        }
+      },
+      "language_labels": 383
+    }
+  },
+  "population": {
+    "badge_holders": 5364,
+    "in_progress": 9298,
+    "projects": 14662
+  },
+  "study": "languages"
+}

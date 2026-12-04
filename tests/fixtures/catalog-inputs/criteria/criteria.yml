@@ -1,0 +1,23 @@
+!!omap
+- '0':
+    Basics:
+      General: !!omap
+      - shared:
+          category: MUST
+          met_url_required: true
+      - alpha:
+          category: SHOULD
+          na_justification_required: true
+      - retired:
+          category: MUST
+          obsolete: true
+- '1':
+    Basics:
+      General:
+        shared:
+          category: MUST
+- '2':
+    Basics:
+      General:
+        shared:
+          category: MUST

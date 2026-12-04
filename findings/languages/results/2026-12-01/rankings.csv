@@ -1,0 +1,2299 @@
+grouping,language_id,language_label,level,rank,projects,cohort_projects,percent
+cumulative,'-(none),'-(None),passing,192,1,5364,0.0186
+cumulative,'-(none),'-(None),silver,68,1,526,0.1901
+cumulative,'-(none),'-(None),gold,32,1,121,0.8264
+cumulative,'-html,'-html,passing,192,1,5364,0.0186
+cumulative,'-html,'-html,silver,,0,526,0.0
+cumulative,'-html,'-html,gold,,0,121,0.0
+cumulative,.sh 1%,.sh 1%,passing,192,1,5364,0.0186
+cumulative,.sh 1%,.sh 1%,silver,,0,526,0.0
+cumulative,.sh 1%,.sh 1%,gold,,0,121,0.0
+cumulative,4th dimension/4d,4th Dimension/4D,passing,86,8,5364,0.1491
+cumulative,4th dimension/4d,4th Dimension/4D,silver,,0,526,0.0
+cumulative,4th dimension/4d,4th Dimension/4D,gold,,0,121,0.0
+cumulative,ada,Ada,passing,107,5,5364,0.0932
+cumulative,ada,Ada,silver,,0,526,0.0
+cumulative,ada,Ada,gold,,0,121,0.0
+cumulative,agda,Agda,passing,192,1,5364,0.0186
+cumulative,agda,Agda,silver,,0,526,0.0
+cumulative,agda,Agda,gold,,0,121,0.0
+cumulative,ags script,AGS Script,passing,159,2,5364,0.0373
+cumulative,ags script,AGS Script,silver,,0,526,0.0
+cumulative,ags script,AGS Script,gold,,0,121,0.0
+cumulative,aidl,AIDL,passing,192,1,5364,0.0186
+cumulative,aidl,AIDL,silver,,0,526,0.0
+cumulative,aidl,AIDL,gold,,0,121,0.0
+cumulative,ampl,AMPL,passing,141,3,5364,0.0559
+cumulative,ampl,AMPL,silver,68,1,526,0.1901
+cumulative,ampl,AMPL,gold,,0,121,0.0
+cumulative,and others in langs/,and others in langs/,passing,192,1,5364,0.0186
+cumulative,and others in langs/,and others in langs/,silver,68,1,526,0.1901
+cumulative,and others in langs/,and others in langs/,gold,,0,121,0.0
+cumulative,angular js,Angular JS,passing,192,1,5364,0.0186
+cumulative,angular js,Angular JS,silver,,0,526,0.0
+cumulative,angular js,Angular JS,gold,,0,121,0.0
+cumulative,ansible,Ansible,passing,192,1,5364,0.0186
+cumulative,ansible,Ansible,silver,,0,526,0.0
+cumulative,ansible,Ansible,gold,,0,121,0.0
+cumulative,ansible (yaml,Ansible (YAML,passing,192,1,5364,0.0186
+cumulative,ansible (yaml,Ansible (YAML,silver,68,1,526,0.1901
+cumulative,ansible (yaml,Ansible (YAML,gold,,0,121,0.0
+cumulative,ansible (yaml),Ansible (Yaml),passing,192,1,5364,0.0186
+cumulative,ansible (yaml),Ansible (Yaml),silver,68,1,526,0.1901
+cumulative,ansible (yaml),Ansible (Yaml),gold,,0,121,0.0
+cumulative,answer set programming,Answer Set Programming,passing,192,1,5364,0.0186
+cumulative,answer set programming,Answer Set Programming,silver,,0,526,0.0
+cumulative,answer set programming,Answer Set Programming,gold,,0,121,0.0
+cumulative,antlr,ANTLR,passing,79,10,5364,0.1864
+cumulative,antlr,ANTLR,silver,68,1,526,0.1901
+cumulative,antlr,ANTLR,gold,32,1,121,0.8264
+cumulative,api blueprint,API Blueprint,passing,117,4,5364,0.0746
+cumulative,api blueprint,API Blueprint,silver,,0,526,0.0
+cumulative,api blueprint,API Blueprint,gold,,0,121,0.0
+cumulative,applescript,AppleScript,passing,107,5,5364,0.0932
+cumulative,applescript,AppleScript,silver,,0,526,0.0
+cumulative,applescript,AppleScript,gold,,0,121,0.0
+cumulative,arc,Arc,passing,192,1,5364,0.0186
+cumulative,arc,Arc,silver,68,1,526,0.1901
+cumulative,arc,Arc,gold,,0,121,0.0
+cumulative,asl,ASL,passing,159,2,5364,0.0373
+cumulative,asl,ASL,silver,,0,526,0.0
+cumulative,asl,ASL,gold,,0,121,0.0
+cumulative,asm,ASM,passing,192,1,5364,0.0186
+cumulative,asm,ASM,silver,,0,526,0.0
+cumulative,asm,ASM,gold,,0,121,0.0
+cumulative,asp.net,ASP.NET,passing,141,3,5364,0.0559
+cumulative,asp.net,ASP.NET,silver,,0,526,0.0
+cumulative,asp.net,ASP.NET,gold,,0,121,0.0
+cumulative,assembler,Assembler,passing,192,1,5364,0.0186
+cumulative,assembler,Assembler,silver,,0,526,0.0
+cumulative,assembler,Assembler,gold,,0,121,0.0
+cumulative,assembly,Assembly,passing,38,51,5364,0.9508
+cumulative,assembly,Assembly,silver,30,8,526,1.5209
+cumulative,assembly,Assembly,gold,20,3,121,2.4793
+cumulative,assembly language,Assembly language,passing,141,3,5364,0.0559
+cumulative,assembly language,Assembly language,silver,,0,526,0.0
+cumulative,assembly language,Assembly language,gold,,0,121,0.0
+cumulative,astro,Astro,passing,35,57,5364,1.0626
+cumulative,astro,Astro,silver,27,9,526,1.711
+cumulative,astro,Astro,gold,,0,121,0.0
+cumulative,autoconf,Autoconf,passing,192,1,5364,0.0186
+cumulative,autoconf,Autoconf,silver,,0,526,0.0
+cumulative,autoconf,Autoconf,gold,,0,121,0.0
+cumulative,automake,Automake,passing,192,1,5364,0.0186
+cumulative,automake,Automake,silver,,0,526,0.0
+cumulative,automake,Automake,gold,,0,121,0.0
+cumulative,awk,Awk,passing,66,14,5364,0.261
+cumulative,awk,Awk,silver,68,1,526,0.1901
+cumulative,awk,Awk,gold,,0,121,0.0
+cumulative,bash,Bash,passing,49,30,5364,0.5593
+cumulative,bash,Bash,silver,36,6,526,1.1407
+cumulative,bash,Bash,gold,23,2,121,1.6529
+cumulative,batchfile,Batchfile,passing,15,200,5364,3.7286
+cumulative,batchfile,Batchfile,silver,16,19,526,3.6122
+cumulative,batchfile,Batchfile,gold,14,6,121,4.9587
+cumulative,batchfile.,Batchfile.,passing,192,1,5364,0.0186
+cumulative,batchfile.,Batchfile.,silver,,0,526,0.0
+cumulative,batchfile.,Batchfile.,gold,,0,121,0.0
+cumulative,bazel,Bazel,passing,192,1,5364,0.0186
+cumulative,bazel,Bazel,silver,,0,526,0.0
+cumulative,bazel,Bazel,gold,,0,121,0.0
+cumulative,bbcode,BBCode,passing,192,1,5364,0.0186
+cumulative,bbcode,BBCode,silver,,0,526,0.0
+cumulative,bbcode,BBCode,gold,,0,121,0.0
+cumulative,bicep,Bicep,passing,74,11,5364,0.2051
+cumulative,bicep,Bicep,silver,54,2,526,0.3802
+cumulative,bicep,Bicep,gold,,0,121,0.0
+cumulative,bitbake,BitBake,passing,141,3,5364,0.0559
+cumulative,bitbake,BitBake,silver,68,1,526,0.1901
+cumulative,bitbake,BitBake,gold,,0,121,0.0
+cumulative,blade,Blade,passing,99,6,5364,0.1119
+cumulative,blade,Blade,silver,54,2,526,0.3802
+cumulative,blade,Blade,gold,32,1,121,0.8264
+cumulative,bourne shell,Bourne shell,passing,59,24,5364,0.4474
+cumulative,bourne shell,Bourne shell,silver,,0,526,0.0
+cumulative,bourne shell,Bourne shell,gold,,0,121,0.0
+cumulative,bourneshell,Bourneshell,passing,192,1,5364,0.0186
+cumulative,bourneshell,Bourneshell,silver,,0,526,0.0
+cumulative,bourneshell,Bourneshell,gold,,0,121,0.0
+cumulative,bpmn,BPMN,passing,192,1,5364,0.0186
+cumulative,bpmn,BPMN,silver,,0,526,0.0
+cumulative,bpmn,BPMN,gold,,0,121,0.0
+cumulative,brainfuck,Brainfuck,passing,192,1,5364,0.0186
+cumulative,brainfuck,Brainfuck,silver,,0,526,0.0
+cumulative,brainfuck,Brainfuck,gold,,0,121,0.0
+cumulative,bru,Bru,passing,141,3,5364,0.0559
+cumulative,bru,Bru,silver,,0,526,0.0
+cumulative,bru,Bru,gold,,0,121,0.0
+cumulative,c,C,passing,9,495,5364,9.2282
+cumulative,c,C,silver,9,48,526,9.1255
+cumulative,c,C,gold,7,16,121,13.2231
+cumulative,c ++,C ++,passing,192,1,5364,0.0186
+cumulative,c ++,C ++,silver,,0,526,0.0
+cumulative,c ++,C ++,gold,,0,121,0.0
+cumulative,c 95%,c 95%,passing,192,1,5364,0.0186
+cumulative,c 95%,c 95%,silver,,0,526,0.0
+cumulative,c 95%,c 95%,gold,,0,121,0.0
+cumulative,c and c++,C and C++,passing,192,1,5364,0.0186
+cumulative,c and c++,C and C++,silver,,0,526,0.0
+cumulative,c and c++,C and C++,gold,,0,121,0.0
+cumulative,c header,C Header,passing,192,1,5364,0.0186
+cumulative,c header,C Header,silver,,0,526,0.0
+cumulative,c header,C Header,gold,,0,121,0.0
+cumulative,c#,C#,passing,14,229,5364,4.2692
+cumulative,c#,C#,silver,23,12,526,2.2814
+cumulative,c#,C#,gold,32,1,121,0.8264
+cumulative,c++,C++,passing,10,483,5364,9.0045
+cumulative,c++,C++,silver,12,27,526,5.1331
+cumulative,c++,C++,gold,13,7,121,5.7851
+cumulative,c++ 4%,c++ 4%,passing,192,1,5364,0.0186
+cumulative,c++ 4%,c++ 4%,silver,,0,526,0.0
+cumulative,c++ 4%,c++ 4%,gold,,0,121,0.0
+cumulative,c++ header,C++ Header,passing,192,1,5364,0.0186
+cumulative,c++ header,C++ Header,silver,,0,526,0.0
+cumulative,c++ header,C++ Header,gold,,0,121,0.0
+cumulative,c++ is also used.,C++ is also used.,passing,192,1,5364,0.0186
+cumulative,c++ is also used.,C++ is also used.,silver,,0,526,0.0
+cumulative,c++ is also used.,C++ is also used.,gold,,0,121,0.0
+cumulative,c/c++,C/C++,passing,192,1,5364,0.0186
+cumulative,c/c++,C/C++,silver,,0,526,0.0
+cumulative,c/c++,C/C++,gold,,0,121,0.0
+cumulative,c99 (and also c++11,C99 (and also C++11,passing,192,1,5364,0.0186
+cumulative,c99 (and also c++11,C99 (and also C++11,silver,,0,526,0.0
+cumulative,c99 (and also c++11,C99 (and also C++11,gold,,0,121,0.0
+cumulative,cap'n proto,Cap'n Proto,passing,99,6,5364,0.1119
+cumulative,cap'n proto,Cap'n Proto,silver,,0,526,0.0
+cumulative,cap'n proto,Cap'n Proto,gold,,0,121,0.0
+cumulative,cil,CIL,passing,192,1,5364,0.0186
+cumulative,cil,CIL,silver,,0,526,0.0
+cumulative,cil,CIL,gold,,0,121,0.0
+cumulative,circom,Circom,passing,192,1,5364,0.0186
+cumulative,circom,Circom,silver,68,1,526,0.1901
+cumulative,circom,Circom,gold,32,1,121,0.8264
+cumulative,clockwise,Clockwise,passing,192,1,5364,0.0186
+cumulative,clockwise,Clockwise,silver,,0,526,0.0
+cumulative,clockwise,Clockwise,gold,,0,121,0.0
+cumulative,clojure,Clojure,passing,99,6,5364,0.1119
+cumulative,clojure,Clojure,silver,54,2,526,0.3802
+cumulative,clojure,Clojure,gold,,0,121,0.0
+cumulative,cmake,CMake,passing,13,259,5364,4.8285
+cumulative,cmake,CMake,silver,19,15,526,2.8517
+cumulative,cmake,CMake,gold,15,4,121,3.3058
+cumulative,cmake.,CMake.,passing,192,1,5364,0.0186
+cumulative,cmake.,CMake.,silver,,0,526,0.0
+cumulative,cmake.,CMake.,gold,,0,121,0.0
+cumulative,cobol,COBOL,passing,141,3,5364,0.0559
+cumulative,cobol,COBOL,silver,68,1,526,0.1901
+cumulative,cobol,COBOL,gold,32,1,121,0.8264
+cumulative,coffeescript,CoffeeScript,passing,117,4,5364,0.0746
+cumulative,coffeescript,CoffeeScript,silver,,0,526,0.0
+cumulative,coffeescript,CoffeeScript,gold,,0,121,0.0
+cumulative,common lisp,Common Lisp,passing,192,1,5364,0.0186
+cumulative,common lisp,Common Lisp,silver,,0,526,0.0
+cumulative,common lisp,Common Lisp,gold,,0,121,0.0
+cumulative,common workflow language,Common Workflow Language,passing,192,1,5364,0.0186
+cumulative,common workflow language,Common Workflow Language,silver,,0,526,0.0
+cumulative,common workflow language,Common Workflow Language,gold,,0,121,0.0
+cumulative,config file,config file,passing,192,1,5364,0.0186
+cumulative,config file,config file,silver,,0,526,0.0
+cumulative,config file,config file,gold,,0,121,0.0
+cumulative,cql,CQL,passing,192,1,5364,0.0186
+cumulative,cql,CQL,silver,,0,526,0.0
+cumulative,cql,CQL,gold,,0,121,0.0
+cumulative,crystal,Crystal,passing,192,1,5364,0.0186
+cumulative,crystal,Crystal,silver,,0,526,0.0
+cumulative,crystal,Crystal,gold,,0,121,0.0
+cumulative,csound document,Csound Document,passing,192,1,5364,0.0186
+cumulative,csound document,Csound Document,silver,68,1,526,0.1901
+cumulative,csound document,Csound Document,gold,,0,121,0.0
+cumulative,css,CSS,passing,29,70,5364,1.305
+cumulative,css,CSS,silver,30,8,526,1.5209
+cumulative,css,CSS,gold,23,2,121,1.6529
+cumulative,cuda,Cuda,passing,49,30,5364,0.5593
+cumulative,cuda,Cuda,silver,47,3,526,0.5703
+cumulative,cuda,Cuda,gold,32,1,121,0.8264
+cumulative,cue,CUE,passing,141,3,5364,0.0559
+cumulative,cue,CUE,silver,,0,526,0.0
+cumulative,cue,CUE,gold,,0,121,0.0
+cumulative,cypher,Cypher,passing,141,3,5364,0.0559
+cumulative,cypher,Cypher,silver,,0,526,0.0
+cumulative,cypher,Cypher,gold,,0,121,0.0
+cumulative,cython,Cython,passing,99,6,5364,0.1119
+cumulative,cython,Cython,silver,68,1,526,0.1901
+cumulative,cython,Cython,gold,,0,121,0.0
+cumulative,d,D,passing,159,2,5364,0.0373
+cumulative,d,D,silver,,0,526,0.0
+cumulative,d,D,gold,,0,121,0.0
+cumulative,d2,D2,passing,192,1,5364,0.0186
+cumulative,d2,D2,silver,,0,526,0.0
+cumulative,d2,D2,gold,,0,121,0.0
+cumulative,dafny,Dafny,passing,192,1,5364,0.0186
+cumulative,dafny,Dafny,silver,,0,526,0.0
+cumulative,dafny,Dafny,gold,,0,121,0.0
+cumulative,dart,Dart,passing,40,46,5364,0.8576
+cumulative,dart,Dart,silver,38,5,526,0.9506
+cumulative,dart,Dart,gold,23,2,121,1.6529
+cumulative,database cron triggering release packaging scripts.,database cron triggering release packaging scripts.,passing,192,1,5364,0.0186
+cumulative,database cron triggering release packaging scripts.,database cron triggering release packaging scripts.,silver,,0,526,0.0
+cumulative,database cron triggering release packaging scripts.,database cron triggering release packaging scripts.,gold,,0,121,0.0
+cumulative,diagnostic scripts. shell: used for deployment (deploy.sh),diagnostic scripts. Shell: Used for deployment (deploy.sh),passing,192,1,5364,0.0186
+cumulative,diagnostic scripts. shell: used for deployment (deploy.sh),diagnostic scripts. Shell: Used for deployment (deploy.sh),silver,,0,526,0.0
+cumulative,diagnostic scripts. shell: used for deployment (deploy.sh),diagnostic scripts. Shell: Used for deployment (deploy.sh),gold,,0,121,0.0
+cumulative,diff,Diff,passing,192,1,5364,0.0186
+cumulative,diff,Diff,silver,,0,526,0.0
+cumulative,diff,Diff,gold,,0,121,0.0
+cumulative,django,Django,passing,192,1,5364,0.0186
+cumulative,django,Django,silver,,0,526,0.0
+cumulative,django,Django,gold,,0,121,0.0
+cumulative,docker,Docker,passing,117,4,5364,0.0746
+cumulative,docker,Docker,silver,,0,526,0.0
+cumulative,docker,Docker,gold,,0,121,0.0
+cumulative,dockerfile,Dockerfile,passing,4,1487,5364,27.7218
+cumulative,dockerfile,Dockerfile,silver,4,154,526,29.2776
+cumulative,dockerfile,Dockerfile,gold,5,27,121,22.314
+cumulative,dockerfile (the action); c++ (fuzz targets and the rmoriebricklayer package it runs),Dockerfile (the action); C++ (fuzz targets and the rmoriebricklayer package it runs),passing,192,1,5364,0.0186
+cumulative,dockerfile (the action); c++ (fuzz targets and the rmoriebricklayer package it runs),Dockerfile (the action); C++ (fuzz targets and the rmoriebricklayer package it runs),silver,,0,526,0.0
+cumulative,dockerfile (the action); c++ (fuzz targets and the rmoriebricklayer package it runs),Dockerfile (the action); C++ (fuzz targets and the rmoriebricklayer package it runs),gold,,0,121,0.0
+cumulative,dockerfile.,Dockerfile.,passing,192,1,5364,0.0186
+cumulative,dockerfile.,Dockerfile.,silver,,0,526,0.0
+cumulative,dockerfile.,Dockerfile.,gold,,0,121,0.0
+cumulative,dockerfilego,DockerfileGo,passing,192,1,5364,0.0186
+cumulative,dockerfilego,DockerfileGo,silver,,0,526,0.0
+cumulative,dockerfilego,DockerfileGo,gold,,0,121,0.0
+cumulative,documentation website using markdown and yaml,documentation website using markdown and yaml,passing,192,1,5364,0.0186
+cumulative,documentation website using markdown and yaml,documentation website using markdown and yaml,silver,,0,526,0.0
+cumulative,documentation website using markdown and yaml,documentation website using markdown and yaml,gold,,0,121,0.0
+cumulative,dotnet,dotnet,passing,192,1,5364,0.0186
+cumulative,dotnet,dotnet,silver,,0,526,0.0
+cumulative,dotnet,dotnet,gold,,0,121,0.0
+cumulative,dtrace,DTrace,passing,107,5,5364,0.0932
+cumulative,dtrace,DTrace,silver,,0,526,0.0
+cumulative,dtrace,DTrace,gold,,0,121,0.0
+cumulative,dune,Dune,passing,192,1,5364,0.0186
+cumulative,dune,Dune,silver,,0,526,0.0
+cumulative,dune,Dune,gold,,0,121,0.0
+cumulative,earthly,Earthly,passing,141,3,5364,0.0559
+cumulative,earthly,Earthly,silver,,0,526,0.0
+cumulative,earthly,Earthly,gold,,0,121,0.0
+cumulative,ebpf,eBPF,passing,192,1,5364,0.0186
+cumulative,ebpf,eBPF,silver,68,1,526,0.1901
+cumulative,ebpf,eBPF,gold,32,1,121,0.8264
+cumulative,ec,eC,passing,192,1,5364,0.0186
+cumulative,ec,eC,silver,,0,526,0.0
+cumulative,ec,eC,gold,,0,121,0.0
+cumulative,ecmascript,ECMAScript,passing,192,1,5364,0.0186
+cumulative,ecmascript,ECMAScript,silver,,0,526,0.0
+cumulative,ecmascript,ECMAScript,gold,,0,121,0.0
+cumulative,ejs,EJS,passing,74,11,5364,0.2051
+cumulative,ejs,EJS,silver,,0,526,0.0
+cumulative,ejs,EJS,gold,,0,121,0.0
+cumulative,elixir,Elixir,passing,56,27,5364,0.5034
+cumulative,elixir,Elixir,silver,42,4,526,0.7605
+cumulative,elixir,Elixir,gold,,0,121,0.0
+cumulative,elm,Elm,passing,192,1,5364,0.0186
+cumulative,elm,Elm,silver,,0,526,0.0
+cumulative,elm,Elm,gold,,0,121,0.0
+cumulative,emacs lisp,Emacs Lisp,passing,70,12,5364,0.2237
+cumulative,emacs lisp,Emacs Lisp,silver,68,1,526,0.1901
+cumulative,emacs lisp,Emacs Lisp,gold,,0,121,0.0
+cumulative,erlang,Erlang,passing,86,8,5364,0.1491
+cumulative,erlang,Erlang,silver,68,1,526,0.1901
+cumulative,erlang,Erlang,gold,,0,121,0.0
+cumulative,euphoria,Euphoria,passing,192,1,5364,0.0186
+cumulative,euphoria,Euphoria,silver,,0,526,0.0
+cumulative,euphoria,Euphoria,gold,,0,121,0.0
+cumulative,f#,F#,passing,117,4,5364,0.0746
+cumulative,f#,F#,silver,68,1,526,0.1901
+cumulative,f#,F#,gold,,0,121,0.0
+cumulative,f*,F*,passing,192,1,5364,0.0186
+cumulative,f*,F*,silver,,0,526,0.0
+cumulative,f*,F*,gold,,0,121,0.0
+cumulative,fluent,Fluent,passing,107,5,5364,0.0932
+cumulative,fluent,Fluent,silver,,0,526,0.0
+cumulative,fluent,Fluent,gold,,0,121,0.0
+cumulative,flutter,Flutter,passing,117,4,5364,0.0746
+cumulative,flutter,Flutter,silver,,0,526,0.0
+cumulative,flutter,Flutter,gold,,0,121,0.0
+cumulative,fortran,Fortran,passing,61,19,5364,0.3542
+cumulative,fortran,Fortran,silver,42,4,526,0.7605
+cumulative,fortran,Fortran,gold,32,1,121,0.8264
+cumulative,freemarker,FreeMarker,passing,79,10,5364,0.1864
+cumulative,freemarker,FreeMarker,silver,,0,526,0.0
+cumulative,freemarker,FreeMarker,gold,,0,121,0.0
+cumulative,fsh,FSH,passing,192,1,5364,0.0186
+cumulative,fsh,FSH,silver,,0,526,0.0
+cumulative,fsh,FSH,gold,,0,121,0.0
+cumulative,game maker language,Game Maker Language,passing,192,1,5364,0.0186
+cumulative,game maker language,Game Maker Language,silver,,0,526,0.0
+cumulative,game maker language,Game Maker Language,gold,,0,121,0.0
+cumulative,gap,GAP,passing,141,3,5364,0.0559
+cumulative,gap,GAP,silver,,0,526,0.0
+cumulative,gap,GAP,gold,,0,121,0.0
+cumulative,gdb,GDB,passing,117,4,5364,0.0746
+cumulative,gdb,GDB,silver,,0,526,0.0
+cumulative,gdb,GDB,gold,,0,121,0.0
+cumulative,gdscript,GDScript,passing,117,4,5364,0.0746
+cumulative,gdscript,GDScript,silver,,0,526,0.0
+cumulative,gdscript,GDScript,gold,,0,121,0.0
+cumulative,gdshader,GDShader,passing,192,1,5364,0.0186
+cumulative,gdshader,GDShader,silver,,0,526,0.0
+cumulative,gdshader,GDShader,gold,,0,121,0.0
+cumulative,genshi,Genshi,passing,192,1,5364,0.0186
+cumulative,genshi,Genshi,silver,,0,526,0.0
+cumulative,genshi,Genshi,gold,,0,121,0.0
+cumulative,gherkin,Gherkin,passing,49,30,5364,0.5593
+cumulative,gherkin,Gherkin,silver,42,4,526,0.7605
+cumulative,gherkin,Gherkin,gold,,0,121,0.0
+cumulative,github actions,GitHub Actions,passing,192,1,5364,0.0186
+cumulative,github actions,GitHub Actions,silver,,0,526,0.0
+cumulative,github actions,GitHub Actions,gold,,0,121,0.0
+cumulative,glsl,GLSL,passing,64,17,5364,0.3169
+cumulative,glsl,GLSL,silver,,0,526,0.0
+cumulative,glsl,GLSL,gold,,0,121,0.0
+cumulative,gnu makefile,GNU Makefile,passing,192,1,5364,0.0186
+cumulative,gnu makefile,GNU Makefile,silver,,0,526,0.0
+cumulative,gnu makefile,GNU Makefile,gold,,0,121,0.0
+cumulative,gnuplot,Gnuplot,passing,117,4,5364,0.0746
+cumulative,gnuplot,Gnuplot,silver,68,1,526,0.1901
+cumulative,gnuplot,Gnuplot,gold,,0,121,0.0
+cumulative,go,Go,passing,6,1024,5364,19.0902
+cumulative,go,Go,silver,7,73,526,13.8783
+cumulative,go,Go,gold,7,16,121,13.2231
+cumulative,go (the autofill also lists javascript,Go (the autofill also lists JavaScript,passing,192,1,5364,0.0186
+cumulative,go (the autofill also lists javascript,Go (the autofill also lists JavaScript,silver,,0,526,0.0
+cumulative,go (the autofill also lists javascript,Go (the autofill also lists JavaScript,gold,,0,121,0.0
+cumulative,go template,Go Template,passing,16,165,5364,3.0761
+cumulative,go template,Go Template,silver,13,26,526,4.943
+cumulative,go template,Go Template,gold,23,2,121,1.6529
+cumulative,go template (helm chart),Go template (Helm chart),passing,192,1,5364,0.0186
+cumulative,go template (helm chart),Go template (Helm chart),silver,,0,526,0.0
+cumulative,go template (helm chart),Go template (Helm chart),gold,,0,121,0.0
+cumulative,go template.,Go Template.,passing,192,1,5364,0.0186
+cumulative,go template.,Go Template.,silver,68,1,526,0.1901
+cumulative,go template.,Go Template.,gold,32,1,121,0.8264
+cumulative,go(main),Go(main),passing,192,1,5364,0.0186
+cumulative,go(main),Go(main),silver,68,1,526,0.1901
+cumulative,go(main),Go(main),gold,,0,121,0.0
+cumulative,goe,Goe,passing,192,1,5364,0.0186
+cumulative,goe,Goe,silver,,0,526,0.0
+cumulative,goe,Goe,gold,,0,121,0.0
+cumulative,groovy,Groovy,passing,59,24,5364,0.4474
+cumulative,groovy,Groovy,silver,54,2,526,0.3802
+cumulative,groovy,Groovy,gold,,0,121,0.0
+cumulative,hack,Hack,passing,141,3,5364,0.0559
+cumulative,hack,Hack,silver,,0,526,0.0
+cumulative,hack,Hack,gold,,0,121,0.0
+cumulative,haml,Haml,passing,117,4,5364,0.0746
+cumulative,haml,Haml,silver,,0,526,0.0
+cumulative,haml,Haml,gold,,0,121,0.0
+cumulative,handlebars,Handlebars,passing,44,40,5364,0.7457
+cumulative,handlebars,Handlebars,silver,21,14,526,2.6616
+cumulative,handlebars,Handlebars,gold,23,2,121,1.6529
+cumulative,haskell,Haskell,passing,86,8,5364,0.1491
+cumulative,haskell,Haskell,silver,68,1,526,0.1901
+cumulative,haskell,Haskell,gold,,0,121,0.0
+cumulative,hcl,HCL,passing,20,126,5364,2.349
+cumulative,hcl,HCL,silver,21,14,526,2.6616
+cumulative,hcl,HCL,gold,20,3,121,2.4793
+cumulative,helm,Helm,passing,192,1,5364,0.0186
+cumulative,helm,Helm,silver,,0,526,0.0
+cumulative,helm,Helm,gold,,0,121,0.0
+cumulative,hex,HEX,passing,192,1,5364,0.0186
+cumulative,hex,HEX,silver,,0,526,0.0
+cumulative,hex,HEX,gold,,0,121,0.0
+cumulative,hip,HIP,passing,159,2,5364,0.0373
+cumulative,hip,HIP,silver,68,1,526,0.1901
+cumulative,hip,HIP,gold,,0,121,0.0
+cumulative,hlsl,HLSL,passing,107,5,5364,0.0932
+cumulative,hlsl,HLSL,silver,,0,526,0.0
+cumulative,hlsl,HLSL,gold,,0,121,0.0
+cumulative,html,HTML,passing,25,87,5364,1.6219
+cumulative,html,HTML,silver,23,12,526,2.2814
+cumulative,html,HTML,gold,15,4,121,3.3058
+cumulative,html 2.8,HTML 2.8,passing,192,1,5364,0.0186
+cumulative,html 2.8,HTML 2.8,silver,,0,526,0.0
+cumulative,html 2.8,HTML 2.8,gold,,0,121,0.0
+cumulative,html and css,HTML and CSS,passing,192,1,5364,0.0186
+cumulative,html and css,HTML and CSS,silver,,0,526,0.0
+cumulative,html and css,HTML and CSS,gold,,0,121,0.0
+cumulative,html/css,HTML/CSS,passing,159,2,5364,0.0373
+cumulative,html/css,HTML/CSS,silver,,0,526,0.0
+cumulative,html/css,HTML/CSS,gold,,0,121,0.0
+cumulative,https://sources.debian.org/stats/,https://sources.debian.org/stats/,passing,192,1,5364,0.0186
+cumulative,https://sources.debian.org/stats/,https://sources.debian.org/stats/,silver,,0,526,0.0
+cumulative,https://sources.debian.org/stats/,https://sources.debian.org/stats/,gold,,0,121,0.0
+cumulative,hugo,Hugo,passing,192,1,5364,0.0186
+cumulative,hugo,Hugo,silver,,0,526,0.0
+cumulative,hugo,Hugo,gold,,0,121,0.0
+cumulative,hurl,Hurl,passing,159,2,5364,0.0373
+cumulative,hurl,Hurl,silver,,0,526,0.0
+cumulative,hurl,Hurl,gold,,0,121,0.0
+cumulative,idris,Idris,passing,192,1,5364,0.0186
+cumulative,idris,Idris,silver,,0,526,0.0
+cumulative,idris,Idris,gold,,0,121,0.0
+cumulative,inno setup,Inno Setup,passing,41,41,5364,0.7644
+cumulative,inno setup,Inno Setup,silver,36,6,526,1.1407
+cumulative,inno setup,Inno Setup,gold,32,1,121,0.8264
+cumulative,inno setup),Inno Setup),passing,192,1,5364,0.0186
+cumulative,inno setup),Inno Setup),silver,,0,526,0.0
+cumulative,inno setup),Inno Setup),gold,,0,121,0.0
+cumulative,java,Java,passing,11,416,5364,7.7554
+cumulative,java,Java,silver,11,38,526,7.2243
+cumulative,java,Java,gold,9,11,121,9.0909
+cumulative,java (backend),Java (backend),passing,192,1,5364,0.0186
+cumulative,java (backend),Java (backend),silver,68,1,526,0.1901
+cumulative,java (backend),Java (backend),gold,32,1,121,0.8264
+cumulative,javascript,JavaScript,passing,3,1788,5364,33.3333
+cumulative,javascript,JavaScript,silver,3,212,526,40.3042
+cumulative,javascript,JavaScript,gold,1,53,121,43.8017
+cumulative,jcl,JCL,passing,192,1,5364,0.0186
+cumulative,jcl,JCL,silver,68,1,526,0.1901
+cumulative,jcl,JCL,gold,32,1,121,0.8264
+cumulative,jinja,Jinja,passing,26,75,5364,1.3982
+cumulative,jinja,Jinja,silver,26,11,526,2.0913
+cumulative,jinja,Jinja,gold,,0,121,0.0
+cumulative,jinja (cookiecutter templates),Jinja (Cookiecutter templates),passing,192,1,5364,0.0186
+cumulative,jinja (cookiecutter templates),Jinja (Cookiecutter templates),silver,,0,526,0.0
+cumulative,jinja (cookiecutter templates),Jinja (Cookiecutter templates),gold,,0,121,0.0
+cumulative,jinja2),Jinja2),passing,192,1,5364,0.0186
+cumulative,jinja2),Jinja2),silver,68,1,526,0.1901
+cumulative,jinja2),Jinja2),gold,,0,121,0.0
+cumulative,jq,jq,passing,79,10,5364,0.1864
+cumulative,jq,jq,silver,68,1,526,0.1901
+cumulative,jq,jq,gold,,0,121,0.0
+cumulative,json,JSON,passing,107,5,5364,0.0932
+cumulative,json,JSON,silver,,0,526,0.0
+cumulative,json,JSON,gold,,0,121,0.0
+cumulative,jsoniq,JSONiq,passing,192,1,5364,0.0186
+cumulative,jsoniq,JSONiq,silver,,0,526,0.0
+cumulative,jsoniq,JSONiq,gold,,0,121,0.0
+cumulative,jsonnet,Jsonnet,passing,117,4,5364,0.0746
+cumulative,jsonnet,Jsonnet,silver,,0,526,0.0
+cumulative,jsonnet,Jsonnet,gold,,0,121,0.0
+cumulative,julia,Julia,passing,99,6,5364,0.1119
+cumulative,julia,Julia,silver,68,1,526,0.1901
+cumulative,julia,Julia,gold,32,1,121,0.8264
+cumulative,jupyter notebook,Jupyter Notebook,passing,31,69,5364,1.2864
+cumulative,jupyter notebook,Jupyter Notebook,silver,33,7,526,1.3308
+cumulative,jupyter notebook,Jupyter Notebook,gold,23,2,121,1.6529
+cumulative,just,Just,passing,24,89,5364,1.6592
+cumulative,just,Just,silver,19,15,526,2.8517
+cumulative,just,Just,gold,32,1,121,0.8264
+cumulative,kaitai struct,Kaitai Struct,passing,192,1,5364,0.0186
+cumulative,kaitai struct,Kaitai Struct,silver,,0,526,0.0
+cumulative,kaitai struct,Kaitai Struct,gold,,0,121,0.0
+cumulative,kotlin,Kotlin,passing,19,138,5364,2.5727
+cumulative,kotlin,Kotlin,silver,17,17,526,3.2319
+cumulative,kotlin,Kotlin,gold,20,3,121,2.4793
+cumulative,kvlang,kvlang,passing,192,1,5364,0.0186
+cumulative,kvlang,kvlang,silver,,0,526,0.0
+cumulative,kvlang,kvlang,gold,,0,121,0.0
+cumulative,lean,Lean,passing,95,7,5364,0.1305
+cumulative,lean,Lean,silver,,0,526,0.0
+cumulative,lean,Lean,gold,,0,121,0.0
+cumulative,lean 4,Lean 4,passing,192,1,5364,0.0186
+cumulative,lean 4,Lean 4,silver,,0,526,0.0
+cumulative,lean 4,Lean 4,gold,,0,121,0.0
+cumulative,less,Less,passing,62,18,5364,0.3356
+cumulative,less,Less,silver,,0,526,0.0
+cumulative,less,Less,gold,,0,121,0.0
+cumulative,lex,Lex,passing,86,8,5364,0.1491
+cumulative,lex,Lex,silver,,0,526,0.0
+cumulative,lex,Lex,gold,,0,121,0.0
+cumulative,license,License,passing,192,1,5364,0.0186
+cumulative,license,License,silver,,0,526,0.0
+cumulative,license,License,gold,,0,121,0.0
+cumulative,limbo,Limbo,passing,192,1,5364,0.0186
+cumulative,limbo,Limbo,silver,,0,526,0.0
+cumulative,limbo,Limbo,gold,,0,121,0.0
+cumulative,linear programming,Linear Programming,passing,192,1,5364,0.0186
+cumulative,linear programming,Linear Programming,silver,,0,526,0.0
+cumulative,linear programming,Linear Programming,gold,,0,121,0.0
+cumulative,linker script,Linker Script,passing,83,9,5364,0.1678
+cumulative,linker script,Linker Script,silver,54,2,526,0.3802
+cumulative,linker script,Linker Script,gold,,0,121,0.0
+cumulative,linq,LINQ,passing,192,1,5364,0.0186
+cumulative,linq,LINQ,silver,,0,526,0.0
+cumulative,linq,LINQ,gold,,0,121,0.0
+cumulative,liquid,Liquid,passing,117,4,5364,0.0746
+cumulative,liquid,Liquid,silver,68,1,526,0.1901
+cumulative,liquid,Liquid,gold,32,1,121,0.8264
+cumulative,livescript,LiveScript,passing,192,1,5364,0.0186
+cumulative,livescript,LiveScript,silver,,0,526,0.0
+cumulative,livescript,LiveScript,gold,,0,121,0.0
+cumulative,llvm,LLVM,passing,117,4,5364,0.0746
+cumulative,llvm,LLVM,silver,68,1,526,0.1901
+cumulative,llvm,LLVM,gold,,0,121,0.0
+cumulative,llvm ir,LLVM IR,passing,192,1,5364,0.0186
+cumulative,llvm ir,LLVM IR,silver,,0,526,0.0
+cumulative,llvm ir,LLVM IR,gold,,0,121,0.0
+cumulative,logos,Logos,passing,192,1,5364,0.0186
+cumulative,logos,Logos,silver,,0,526,0.0
+cumulative,logos,Logos,gold,,0,121,0.0
+cumulative,lua,Lua,passing,32,66,5364,1.2304
+cumulative,lua,Lua,silver,42,4,526,0.7605
+cumulative,lua,Lua,gold,32,1,121,0.8264
+cumulative,m4,M4,passing,45,36,5364,0.6711
+cumulative,m4,M4,silver,54,2,526,0.3802
+cumulative,m4,M4,gold,,0,121,0.0
+cumulative,mainly written in rust. python,Mainly written in Rust. Python,passing,192,1,5364,0.0186
+cumulative,mainly written in rust. python,Mainly written in Rust. Python,silver,,0,526,0.0
+cumulative,mainly written in rust. python,Mainly written in Rust. Python,gold,,0,121,0.0
+cumulative,make,Make,passing,192,1,5364,0.0186
+cumulative,make,Make,silver,,0,526,0.0
+cumulative,make,Make,gold,,0,121,0.0
+cumulative,makefile,Makefile,passing,7,975,5364,18.1767
+cumulative,makefile,Makefile,silver,7,73,526,13.8783
+cumulative,makefile,Makefile,gold,6,19,121,15.7025
+cumulative,mako,Mako,passing,36,54,5364,1.0067
+cumulative,mako,Mako,silver,27,9,526,1.711
+cumulative,mako,Mako,gold,32,1,121,0.8264
+cumulative,markdown,Markdown,passing,66,14,5364,0.261
+cumulative,markdown,Markdown,silver,68,1,526,0.1901
+cumulative,markdown,Markdown,gold,32,1,121,0.8264
+cumulative,matlab,MATLAB,passing,95,7,5364,0.1305
+cumulative,matlab,MATLAB,silver,54,2,526,0.3802
+cumulative,matlab,MATLAB,gold,,0,121,0.0
+cumulative,maxscript,MAXScript,passing,192,1,5364,0.0186
+cumulative,maxscript,MAXScript,silver,,0,526,0.0
+cumulative,maxscript,MAXScript,gold,,0,121,0.0
+cumulative,mdx,MDX,passing,33,60,5364,1.1186
+cumulative,mdx,MDX,silver,33,7,526,1.3308
+cumulative,mdx,MDX,gold,23,2,121,1.6529
+cumulative,mermaid,Mermaid,passing,66,14,5364,0.261
+cumulative,mermaid,Mermaid,silver,68,1,526,0.1901
+cumulative,mermaid,Mermaid,gold,,0,121,0.0
+cumulative,meson,Meson,passing,58,25,5364,0.4661
+cumulative,meson,Meson,silver,68,1,526,0.1901
+cumulative,meson,Meson,gold,,0,121,0.0
+cumulative,metal,Metal,passing,107,5,5364,0.0932
+cumulative,metal,Metal,silver,54,2,526,0.3802
+cumulative,metal,Metal,gold,,0,121,0.0
+cumulative,micropython,MicroPython,passing,192,1,5364,0.0186
+cumulative,micropython,MicroPython,silver,,0,526,0.0
+cumulative,micropython,MicroPython,gold,,0,121,0.0
+cumulative,mkdocs,MkDocs,passing,192,1,5364,0.0186
+cumulative,mkdocs,MkDocs,silver,,0,526,0.0
+cumulative,mkdocs,MkDocs,gold,,0,121,0.0
+cumulative,mlir,MLIR,passing,192,1,5364,0.0186
+cumulative,mlir,MLIR,silver,,0,526,0.0
+cumulative,mlir,MLIR,gold,,0,121,0.0
+cumulative,modelica,Modelica,passing,159,2,5364,0.0373
+cumulative,modelica,Modelica,silver,,0,526,0.0
+cumulative,modelica,Modelica,gold,,0,121,0.0
+cumulative,module-definition,Module-Definition,passing,192,1,5364,0.0186
+cumulative,module-definition,Module-Definition,silver,,0,526,0.0
+cumulative,module-definition,Module-Definition,gold,,0,121,0.0
+cumulative,monix,Monix,passing,192,1,5364,0.0186
+cumulative,monix,Monix,silver,,0,526,0.0
+cumulative,monix,Monix,gold,,0,121,0.0
+cumulative,monkey c,Monkey C,passing,192,1,5364,0.0186
+cumulative,monkey c,Monkey C,silver,,0,526,0.0
+cumulative,monkey c,Monkey C,gold,,0,121,0.0
+cumulative,motoko,Motoko,passing,192,1,5364,0.0186
+cumulative,motoko,Motoko,silver,,0,526,0.0
+cumulative,motoko,Motoko,gold,,0,121,0.0
+cumulative,move,Move,passing,159,2,5364,0.0373
+cumulative,move,Move,silver,,0,526,0.0
+cumulative,move,Move,gold,,0,121,0.0
+cumulative,mustache,Mustache,passing,49,30,5364,0.5593
+cumulative,mustache,Mustache,silver,54,2,526,0.3802
+cumulative,mustache,Mustache,gold,32,1,121,0.8264
+cumulative,mysql,MySQL,passing,192,1,5364,0.0186
+cumulative,mysql,MySQL,silver,,0,526,0.0
+cumulative,mysql,MySQL,gold,,0,121,0.0
+cumulative,n/a,N/A,passing,192,1,5364,0.0186
+cumulative,n/a,N/A,silver,,0,526,0.0
+cumulative,n/a,N/A,gold,,0,121,0.0
+cumulative,nasl,NASL,passing,117,4,5364,0.0746
+cumulative,nasl,NASL,silver,,0,526,0.0
+cumulative,nasl,NASL,gold,,0,121,0.0
+cumulative,netlogo,NetLogo,passing,192,1,5364,0.0186
+cumulative,netlogo,NetLogo,silver,,0,526,0.0
+cumulative,netlogo,NetLogo,gold,,0,121,0.0
+cumulative,nginx configuration,NGINX configuration,passing,192,1,5364,0.0186
+cumulative,nginx configuration,NGINX configuration,silver,,0,526,0.0
+cumulative,nginx configuration,NGINX configuration,gold,,0,121,0.0
+cumulative,nickel,Nickel,passing,192,1,5364,0.0186
+cumulative,nickel,Nickel,silver,,0,526,0.0
+cumulative,nickel,Nickel,gold,,0,121,0.0
+cumulative,nim,Nim,passing,192,1,5364,0.0186
+cumulative,nim,Nim,silver,68,1,526,0.1901
+cumulative,nim,Nim,gold,,0,121,0.0
+cumulative,nix,Nix,passing,26,75,5364,1.3982
+cumulative,nix,Nix,silver,38,5,526,0.9506
+cumulative,nix,Nix,gold,32,1,121,0.8264
+cumulative,nmake makefile,NMake makefile,passing,192,1,5364,0.0186
+cumulative,nmake makefile,NMake makefile,silver,,0,526,0.0
+cumulative,nmake makefile,NMake makefile,gold,,0,121,0.0
+cumulative,nmodl,NMODL,passing,192,1,5364,0.0186
+cumulative,nmodl,NMODL,silver,68,1,526,0.1901
+cumulative,nmodl,NMODL,gold,,0,121,0.0
+cumulative,node,Node,passing,192,1,5364,0.0186
+cumulative,node,Node,silver,,0,526,0.0
+cumulative,node,Node,gold,,0,121,0.0
+cumulative,nsis,NSIS,passing,54,29,5364,0.5406
+cumulative,nsis,NSIS,silver,54,2,526,0.3802
+cumulative,nsis,NSIS,gold,,0,121,0.0
+cumulative,nu,Nu,passing,159,2,5364,0.0373
+cumulative,nu,Nu,silver,,0,526,0.0
+cumulative,nu,Nu,gold,,0,121,0.0
+cumulative,nunjucks,Nunjucks,passing,159,2,5364,0.0373
+cumulative,nunjucks,Nunjucks,silver,,0,526,0.0
+cumulative,nunjucks,Nunjucks,gold,,0,121,0.0
+cumulative,nunjucks (swig),Nunjucks (Swig),passing,192,1,5364,0.0186
+cumulative,nunjucks (swig),Nunjucks (Swig),silver,,0,526,0.0
+cumulative,nunjucks (swig),Nunjucks (Swig),gold,,0,121,0.0
+cumulative,nushell,Nushell,passing,117,4,5364,0.0746
+cumulative,nushell,Nushell,silver,68,1,526,0.1901
+cumulative,nushell,Nushell,gold,,0,121,0.0
+cumulative,objective-c,Objective-C,passing,41,41,5364,0.7644
+cumulative,objective-c,Objective-C,silver,38,5,526,0.9506
+cumulative,objective-c,Objective-C,gold,23,2,121,1.6529
+cumulative,objective-c++,Objective-C++,passing,62,18,5364,0.3356
+cumulative,objective-c++,Objective-C++,silver,68,1,526,0.1901
+cumulative,objective-c++,Objective-C++,gold,,0,121,0.0
+cumulative,objectivec,ObjectiveC,passing,192,1,5364,0.0186
+cumulative,objectivec,ObjectiveC,silver,,0,526,0.0
+cumulative,objectivec,ObjectiveC,gold,,0,121,0.0
+cumulative,ocaml,OCaml,passing,86,8,5364,0.1491
+cumulative,ocaml,OCaml,silver,68,1,526,0.1901
+cumulative,ocaml,OCaml,gold,,0,121,0.0
+cumulative,open policy agent,Open Policy Agent,passing,47,32,5364,0.5966
+cumulative,open policy agent,Open Policy Agent,silver,68,1,526,0.1901
+cumulative,open policy agent,Open Policy Agent,gold,,0,121,0.0
+cumulative,openscad,OpenSCAD,passing,192,1,5364,0.0186
+cumulative,openscad,OpenSCAD,silver,,0,526,0.0
+cumulative,openscad,OpenSCAD,gold,,0,121,0.0
+cumulative,osl,OSL,passing,192,1,5364,0.0186
+cumulative,osl,OSL,silver,,0,526,0.0
+cumulative,osl,OSL,gold,,0,121,0.0
+cumulative,pascal,Pascal,passing,159,2,5364,0.0373
+cumulative,pascal,Pascal,silver,,0,526,0.0
+cumulative,pascal,Pascal,gold,,0,121,0.0
+cumulative,pawn,Pawn,passing,141,3,5364,0.0559
+cumulative,pawn,Pawn,silver,68,1,526,0.1901
+cumulative,pawn,Pawn,gold,,0,121,0.0
+cumulative,perl,Perl,passing,36,54,5364,1.0067
+cumulative,perl,Perl,silver,47,3,526,0.5703
+cumulative,perl,Perl,gold,,0,121,0.0
+cumulative,perl 6,Perl 6,passing,192,1,5364,0.0186
+cumulative,perl 6,Perl 6,silver,,0,526,0.0
+cumulative,perl 6,Perl 6,gold,,0,121,0.0
+cumulative,perl5,Perl5,passing,192,1,5364,0.0186
+cumulative,perl5,Perl5,silver,,0,526,0.0
+cumulative,perl5,Perl5,gold,,0,121,0.0
+cumulative,php,PHP,passing,18,139,5364,2.5913
+cumulative,php,PHP,silver,14,22,526,4.1825
+cumulative,php,PHP,gold,12,8,121,6.6116
+cumulative,pkl,Pkl,passing,141,3,5364,0.0559
+cumulative,pkl,Pkl,silver,68,1,526,0.1901
+cumulative,pkl,Pkl,gold,,0,121,0.0
+cumulative,pl/pgsql,PL/pgSQL,passing,192,1,5364,0.0186
+cumulative,pl/pgsql,PL/pgSQL,silver,,0,526,0.0
+cumulative,pl/pgsql,PL/pgSQL,gold,,0,121,0.0
+cumulative,pl/sql,PL/SQL,passing,192,1,5364,0.0186
+cumulative,pl/sql,PL/SQL,silver,,0,526,0.0
+cumulative,pl/sql,PL/SQL,gold,,0,121,0.0
+cumulative,plain text,Plain Text,passing,192,1,5364,0.0186
+cumulative,plain text,Plain Text,silver,,0,526,0.0
+cumulative,plain text,Plain Text,gold,,0,121,0.0
+cumulative,play,Play,passing,192,1,5364,0.0186
+cumulative,play,Play,silver,,0,526,0.0
+cumulative,play,Play,gold,,0,121,0.0
+cumulative,playbook,Playbook,passing,192,1,5364,0.0186
+cumulative,playbook,Playbook,silver,,0,526,0.0
+cumulative,playbook,Playbook,gold,,0,121,0.0
+cumulative,plpgsql,PLpgSQL,passing,23,95,5364,1.7711
+cumulative,plpgsql,PLpgSQL,silver,33,7,526,1.3308
+cumulative,plpgsql,PLpgSQL,gold,,0,121,0.0
+cumulative,plsql,PLSQL,passing,99,6,5364,0.1119
+cumulative,plsql,PLSQL,silver,,0,526,0.0
+cumulative,plsql,PLSQL,gold,,0,121,0.0
+cumulative,posix shell,POSIX shell,passing,192,1,5364,0.0186
+cumulative,posix shell,POSIX shell,silver,,0,526,0.0
+cumulative,posix shell,POSIX shell,gold,,0,121,0.0
+cumulative,postgresql,PostgreSQL,passing,192,1,5364,0.0186
+cumulative,postgresql,PostgreSQL,silver,,0,526,0.0
+cumulative,postgresql,PostgreSQL,gold,,0,121,0.0
+cumulative,pov-ray sdl,POV-Ray SDL,passing,192,1,5364,0.0186
+cumulative,pov-ray sdl,POV-Ray SDL,silver,,0,526,0.0
+cumulative,pov-ray sdl,POV-Ray SDL,gold,,0,121,0.0
+cumulative,power query,Power Query,passing,192,1,5364,0.0186
+cumulative,power query,Power Query,silver,,0,526,0.0
+cumulative,power query,Power Query,gold,,0,121,0.0
+cumulative,powershell,PowerShell,passing,12,390,5364,7.2707
+cumulative,powershell,PowerShell,silver,10,41,526,7.7947
+cumulative,powershell,PowerShell,gold,10,10,121,8.2645
+cumulative,procfile,Procfile,passing,86,8,5364,0.1491
+cumulative,procfile,Procfile,silver,,0,526,0.0
+cumulative,procfile,Procfile,gold,,0,121,0.0
+cumulative,prolog,Prolog,passing,192,1,5364,0.0186
+cumulative,prolog,Prolog,silver,,0,526,0.0
+cumulative,prolog,Prolog,gold,,0,121,0.0
+cumulative,promela,Promela,passing,192,1,5364,0.0186
+cumulative,promela,Promela,silver,,0,526,0.0
+cumulative,promela,Promela,gold,,0,121,0.0
+cumulative,propeller spin,Propeller Spin,passing,192,1,5364,0.0186
+cumulative,propeller spin,Propeller Spin,silver,68,1,526,0.1901
+cumulative,propeller spin,Propeller Spin,gold,,0,121,0.0
+cumulative,protobuf,Protobuf,passing,192,1,5364,0.0186
+cumulative,protobuf,Protobuf,silver,,0,526,0.0
+cumulative,protobuf,Protobuf,gold,,0,121,0.0
+cumulative,protocol buffer,Protocol Buffer,passing,192,1,5364,0.0186
+cumulative,protocol buffer,Protocol Buffer,silver,68,1,526,0.1901
+cumulative,protocol buffer,Protocol Buffer,gold,32,1,121,0.8264
+cumulative,protocol buffers,Protocol Buffers,passing,192,1,5364,0.0186
+cumulative,protocol buffers,Protocol Buffers,silver,,0,526,0.0
+cumulative,protocol buffers,Protocol Buffers,gold,,0,121,0.0
+cumulative,pug,Pug,passing,99,6,5364,0.1119
+cumulative,pug,Pug,silver,68,1,526,0.1901
+cumulative,pug,Pug,gold,,0,121,0.0
+cumulative,puppet,Puppet,passing,159,2,5364,0.0373
+cumulative,puppet,Puppet,silver,,0,526,0.0
+cumulative,puppet,Puppet,gold,,0,121,0.0
+cumulative,purebasic,PureBasic,passing,159,2,5364,0.0373
+cumulative,purebasic,PureBasic,silver,68,1,526,0.1901
+cumulative,purebasic,PureBasic,gold,32,1,121,0.8264
+cumulative,python,Python,passing,2,2207,5364,41.1447
+cumulative,python,Python,silver,2,247,526,46.9582
+cumulative,python,Python,gold,3,49,121,40.4959
+cumulative,python (cli). guest packs: c,Python (CLI). Guest packs: C,passing,192,1,5364,0.0186
+cumulative,python (cli). guest packs: c,Python (CLI). Guest packs: C,silver,68,1,526,0.1901
+cumulative,python (cli). guest packs: c,Python (CLI). Guest packs: C,gold,,0,121,0.0
+cumulative,python (packaging and scripts),Python (packaging and scripts),passing,192,1,5364,0.0186
+cumulative,python (packaging and scripts),Python (packaging and scripts),silver,68,1,526,0.1901
+cumulative,python (packaging and scripts),Python (packaging and scripts),gold,,0,121,0.0
+cumulative,python go javascript rust c#,Python Go JavaScript Rust C#,passing,192,1,5364,0.0186
+cumulative,python go javascript rust c#,Python Go JavaScript Rust C#,silver,,0,526,0.0
+cumulative,python go javascript rust c#,Python Go JavaScript Rust C#,gold,,0,121,0.0
+cumulative,python.,Python.,passing,192,1,5364,0.0186
+cumulative,python.,Python.,silver,,0,526,0.0
+cumulative,python.,Python.,gold,,0,121,0.0
+cumulative,python3,Python3,passing,159,2,5364,0.0373
+cumulative,python3,Python3,silver,,0,526,0.0
+cumulative,python3,Python3,gold,,0,121,0.0
+cumulative,qmake,QMake,passing,74,11,5364,0.2051
+cumulative,qmake,QMake,silver,,0,526,0.0
+cumulative,qmake,QMake,gold,,0,121,0.0
+cumulative,qml,QML,passing,55,28,5364,0.522
+cumulative,qml,QML,silver,,0,526,0.0
+cumulative,qml,QML,gold,,0,121,0.0
+cumulative,qt,Qt,passing,192,1,5364,0.0186
+cumulative,qt,Qt,silver,,0,526,0.0
+cumulative,qt,Qt,gold,,0,121,0.0
+cumulative,quickbasic,QuickBASIC,passing,192,1,5364,0.0186
+cumulative,quickbasic,QuickBASIC,silver,,0,526,0.0
+cumulative,quickbasic,QuickBASIC,gold,,0,121,0.0
+cumulative,quint,Quint,passing,192,1,5364,0.0186
+cumulative,quint,Quint,silver,,0,526,0.0
+cumulative,quint,Quint,gold,,0,121,0.0
+cumulative,r,R,passing,29,70,5364,1.305
+cumulative,r,R,silver,23,12,526,2.2814
+cumulative,r,R,gold,15,4,121,3.3058
+cumulative,raku,Raku,passing,107,5,5364,0.0932
+cumulative,raku,Raku,silver,,0,526,0.0
+cumulative,raku,Raku,gold,,0,121,0.0
+cumulative,react,React,passing,159,2,5364,0.0373
+cumulative,react,React,silver,,0,526,0.0
+cumulative,react,React,gold,,0,121,0.0
+cumulative,rebol,Rebol,passing,192,1,5364,0.0186
+cumulative,rebol,Rebol,silver,,0,526,0.0
+cumulative,rebol,Rebol,gold,,0,121,0.0
+cumulative,rego,Rego,passing,192,1,5364,0.0186
+cumulative,rego,Rego,silver,,0,526,0.0
+cumulative,rego,Rego,gold,,0,121,0.0
+cumulative,renderscript,RenderScript,passing,117,4,5364,0.0746
+cumulative,renderscript,RenderScript,silver,54,2,526,0.3802
+cumulative,renderscript,RenderScript,gold,32,1,121,0.8264
+cumulative,restructuredtext,RestructuredText,passing,192,1,5364,0.0186
+cumulative,restructuredtext,RestructuredText,silver,,0,526,0.0
+cumulative,restructuredtext,RestructuredText,gold,,0,121,0.0
+cumulative,rhai,Rhai,passing,159,2,5364,0.0373
+cumulative,rhai,Rhai,silver,68,1,526,0.1901
+cumulative,rhai,Rhai,gold,,0,121,0.0
+cumulative,rich text format,Rich Text Format,passing,70,12,5364,0.2237
+cumulative,rich text format,Rich Text Format,silver,68,1,526,0.1901
+cumulative,rich text format,Rich Text Format,gold,,0,121,0.0
+cumulative,rmarkdown,RMarkdown,passing,192,1,5364,0.0186
+cumulative,rmarkdown,RMarkdown,silver,,0,526,0.0
+cumulative,rmarkdown,RMarkdown,gold,,0,121,0.0
+cumulative,robotframework,RobotFramework,passing,141,3,5364,0.0559
+cumulative,robotframework,RobotFramework,silver,54,2,526,0.3802
+cumulative,robotframework,RobotFramework,gold,,0,121,0.0
+cumulative,roc,Roc,passing,192,1,5364,0.0186
+cumulative,roc,Roc,silver,,0,526,0.0
+cumulative,roc,Roc,gold,,0,121,0.0
+cumulative,routeros script,RouterOS Script,passing,192,1,5364,0.0186
+cumulative,routeros script,RouterOS Script,silver,,0,526,0.0
+cumulative,routeros script,RouterOS Script,gold,,0,121,0.0
+cumulative,rpc,RPC,passing,159,2,5364,0.0373
+cumulative,rpc,RPC,silver,,0,526,0.0
+cumulative,rpc,RPC,gold,,0,121,0.0
+cumulative,ruby,Ruby,passing,17,160,5364,2.9828
+cumulative,ruby,Ruby,silver,15,20,526,3.8023
+cumulative,ruby,Ruby,gold,15,4,121,3.3058
+cumulative,ruby (support and packaging),Ruby (support and packaging),passing,192,1,5364,0.0186
+cumulative,ruby (support and packaging),Ruby (support and packaging),silver,68,1,526,0.1901
+cumulative,ruby (support and packaging),Ruby (support and packaging),gold,,0,121,0.0
+cumulative,ruby and go template,Ruby and Go Template,passing,192,1,5364,0.0186
+cumulative,ruby and go template,Ruby and Go Template,silver,,0,526,0.0
+cumulative,ruby and go template,Ruby and Go Template,gold,,0,121,0.0
+cumulative,rust,Rust,passing,8,547,5364,10.1976
+cumulative,rust,Rust,silver,6,84,526,15.9696
+cumulative,rust,Rust,gold,10,10,121,8.2645
+cumulative,rust and shell programs for packaging. antlr can be removed (generated grammars only),Rust and Shell programs for packaging. ANTLR can be removed (generated grammars only),passing,192,1,5364,0.0186
+cumulative,rust and shell programs for packaging. antlr can be removed (generated grammars only),Rust and Shell programs for packaging. ANTLR can be removed (generated grammars only),silver,68,1,526,0.1901
+cumulative,rust and shell programs for packaging. antlr can be removed (generated grammars only),Rust and Shell programs for packaging. ANTLR can be removed (generated grammars only),gold,,0,121,0.0
+cumulative,rust typescript,Rust Typescript,passing,192,1,5364,0.0186
+cumulative,rust typescript,Rust Typescript,silver,,0,526,0.0
+cumulative,rust typescript,Rust Typescript,gold,,0,121,0.0
+cumulative,sage,Sage,passing,159,2,5364,0.0373
+cumulative,sage,Sage,silver,,0,526,0.0
+cumulative,sage,Sage,gold,,0,121,0.0
+cumulative,saltstack,SaltStack,passing,192,1,5364,0.0186
+cumulative,saltstack,SaltStack,silver,,0,526,0.0
+cumulative,saltstack,SaltStack,gold,,0,121,0.0
+cumulative,sas,SAS,passing,192,1,5364,0.0186
+cumulative,sas,SAS,silver,,0,526,0.0
+cumulative,sas,SAS,gold,,0,121,0.0
+cumulative,sass,Sass,passing,117,4,5364,0.0746
+cumulative,sass,Sass,silver,68,1,526,0.1901
+cumulative,sass,Sass,gold,,0,121,0.0
+cumulative,scala,Scala,passing,57,26,5364,0.4847
+cumulative,scala,Scala,silver,68,1,526,0.1901
+cumulative,scala,Scala,gold,,0,121,0.0
+cumulative,scheme,Scheme,passing,159,2,5364,0.0373
+cumulative,scheme,Scheme,silver,,0,526,0.0
+cumulative,scheme,Scheme,gold,,0,121,0.0
+cumulative,scilab,Scilab,passing,159,2,5364,0.0373
+cumulative,scilab,Scilab,silver,,0,526,0.0
+cumulative,scilab,Scilab,gold,,0,121,0.0
+cumulative,scss,SCSS,passing,22,98,5364,1.827
+cumulative,scss,SCSS,silver,30,8,526,1.5209
+cumulative,scss,SCSS,gold,23,2,121,1.6529
+cumulative,seclang rules,SecLang rules,passing,192,1,5364,0.0186
+cumulative,seclang rules,SecLang rules,silver,,0,526,0.0
+cumulative,seclang rules,SecLang rules,gold,,0,121,0.0
+cumulative,sed,sed,passing,95,7,5364,0.1305
+cumulative,sed,sed,silver,,0,526,0.0
+cumulative,sed,sed,gold,,0,121,0.0
+cumulative,selinux policy,SELinux Policy,passing,192,1,5364,0.0186
+cumulative,selinux policy,SELinux Policy,silver,,0,526,0.0
+cumulative,selinux policy,SELinux Policy,gold,,0,121,0.0
+cumulative,sh,sh,passing,159,2,5364,0.0373
+cumulative,sh,sh,silver,68,1,526,0.1901
+cumulative,sh,sh,gold,32,1,121,0.8264
+cumulative,shaderlab,ShaderLab,passing,159,2,5364,0.0373
+cumulative,shaderlab,ShaderLab,silver,,0,526,0.0
+cumulative,shaderlab,ShaderLab,gold,,0,121,0.0
+cumulative,shell,Shell,passing,1,2492,5364,46.4579
+cumulative,shell,Shell,silver,1,275,526,52.2814
+cumulative,shell,Shell,gold,2,52,121,42.9752
+cumulative,shell (bash),Shell (Bash),passing,192,1,5364,0.0186
+cumulative,shell (bash),Shell (Bash),silver,,0,526,0.0
+cumulative,shell (bash),Shell (Bash),gold,,0,121,0.0
+cumulative,shell (the github action),Shell (the GitHub Action),passing,192,1,5364,0.0186
+cumulative,shell (the github action),Shell (the GitHub Action),silver,68,1,526,0.1901
+cumulative,shell (the github action),Shell (the GitHub Action),gold,,0,121,0.0
+cumulative,shell script,shell script,passing,192,1,5364,0.0186
+cumulative,shell script,shell script,silver,,0,526,0.0
+cumulative,shell script,shell script,gold,,0,121,0.0
+cumulative,shell.,Shell.,passing,159,2,5364,0.0373
+cumulative,shell.,Shell.,silver,,0,526,0.0
+cumulative,shell.,Shell.,gold,,0,121,0.0
+cumulative,skyforge,SkyForge,passing,192,1,5364,0.0186
+cumulative,skyforge,SkyForge,silver,,0,526,0.0
+cumulative,skyforge,SkyForge,gold,,0,121,0.0
+cumulative,slim,Slim,passing,192,1,5364,0.0186
+cumulative,slim,Slim,silver,,0,526,0.0
+cumulative,slim,Slim,gold,,0,121,0.0
+cumulative,slint,Slint,passing,141,3,5364,0.0559
+cumulative,slint,Slint,silver,54,2,526,0.3802
+cumulative,slint,Slint,gold,,0,121,0.0
+cumulative,smalltalk,Smalltalk,passing,117,4,5364,0.0746
+cumulative,smalltalk,Smalltalk,silver,68,1,526,0.1901
+cumulative,smalltalk,Smalltalk,gold,,0,121,0.0
+cumulative,smarty,Smarty,passing,26,75,5364,1.3982
+cumulative,smarty,Smarty,silver,47,3,526,0.5703
+cumulative,smarty,Smarty,gold,32,1,121,0.8264
+cumulative,smpl,SmPL,passing,159,2,5364,0.0373
+cumulative,smpl,SmPL,silver,,0,526,0.0
+cumulative,smpl,SmPL,gold,,0,121,0.0
+cumulative,smt,SMT,passing,159,2,5364,0.0373
+cumulative,smt,SMT,silver,,0,526,0.0
+cumulative,smt,SMT,gold,,0,121,0.0
+cumulative,solidity,Solidity,passing,69,13,5364,0.2424
+cumulative,solidity,Solidity,silver,42,4,526,0.7605
+cumulative,solidity,Solidity,gold,32,1,121,0.8264
+cumulative,sourcepawn,SourcePawn,passing,141,3,5364,0.0559
+cumulative,sourcepawn,SourcePawn,silver,,0,526,0.0
+cumulative,sourcepawn,SourcePawn,gold,,0,121,0.0
+cumulative,spark,SPARK,passing,192,1,5364,0.0186
+cumulative,spark,SPARK,silver,,0,526,0.0
+cumulative,spark,SPARK,gold,,0,121,0.0
+cumulative,sql,SQL,passing,65,15,5364,0.2796
+cumulative,sql,SQL,silver,54,2,526,0.3802
+cumulative,sql,SQL,gold,32,1,121,0.8264
+cumulative,standard ml,Standard ML,passing,74,11,5364,0.2051
+cumulative,standard ml,Standard ML,silver,68,1,526,0.1901
+cumulative,standard ml,Standard ML,gold,,0,121,0.0
+cumulative,starlark,Starlark,passing,47,32,5364,0.5966
+cumulative,starlark,Starlark,silver,47,3,526,0.5703
+cumulative,starlark,Starlark,gold,32,1,121,0.8264
+cumulative,stata,Stata,passing,117,4,5364,0.0746
+cumulative,stata,Stata,silver,,0,526,0.0
+cumulative,stata,Stata,gold,,0,121,0.0
+cumulative,stringtemplate,StringTemplate,passing,159,2,5364,0.0373
+cumulative,stringtemplate,StringTemplate,silver,68,1,526,0.1901
+cumulative,stringtemplate,StringTemplate,gold,,0,121,0.0
+cumulative,stylus,Stylus,passing,117,4,5364,0.0746
+cumulative,stylus,Stylus,silver,,0,526,0.0
+cumulative,stylus,Stylus,gold,,0,121,0.0
+cumulative,svelte,Svelte,passing,34,58,5364,1.0813
+cumulative,svelte,Svelte,silver,27,9,526,1.711
+cumulative,svelte,Svelte,gold,32,1,121,0.8264
+cumulative,sway,Sway,passing,192,1,5364,0.0186
+cumulative,sway,Sway,silver,68,1,526,0.1901
+cumulative,sway,Sway,gold,,0,121,0.0
+cumulative,swift,Swift,passing,20,126,5364,2.349
+cumulative,swift,Swift,silver,17,17,526,3.2319
+cumulative,swift,Swift,gold,15,4,121,3.3058
+cumulative,swig,SWIG,passing,74,11,5364,0.2051
+cumulative,swig,SWIG,silver,68,1,526,0.1901
+cumulative,swig,SWIG,gold,,0,121,0.0
+cumulative,systemverilog,SystemVerilog,passing,159,2,5364,0.0373
+cumulative,systemverilog,SystemVerilog,silver,,0,526,0.0
+cumulative,systemverilog,SystemVerilog,gold,,0,121,0.0
+cumulative,tailwindcss,TailwindCss,passing,192,1,5364,0.0186
+cumulative,tailwindcss,TailwindCss,silver,,0,526,0.0
+cumulative,tailwindcss,TailwindCss,gold,,0,121,0.0
+cumulative,tape,Tape,passing,83,9,5364,0.1678
+cumulative,tape,Tape,silver,,0,526,0.0
+cumulative,tape,Tape,gold,,0,121,0.0
+cumulative,tcl,Tcl,passing,86,8,5364,0.1491
+cumulative,tcl,Tcl,silver,68,1,526,0.1901
+cumulative,tcl,Tcl,gold,,0,121,0.0
+cumulative,templ,templ,passing,117,4,5364,0.0746
+cumulative,templ,templ,silver,68,1,526,0.1901
+cumulative,templ,templ,gold,,0,121,0.0
+cumulative,templ (go html templates),templ (Go HTML templates),passing,192,1,5364,0.0186
+cumulative,templ (go html templates),templ (Go HTML templates),silver,,0,526,0.0
+cumulative,templ (go html templates),templ (Go HTML templates),gold,,0,121,0.0
+cumulative,terra,Terra,passing,192,1,5364,0.0186
+cumulative,terra,Terra,silver,,0,526,0.0
+cumulative,terra,Terra,gold,,0,121,0.0
+cumulative,tex,TeX,passing,45,36,5364,0.6711
+cumulative,tex,TeX,silver,68,1,526,0.1901
+cumulative,tex,TeX,gold,,0,121,0.0
+cumulative,tex/latex,Tex/LaTeX,passing,192,1,5364,0.0186
+cumulative,tex/latex,Tex/LaTeX,silver,,0,526,0.0
+cumulative,tex/latex,Tex/LaTeX,gold,,0,121,0.0
+cumulative,text,Text,passing,192,1,5364,0.0186
+cumulative,text,Text,silver,,0,526,0.0
+cumulative,text,Text,gold,,0,121,0.0
+cumulative,thrift,Thrift,passing,107,5,5364,0.0932
+cumulative,thrift,Thrift,silver,,0,526,0.0
+cumulative,thrift,Thrift,gold,,0,121,0.0
+cumulative,tla,TLA,passing,86,8,5364,0.1491
+cumulative,tla,TLA,silver,47,3,526,0.5703
+cumulative,tla,TLA,gold,,0,121,0.0
+cumulative,toml,TOML,passing,192,1,5364,0.0186
+cumulative,toml,TOML,silver,,0,526,0.0
+cumulative,toml,TOML,gold,,0,121,0.0
+cumulative,transact-sql,Transact-SQL,passing,192,1,5364,0.0186
+cumulative,transact-sql,Transact-SQL,silver,,0,526,0.0
+cumulative,transact-sql,Transact-SQL,gold,,0,121,0.0
+cumulative,tree-sitter query,Tree-sitter Query,passing,86,8,5364,0.1491
+cumulative,tree-sitter query,Tree-sitter Query,silver,,0,526,0.0
+cumulative,tree-sitter query,Tree-sitter Query,gold,,0,121,0.0
+cumulative,tsql,TSQL,passing,83,9,5364,0.1678
+cumulative,tsql,TSQL,silver,,0,526,0.0
+cumulative,tsql,TSQL,gold,,0,121,0.0
+cumulative,twig,Twig,passing,99,6,5364,0.1119
+cumulative,twig,Twig,silver,68,1,526,0.1901
+cumulative,twig,Twig,gold,32,1,121,0.8264
+cumulative,typescript,TypeScript,passing,5,1218,5364,22.7069
+cumulative,typescript,TypeScript,silver,5,146,526,27.7567
+cumulative,typescript,TypeScript,gold,4,34,121,28.0992
+cumulative,typescript.,TypeScript.,passing,192,1,5364,0.0186
+cumulative,typescript.,TypeScript.,silver,68,1,526,0.1901
+cumulative,typescript.,TypeScript.,gold,32,1,121,0.8264
+cumulative,typescript/javascript,Typescript/Javascript,passing,192,1,5364,0.0186
+cumulative,typescript/javascript,Typescript/Javascript,silver,,0,526,0.0
+cumulative,typescript/javascript,Typescript/Javascript,gold,,0,121,0.0
+cumulative,typescript/react (frontend),TypeScript/React (frontend),passing,192,1,5364,0.0186
+cumulative,typescript/react (frontend),TypeScript/React (frontend),silver,68,1,526,0.1901
+cumulative,typescript/react (frontend),TypeScript/React (frontend),gold,32,1,121,0.8264
+cumulative,typescript: used for the entire next.js application framework. javascript: used for local mockup controls,TypeScript: Used for the entire Next.js application framework. JavaScript: Used for local mockup controls,passing,192,1,5364,0.0186
+cumulative,typescript: used for the entire next.js application framework. javascript: used for local mockup controls,TypeScript: Used for the entire Next.js application framework. JavaScript: Used for local mockup controls,silver,,0,526,0.0
+cumulative,typescript: used for the entire next.js application framework. javascript: used for local mockup controls,TypeScript: Used for the entire Next.js application framework. JavaScript: Used for local mockup controls,gold,,0,121,0.0
+cumulative,typespec,TypeSpec,passing,192,1,5364,0.0186
+cumulative,typespec,TypeSpec,silver,,0,526,0.0
+cumulative,typespec,TypeSpec,gold,,0,121,0.0
+cumulative,typst,Typst,passing,141,3,5364,0.0559
+cumulative,typst,Typst,silver,,0,526,0.0
+cumulative,typst,Typst,gold,,0,121,0.0
+cumulative,v,V,passing,192,1,5364,0.0186
+cumulative,v,V,silver,,0,526,0.0
+cumulative,v,V,gold,,0,121,0.0
+cumulative,vba,VBA,passing,159,2,5364,0.0373
+cumulative,vba,VBA,silver,,0,526,0.0
+cumulative,vba,VBA,gold,,0,121,0.0
+cumulative,vbscript,VBScript,passing,95,7,5364,0.1305
+cumulative,vbscript,VBScript,silver,,0,526,0.0
+cumulative,vbscript,VBScript,gold,,0,121,0.0
+cumulative,vcl,VCL,passing,159,2,5364,0.0373
+cumulative,vcl,VCL,silver,,0,526,0.0
+cumulative,vcl,VCL,gold,,0,121,0.0
+cumulative,verilog,Verilog,passing,117,4,5364,0.0746
+cumulative,verilog,Verilog,silver,68,1,526,0.1901
+cumulative,verilog,Verilog,gold,,0,121,0.0
+cumulative,vhdl,VHDL,passing,159,2,5364,0.0373
+cumulative,vhdl,VHDL,silver,68,1,526,0.1901
+cumulative,vhdl,VHDL,gold,,0,121,0.0
+cumulative,vim script,Vim Script,passing,70,12,5364,0.2237
+cumulative,vim script,Vim Script,silver,68,1,526,0.1901
+cumulative,vim script,Vim Script,gold,,0,121,0.0
+cumulative,vim snippet,Vim Snippet,passing,117,4,5364,0.0746
+cumulative,vim snippet,Vim Snippet,silver,,0,526,0.0
+cumulative,vim snippet,Vim Snippet,gold,,0,121,0.0
+cumulative,visual basic,Visual Basic,passing,159,2,5364,0.0373
+cumulative,visual basic,Visual Basic,silver,,0,526,0.0
+cumulative,visual basic,Visual Basic,gold,,0,121,0.0
+cumulative,visual basic .net,Visual Basic .NET,passing,141,3,5364,0.0559
+cumulative,visual basic .net,Visual Basic .NET,silver,,0,526,0.0
+cumulative,visual basic .net,Visual Basic .NET,gold,,0,121,0.0
+cumulative,visual basic 6.0,Visual Basic 6.0,passing,159,2,5364,0.0373
+cumulative,visual basic 6.0,Visual Basic 6.0,silver,,0,526,0.0
+cumulative,visual basic 6.0,Visual Basic 6.0,gold,,0,121,0.0
+cumulative,visual studio project files,Visual Studio project files,passing,192,1,5364,0.0186
+cumulative,visual studio project files,Visual Studio project files,silver,,0,526,0.0
+cumulative,visual studio project files,Visual Studio project files,gold,,0,121,0.0
+cumulative,vue,Vue,passing,39,49,5364,0.9135
+cumulative,vue,Vue,silver,47,3,526,0.5703
+cumulative,vue,Vue,gold,32,1,121,0.8264
+cumulative,vue/node.js,Vue/Node.js,passing,192,1,5364,0.0186
+cumulative,vue/node.js,Vue/Node.js,silver,,0,526,0.0
+cumulative,vue/node.js,Vue/Node.js,gold,,0,121,0.0
+cumulative,vue3,Vue3,passing,192,1,5364,0.0186
+cumulative,vue3,Vue3,silver,,0,526,0.0
+cumulative,vue3,Vue3,gold,,0,121,0.0
+cumulative,wasm,WASM,passing,192,1,5364,0.0186
+cumulative,wasm,WASM,silver,,0,526,0.0
+cumulative,wasm,WASM,gold,,0,121,0.0
+cumulative,webassembly,WebAssembly,passing,117,4,5364,0.0746
+cumulative,webassembly,WebAssembly,silver,,0,526,0.0
+cumulative,webassembly,WebAssembly,gold,,0,121,0.0
+cumulative,webgpu shading language,WebGPU Shading Language,passing,192,1,5364,0.0186
+cumulative,webgpu shading language,WebGPU Shading Language,silver,,0,526,0.0
+cumulative,webgpu shading language,WebGPU Shading Language,gold,,0,121,0.0
+cumulative,wgsl,WGSL,passing,192,1,5364,0.0186
+cumulative,wgsl,WGSL,silver,,0,526,0.0
+cumulative,wgsl,WGSL,gold,,0,121,0.0
+cumulative,which are only the website and the homebrew formula),which are only the website and the Homebrew formula),passing,192,1,5364,0.0186
+cumulative,which are only the website and the homebrew formula),which are only the website and the Homebrew formula),silver,,0,526,0.0
+cumulative,which are only the website and the homebrew formula),which are only the website and the Homebrew formula),gold,,0,121,0.0
+cumulative,with small java,with small Java,passing,192,1,5364,0.0186
+cumulative,with small java,with small Java,silver,68,1,526,0.1901
+cumulative,with small java,with small Java,gold,,0,121,0.0
+cumulative,wolfram language,Wolfram Language,passing,192,1,5364,0.0186
+cumulative,wolfram language,Wolfram Language,silver,,0,526,0.0
+cumulative,wolfram language,Wolfram Language,gold,,0,121,0.0
+cumulative,xbase,xBase,passing,192,1,5364,0.0186
+cumulative,xbase,xBase,silver,68,1,526,0.1901
+cumulative,xbase,xBase,gold,,0,121,0.0
+cumulative,xml,xml,passing,192,1,5364,0.0186
+cumulative,xml,xml,silver,,0,526,0.0
+cumulative,xml,xml,gold,,0,121,0.0
+cumulative,xonsh,Xonsh,passing,192,1,5364,0.0186
+cumulative,xonsh,Xonsh,silver,,0,526,0.0
+cumulative,xonsh,Xonsh,gold,,0,121,0.0
+cumulative,xquery,XQuery,passing,192,1,5364,0.0186
+cumulative,xquery,XQuery,silver,,0,526,0.0
+cumulative,xquery,XQuery,gold,,0,121,0.0
+cumulative,xsd,xsd,passing,192,1,5364,0.0186
+cumulative,xsd,xsd,silver,,0,526,0.0
+cumulative,xsd,xsd,gold,,0,121,0.0
+cumulative,xslt,XSLT,passing,49,30,5364,0.5593
+cumulative,xslt,XSLT,silver,68,1,526,0.1901
+cumulative,xslt,XSLT,gold,,0,121,0.0
+cumulative,xtend,Xtend,passing,159,2,5364,0.0373
+cumulative,xtend,Xtend,silver,,0,526,0.0
+cumulative,xtend,Xtend,gold,,0,121,0.0
+cumulative,yacc,Yacc,passing,70,12,5364,0.2237
+cumulative,yacc,Yacc,silver,,0,526,0.0
+cumulative,yacc,Yacc,gold,,0,121,0.0
+cumulative,yaml,YAML,passing,41,41,5364,0.7644
+cumulative,yaml,YAML,silver,47,3,526,0.5703
+cumulative,yaml,YAML,gold,32,1,121,0.8264
+cumulative,yaml (docker compose),YAML (Docker Compose),passing,107,5,5364,0.0932
+cumulative,yaml (docker compose),YAML (Docker Compose),silver,38,5,526,0.9506
+cumulative,yaml (docker compose),YAML (Docker Compose),gold,,0,121,0.0
+cumulative,yaml (github actions),YAML (GitHub Actions),passing,192,1,5364,0.0186
+cumulative,yaml (github actions),YAML (GitHub Actions),silver,,0,526,0.0
+cumulative,yaml (github actions),YAML (GitHub Actions),gold,,0,121,0.0
+cumulative,yaml (helm templates),YAML (Helm templates),passing,192,1,5364,0.0186
+cumulative,yaml (helm templates),YAML (Helm templates),silver,,0,526,0.0
+cumulative,yaml (helm templates),YAML (Helm templates),gold,,0,121,0.0
+cumulative,yara,YARA,passing,79,10,5364,0.1864
+cumulative,yara,YARA,silver,,0,526,0.0
+cumulative,yara,YARA,gold,,0,121,0.0
+cumulative,zeek,Zeek,passing,192,1,5364,0.0186
+cumulative,zeek,Zeek,silver,,0,526,0.0
+cumulative,zeek,Zeek,gold,,0,121,0.0
+cumulative,zig,Zig,passing,117,4,5364,0.0746
+cumulative,zig,Zig,silver,,0,526,0.0
+cumulative,zig,Zig,gold,,0,121,0.0
+cumulative,zsh,zsh,passing,192,1,5364,0.0186
+cumulative,zsh,zsh,silver,,0,526,0.0
+cumulative,zsh,zsh,gold,,0,121,0.0
+highest,'-(none),'-(None),passing,,0,4838,0.0
+highest,'-(none),'-(None),silver,,0,405,0.0
+highest,'-(none),'-(None),gold,32,1,121,0.8264
+highest,'-html,'-html,passing,183,1,4838,0.0207
+highest,'-html,'-html,silver,,0,405,0.0
+highest,'-html,'-html,gold,,0,121,0.0
+highest,.sh 1%,.sh 1%,passing,183,1,4838,0.0207
+highest,.sh 1%,.sh 1%,silver,,0,405,0.0
+highest,.sh 1%,.sh 1%,gold,,0,121,0.0
+highest,4th dimension/4d,4th Dimension/4D,passing,85,8,4838,0.1654
+highest,4th dimension/4d,4th Dimension/4D,silver,,0,405,0.0
+highest,4th dimension/4d,4th Dimension/4D,gold,,0,121,0.0
+highest,ada,Ada,passing,99,5,4838,0.1033
+highest,ada,Ada,silver,,0,405,0.0
+highest,ada,Ada,gold,,0,121,0.0
+highest,agda,Agda,passing,183,1,4838,0.0207
+highest,agda,Agda,silver,,0,405,0.0
+highest,agda,Agda,gold,,0,121,0.0
+highest,ags script,AGS Script,passing,150,2,4838,0.0413
+highest,ags script,AGS Script,silver,,0,405,0.0
+highest,ags script,AGS Script,gold,,0,121,0.0
+highest,aidl,AIDL,passing,183,1,4838,0.0207
+highest,aidl,AIDL,silver,,0,405,0.0
+highest,aidl,AIDL,gold,,0,121,0.0
+highest,ampl,AMPL,passing,150,2,4838,0.0413
+highest,ampl,AMPL,silver,64,1,405,0.2469
+highest,ampl,AMPL,gold,,0,121,0.0
+highest,and others in langs/,and others in langs/,passing,,0,4838,0.0
+highest,and others in langs/,and others in langs/,silver,64,1,405,0.2469
+highest,and others in langs/,and others in langs/,gold,,0,121,0.0
+highest,angular js,Angular JS,passing,183,1,4838,0.0207
+highest,angular js,Angular JS,silver,,0,405,0.0
+highest,angular js,Angular JS,gold,,0,121,0.0
+highest,ansible,Ansible,passing,183,1,4838,0.0207
+highest,ansible,Ansible,silver,,0,405,0.0
+highest,ansible,Ansible,gold,,0,121,0.0
+highest,ansible (yaml,Ansible (YAML,passing,,0,4838,0.0
+highest,ansible (yaml,Ansible (YAML,silver,64,1,405,0.2469
+highest,ansible (yaml,Ansible (YAML,gold,,0,121,0.0
+highest,ansible (yaml),Ansible (Yaml),passing,,0,4838,0.0
+highest,ansible (yaml),Ansible (Yaml),silver,64,1,405,0.2469
+highest,ansible (yaml),Ansible (Yaml),gold,,0,121,0.0
+highest,answer set programming,Answer Set Programming,passing,183,1,4838,0.0207
+highest,answer set programming,Answer Set Programming,silver,,0,405,0.0
+highest,answer set programming,Answer Set Programming,gold,,0,121,0.0
+highest,antlr,ANTLR,passing,79,9,4838,0.186
+highest,antlr,ANTLR,silver,,0,405,0.0
+highest,antlr,ANTLR,gold,32,1,121,0.8264
+highest,api blueprint,API Blueprint,passing,113,4,4838,0.0827
+highest,api blueprint,API Blueprint,silver,,0,405,0.0
+highest,api blueprint,API Blueprint,gold,,0,121,0.0
+highest,applescript,AppleScript,passing,99,5,4838,0.1033
+highest,applescript,AppleScript,silver,,0,405,0.0
+highest,applescript,AppleScript,gold,,0,121,0.0
+highest,arc,Arc,passing,,0,4838,0.0
+highest,arc,Arc,silver,64,1,405,0.2469
+highest,arc,Arc,gold,,0,121,0.0
+highest,asl,ASL,passing,150,2,4838,0.0413
+highest,asl,ASL,silver,,0,405,0.0
+highest,asl,ASL,gold,,0,121,0.0
+highest,asm,ASM,passing,183,1,4838,0.0207
+highest,asm,ASM,silver,,0,405,0.0
+highest,asm,ASM,gold,,0,121,0.0
+highest,asp.net,ASP.NET,passing,129,3,4838,0.062
+highest,asp.net,ASP.NET,silver,,0,405,0.0
+highest,asp.net,ASP.NET,gold,,0,121,0.0
+highest,assembler,Assembler,passing,183,1,4838,0.0207
+highest,assembler,Assembler,silver,,0,405,0.0
+highest,assembler,Assembler,gold,,0,121,0.0
+highest,assembly,Assembly,passing,39,43,4838,0.8888
+highest,assembly,Assembly,silver,33,5,405,1.2346
+highest,assembly,Assembly,gold,20,3,121,2.4793
+highest,assembly language,Assembly language,passing,129,3,4838,0.062
+highest,assembly language,Assembly language,silver,,0,405,0.0
+highest,assembly language,Assembly language,gold,,0,121,0.0
+highest,astro,Astro,passing,36,48,4838,0.9921
+highest,astro,Astro,silver,25,9,405,2.2222
+highest,astro,Astro,gold,,0,121,0.0
+highest,autoconf,Autoconf,passing,183,1,4838,0.0207
+highest,autoconf,Autoconf,silver,,0,405,0.0
+highest,autoconf,Autoconf,gold,,0,121,0.0
+highest,automake,Automake,passing,183,1,4838,0.0207
+highest,automake,Automake,silver,,0,405,0.0
+highest,automake,Automake,gold,,0,121,0.0
+highest,awk,Awk,passing,65,13,4838,0.2687
+highest,awk,Awk,silver,64,1,405,0.2469
+highest,awk,Awk,gold,,0,121,0.0
+highest,bash,Bash,passing,56,24,4838,0.4961
+highest,bash,Bash,silver,38,4,405,0.9877
+highest,bash,Bash,gold,23,2,121,1.6529
+highest,batchfile,Batchfile,passing,15,181,4838,3.7412
+highest,batchfile,Batchfile,silver,18,13,405,3.2099
+highest,batchfile,Batchfile,gold,14,6,121,4.9587
+highest,batchfile.,Batchfile.,passing,183,1,4838,0.0207
+highest,batchfile.,Batchfile.,silver,,0,405,0.0
+highest,batchfile.,Batchfile.,gold,,0,121,0.0
+highest,bazel,Bazel,passing,183,1,4838,0.0207
+highest,bazel,Bazel,silver,,0,405,0.0
+highest,bazel,Bazel,gold,,0,121,0.0
+highest,bbcode,BBCode,passing,183,1,4838,0.0207
+highest,bbcode,BBCode,silver,,0,405,0.0
+highest,bbcode,BBCode,gold,,0,121,0.0
+highest,bicep,Bicep,passing,79,9,4838,0.186
+highest,bicep,Bicep,silver,49,2,405,0.4938
+highest,bicep,Bicep,gold,,0,121,0.0
+highest,bitbake,BitBake,passing,150,2,4838,0.0413
+highest,bitbake,BitBake,silver,64,1,405,0.2469
+highest,bitbake,BitBake,gold,,0,121,0.0
+highest,blade,Blade,passing,113,4,4838,0.0827
+highest,blade,Blade,silver,64,1,405,0.2469
+highest,blade,Blade,gold,32,1,121,0.8264
+highest,bourne shell,Bourne shell,passing,56,24,4838,0.4961
+highest,bourne shell,Bourne shell,silver,,0,405,0.0
+highest,bourne shell,Bourne shell,gold,,0,121,0.0
+highest,bourneshell,Bourneshell,passing,183,1,4838,0.0207
+highest,bourneshell,Bourneshell,silver,,0,405,0.0
+highest,bourneshell,Bourneshell,gold,,0,121,0.0
+highest,bpmn,BPMN,passing,183,1,4838,0.0207
+highest,bpmn,BPMN,silver,,0,405,0.0
+highest,bpmn,BPMN,gold,,0,121,0.0
+highest,brainfuck,Brainfuck,passing,183,1,4838,0.0207
+highest,brainfuck,Brainfuck,silver,,0,405,0.0
+highest,brainfuck,Brainfuck,gold,,0,121,0.0
+highest,bru,Bru,passing,129,3,4838,0.062
+highest,bru,Bru,silver,,0,405,0.0
+highest,bru,Bru,gold,,0,121,0.0
+highest,c,C,passing,10,447,4838,9.2394
+highest,c,C,silver,9,32,405,7.9012
+highest,c,C,gold,7,16,121,13.2231
+highest,c ++,C ++,passing,183,1,4838,0.0207
+highest,c ++,C ++,silver,,0,405,0.0
+highest,c ++,C ++,gold,,0,121,0.0
+highest,c 95%,c 95%,passing,183,1,4838,0.0207
+highest,c 95%,c 95%,silver,,0,405,0.0
+highest,c 95%,c 95%,gold,,0,121,0.0
+highest,c and c++,C and C++,passing,183,1,4838,0.0207
+highest,c and c++,C and C++,silver,,0,405,0.0
+highest,c and c++,C and C++,gold,,0,121,0.0
+highest,c header,C Header,passing,183,1,4838,0.0207
+highest,c header,C Header,silver,,0,405,0.0
+highest,c header,C Header,gold,,0,121,0.0
+highest,c#,C#,passing,14,217,4838,4.4853
+highest,c#,C#,silver,21,11,405,2.716
+highest,c#,C#,gold,32,1,121,0.8264
+highest,c++,C++,passing,9,456,4838,9.4254
+highest,c++,C++,silver,13,20,405,4.9383
+highest,c++,C++,gold,13,7,121,5.7851
+highest,c++ 4%,c++ 4%,passing,183,1,4838,0.0207
+highest,c++ 4%,c++ 4%,silver,,0,405,0.0
+highest,c++ 4%,c++ 4%,gold,,0,121,0.0
+highest,c++ header,C++ Header,passing,183,1,4838,0.0207
+highest,c++ header,C++ Header,silver,,0,405,0.0
+highest,c++ header,C++ Header,gold,,0,121,0.0
+highest,c++ is also used.,C++ is also used.,passing,183,1,4838,0.0207
+highest,c++ is also used.,C++ is also used.,silver,,0,405,0.0
+highest,c++ is also used.,C++ is also used.,gold,,0,121,0.0
+highest,c/c++,C/C++,passing,183,1,4838,0.0207
+highest,c/c++,C/C++,silver,,0,405,0.0
+highest,c/c++,C/C++,gold,,0,121,0.0
+highest,c99 (and also c++11,C99 (and also C++11,passing,183,1,4838,0.0207
+highest,c99 (and also c++11,C99 (and also C++11,silver,,0,405,0.0
+highest,c99 (and also c++11,C99 (and also C++11,gold,,0,121,0.0
+highest,cap'n proto,Cap'n Proto,passing,97,6,4838,0.124
+highest,cap'n proto,Cap'n Proto,silver,,0,405,0.0
+highest,cap'n proto,Cap'n Proto,gold,,0,121,0.0
+highest,cil,CIL,passing,183,1,4838,0.0207
+highest,cil,CIL,silver,,0,405,0.0
+highest,cil,CIL,gold,,0,121,0.0
+highest,circom,Circom,passing,,0,4838,0.0
+highest,circom,Circom,silver,,0,405,0.0
+highest,circom,Circom,gold,32,1,121,0.8264
+highest,clockwise,Clockwise,passing,183,1,4838,0.0207
+highest,clockwise,Clockwise,silver,,0,405,0.0
+highest,clockwise,Clockwise,gold,,0,121,0.0
+highest,clojure,Clojure,passing,113,4,4838,0.0827
+highest,clojure,Clojure,silver,49,2,405,0.4938
+highest,clojure,Clojure,gold,,0,121,0.0
+highest,cmake,CMake,passing,13,244,4838,5.0434
+highest,cmake,CMake,silver,21,11,405,2.716
+highest,cmake,CMake,gold,15,4,121,3.3058
+highest,cmake.,CMake.,passing,183,1,4838,0.0207
+highest,cmake.,CMake.,silver,,0,405,0.0
+highest,cmake.,CMake.,gold,,0,121,0.0
+highest,cobol,COBOL,passing,150,2,4838,0.0413
+highest,cobol,COBOL,silver,,0,405,0.0
+highest,cobol,COBOL,gold,32,1,121,0.8264
+highest,coffeescript,CoffeeScript,passing,113,4,4838,0.0827
+highest,coffeescript,CoffeeScript,silver,,0,405,0.0
+highest,coffeescript,CoffeeScript,gold,,0,121,0.0
+highest,common lisp,Common Lisp,passing,183,1,4838,0.0207
+highest,common lisp,Common Lisp,silver,,0,405,0.0
+highest,common lisp,Common Lisp,gold,,0,121,0.0
+highest,common workflow language,Common Workflow Language,passing,183,1,4838,0.0207
+highest,common workflow language,Common Workflow Language,silver,,0,405,0.0
+highest,common workflow language,Common Workflow Language,gold,,0,121,0.0
+highest,config file,config file,passing,183,1,4838,0.0207
+highest,config file,config file,silver,,0,405,0.0
+highest,config file,config file,gold,,0,121,0.0
+highest,cql,CQL,passing,183,1,4838,0.0207
+highest,cql,CQL,silver,,0,405,0.0
+highest,cql,CQL,gold,,0,121,0.0
+highest,crystal,Crystal,passing,183,1,4838,0.0207
+highest,crystal,Crystal,silver,,0,405,0.0
+highest,crystal,Crystal,gold,,0,121,0.0
+highest,csound document,Csound Document,passing,,0,4838,0.0
+highest,csound document,Csound Document,silver,64,1,405,0.2469
+highest,csound document,Csound Document,gold,,0,121,0.0
+highest,css,CSS,passing,29,62,4838,1.2815
+highest,css,CSS,silver,31,6,405,1.4815
+highest,css,CSS,gold,23,2,121,1.6529
+highest,cuda,Cuda,passing,51,27,4838,0.5581
+highest,cuda,Cuda,silver,49,2,405,0.4938
+highest,cuda,Cuda,gold,32,1,121,0.8264
+highest,cue,CUE,passing,129,3,4838,0.062
+highest,cue,CUE,silver,,0,405,0.0
+highest,cue,CUE,gold,,0,121,0.0
+highest,cypher,Cypher,passing,129,3,4838,0.062
+highest,cypher,Cypher,silver,,0,405,0.0
+highest,cypher,Cypher,gold,,0,121,0.0
+highest,cython,Cython,passing,99,5,4838,0.1033
+highest,cython,Cython,silver,64,1,405,0.2469
+highest,cython,Cython,gold,,0,121,0.0
+highest,d,D,passing,150,2,4838,0.0413
+highest,d,D,silver,,0,405,0.0
+highest,d,D,gold,,0,121,0.0
+highest,d2,D2,passing,183,1,4838,0.0207
+highest,d2,D2,silver,,0,405,0.0
+highest,d2,D2,gold,,0,121,0.0
+highest,dafny,Dafny,passing,183,1,4838,0.0207
+highest,dafny,Dafny,silver,,0,405,0.0
+highest,dafny,Dafny,gold,,0,121,0.0
+highest,dart,Dart,passing,40,41,4838,0.8475
+highest,dart,Dart,silver,42,3,405,0.7407
+highest,dart,Dart,gold,23,2,121,1.6529
+highest,database cron triggering release packaging scripts.,database cron triggering release packaging scripts.,passing,183,1,4838,0.0207
+highest,database cron triggering release packaging scripts.,database cron triggering release packaging scripts.,silver,,0,405,0.0
+highest,database cron triggering release packaging scripts.,database cron triggering release packaging scripts.,gold,,0,121,0.0
+highest,diagnostic scripts. shell: used for deployment (deploy.sh),diagnostic scripts. Shell: Used for deployment (deploy.sh),passing,183,1,4838,0.0207
+highest,diagnostic scripts. shell: used for deployment (deploy.sh),diagnostic scripts. Shell: Used for deployment (deploy.sh),silver,,0,405,0.0
+highest,diagnostic scripts. shell: used for deployment (deploy.sh),diagnostic scripts. Shell: Used for deployment (deploy.sh),gold,,0,121,0.0
+highest,diff,Diff,passing,183,1,4838,0.0207
+highest,diff,Diff,silver,,0,405,0.0
+highest,diff,Diff,gold,,0,121,0.0
+highest,django,Django,passing,183,1,4838,0.0207
+highest,django,Django,silver,,0,405,0.0
+highest,django,Django,gold,,0,121,0.0
+highest,docker,Docker,passing,113,4,4838,0.0827
+highest,docker,Docker,silver,,0,405,0.0
+highest,docker,Docker,gold,,0,121,0.0
+highest,dockerfile,Dockerfile,passing,4,1333,4838,27.5527
+highest,dockerfile,Dockerfile,silver,4,127,405,31.358
+highest,dockerfile,Dockerfile,gold,5,27,121,22.314
+highest,dockerfile (the action); c++ (fuzz targets and the rmoriebricklayer package it runs),Dockerfile (the action); C++ (fuzz targets and the rmoriebricklayer package it runs),passing,183,1,4838,0.0207
+highest,dockerfile (the action); c++ (fuzz targets and the rmoriebricklayer package it runs),Dockerfile (the action); C++ (fuzz targets and the rmoriebricklayer package it runs),silver,,0,405,0.0
+highest,dockerfile (the action); c++ (fuzz targets and the rmoriebricklayer package it runs),Dockerfile (the action); C++ (fuzz targets and the rmoriebricklayer package it runs),gold,,0,121,0.0
+highest,dockerfile.,Dockerfile.,passing,183,1,4838,0.0207
+highest,dockerfile.,Dockerfile.,silver,,0,405,0.0
+highest,dockerfile.,Dockerfile.,gold,,0,121,0.0
+highest,dockerfilego,DockerfileGo,passing,183,1,4838,0.0207
+highest,dockerfilego,DockerfileGo,silver,,0,405,0.0
+highest,dockerfilego,DockerfileGo,gold,,0,121,0.0
+highest,documentation website using markdown and yaml,documentation website using markdown and yaml,passing,183,1,4838,0.0207
+highest,documentation website using markdown and yaml,documentation website using markdown and yaml,silver,,0,405,0.0
+highest,documentation website using markdown and yaml,documentation website using markdown and yaml,gold,,0,121,0.0
+highest,dotnet,dotnet,passing,183,1,4838,0.0207
+highest,dotnet,dotnet,silver,,0,405,0.0
+highest,dotnet,dotnet,gold,,0,121,0.0
+highest,dtrace,DTrace,passing,99,5,4838,0.1033
+highest,dtrace,DTrace,silver,,0,405,0.0
+highest,dtrace,DTrace,gold,,0,121,0.0
+highest,dune,Dune,passing,183,1,4838,0.0207
+highest,dune,Dune,silver,,0,405,0.0
+highest,dune,Dune,gold,,0,121,0.0
+highest,earthly,Earthly,passing,129,3,4838,0.062
+highest,earthly,Earthly,silver,,0,405,0.0
+highest,earthly,Earthly,gold,,0,121,0.0
+highest,ebpf,eBPF,passing,,0,4838,0.0
+highest,ebpf,eBPF,silver,,0,405,0.0
+highest,ebpf,eBPF,gold,32,1,121,0.8264
+highest,ec,eC,passing,183,1,4838,0.0207
+highest,ec,eC,silver,,0,405,0.0
+highest,ec,eC,gold,,0,121,0.0
+highest,ecmascript,ECMAScript,passing,183,1,4838,0.0207
+highest,ecmascript,ECMAScript,silver,,0,405,0.0
+highest,ecmascript,ECMAScript,gold,,0,121,0.0
+highest,ejs,EJS,passing,70,11,4838,0.2274
+highest,ejs,EJS,silver,,0,405,0.0
+highest,ejs,EJS,gold,,0,121,0.0
+highest,elixir,Elixir,passing,59,23,4838,0.4754
+highest,elixir,Elixir,silver,38,4,405,0.9877
+highest,elixir,Elixir,gold,,0,121,0.0
+highest,elm,Elm,passing,183,1,4838,0.0207
+highest,elm,Elm,silver,,0,405,0.0
+highest,elm,Elm,gold,,0,121,0.0
+highest,emacs lisp,Emacs Lisp,passing,70,11,4838,0.2274
+highest,emacs lisp,Emacs Lisp,silver,64,1,405,0.2469
+highest,emacs lisp,Emacs Lisp,gold,,0,121,0.0
+highest,erlang,Erlang,passing,89,7,4838,0.1447
+highest,erlang,Erlang,silver,64,1,405,0.2469
+highest,erlang,Erlang,gold,,0,121,0.0
+highest,euphoria,Euphoria,passing,183,1,4838,0.0207
+highest,euphoria,Euphoria,silver,,0,405,0.0
+highest,euphoria,Euphoria,gold,,0,121,0.0
+highest,f#,F#,passing,129,3,4838,0.062
+highest,f#,F#,silver,64,1,405,0.2469
+highest,f#,F#,gold,,0,121,0.0
+highest,f*,F*,passing,183,1,4838,0.0207
+highest,f*,F*,silver,,0,405,0.0
+highest,f*,F*,gold,,0,121,0.0
+highest,fluent,Fluent,passing,99,5,4838,0.1033
+highest,fluent,Fluent,silver,,0,405,0.0
+highest,fluent,Fluent,gold,,0,121,0.0
+highest,flutter,Flutter,passing,113,4,4838,0.0827
+highest,flutter,Flutter,silver,,0,405,0.0
+highest,flutter,Flutter,gold,,0,121,0.0
+highest,fortran,Fortran,passing,64,15,4838,0.31
+highest,fortran,Fortran,silver,42,3,405,0.7407
+highest,fortran,Fortran,gold,32,1,121,0.8264
+highest,freemarker,FreeMarker,passing,75,10,4838,0.2067
+highest,freemarker,FreeMarker,silver,,0,405,0.0
+highest,freemarker,FreeMarker,gold,,0,121,0.0
+highest,fsh,FSH,passing,183,1,4838,0.0207
+highest,fsh,FSH,silver,,0,405,0.0
+highest,fsh,FSH,gold,,0,121,0.0
+highest,game maker language,Game Maker Language,passing,183,1,4838,0.0207
+highest,game maker language,Game Maker Language,silver,,0,405,0.0
+highest,game maker language,Game Maker Language,gold,,0,121,0.0
+highest,gap,GAP,passing,129,3,4838,0.062
+highest,gap,GAP,silver,,0,405,0.0
+highest,gap,GAP,gold,,0,121,0.0
+highest,gdb,GDB,passing,113,4,4838,0.0827
+highest,gdb,GDB,silver,,0,405,0.0
+highest,gdb,GDB,gold,,0,121,0.0
+highest,gdscript,GDScript,passing,113,4,4838,0.0827
+highest,gdscript,GDScript,silver,,0,405,0.0
+highest,gdscript,GDScript,gold,,0,121,0.0
+highest,gdshader,GDShader,passing,183,1,4838,0.0207
+highest,gdshader,GDShader,silver,,0,405,0.0
+highest,gdshader,GDShader,gold,,0,121,0.0
+highest,genshi,Genshi,passing,183,1,4838,0.0207
+highest,genshi,Genshi,silver,,0,405,0.0
+highest,genshi,Genshi,gold,,0,121,0.0
+highest,gherkin,Gherkin,passing,53,26,4838,0.5374
+highest,gherkin,Gherkin,silver,38,4,405,0.9877
+highest,gherkin,Gherkin,gold,,0,121,0.0
+highest,github actions,GitHub Actions,passing,183,1,4838,0.0207
+highest,github actions,GitHub Actions,silver,,0,405,0.0
+highest,github actions,GitHub Actions,gold,,0,121,0.0
+highest,glsl,GLSL,passing,62,17,4838,0.3514
+highest,glsl,GLSL,silver,,0,405,0.0
+highest,glsl,GLSL,gold,,0,121,0.0
+highest,gnu makefile,GNU Makefile,passing,183,1,4838,0.0207
+highest,gnu makefile,GNU Makefile,silver,,0,405,0.0
+highest,gnu makefile,GNU Makefile,gold,,0,121,0.0
+highest,gnuplot,Gnuplot,passing,129,3,4838,0.062
+highest,gnuplot,Gnuplot,silver,64,1,405,0.2469
+highest,gnuplot,Gnuplot,gold,,0,121,0.0
+highest,go,Go,passing,6,951,4838,19.6569
+highest,go,Go,silver,7,57,405,14.0741
+highest,go,Go,gold,7,16,121,13.2231
+highest,go (the autofill also lists javascript,Go (the autofill also lists JavaScript,passing,183,1,4838,0.0207
+highest,go (the autofill also lists javascript,Go (the autofill also lists JavaScript,silver,,0,405,0.0
+highest,go (the autofill also lists javascript,Go (the autofill also lists JavaScript,gold,,0,121,0.0
+highest,go template,Go Template,passing,17,139,4838,2.8731
+highest,go template,Go Template,silver,12,24,405,5.9259
+highest,go template,Go Template,gold,23,2,121,1.6529
+highest,go template (helm chart),Go template (Helm chart),passing,183,1,4838,0.0207
+highest,go template (helm chart),Go template (Helm chart),silver,,0,405,0.0
+highest,go template (helm chart),Go template (Helm chart),gold,,0,121,0.0
+highest,go template.,Go Template.,passing,,0,4838,0.0
+highest,go template.,Go Template.,silver,,0,405,0.0
+highest,go template.,Go Template.,gold,32,1,121,0.8264
+highest,go(main),Go(main),passing,,0,4838,0.0
+highest,go(main),Go(main),silver,64,1,405,0.2469
+highest,go(main),Go(main),gold,,0,121,0.0
+highest,goe,Goe,passing,183,1,4838,0.0207
+highest,goe,Goe,silver,,0,405,0.0
+highest,goe,Goe,gold,,0,121,0.0
+highest,groovy,Groovy,passing,60,22,4838,0.4547
+highest,groovy,Groovy,silver,49,2,405,0.4938
+highest,groovy,Groovy,gold,,0,121,0.0
+highest,hack,Hack,passing,129,3,4838,0.062
+highest,hack,Hack,silver,,0,405,0.0
+highest,hack,Hack,gold,,0,121,0.0
+highest,haml,Haml,passing,113,4,4838,0.0827
+highest,haml,Haml,silver,,0,405,0.0
+highest,haml,Haml,gold,,0,121,0.0
+highest,handlebars,Handlebars,passing,53,26,4838,0.5374
+highest,handlebars,Handlebars,silver,20,12,405,2.963
+highest,handlebars,Handlebars,gold,23,2,121,1.6529
+highest,haskell,Haskell,passing,89,7,4838,0.1447
+highest,haskell,Haskell,silver,64,1,405,0.2469
+highest,haskell,Haskell,gold,,0,121,0.0
+highest,hcl,HCL,passing,20,112,4838,2.315
+highest,hcl,HCL,silver,21,11,405,2.716
+highest,hcl,HCL,gold,20,3,121,2.4793
+highest,helm,Helm,passing,183,1,4838,0.0207
+highest,helm,Helm,silver,,0,405,0.0
+highest,helm,Helm,gold,,0,121,0.0
+highest,hex,HEX,passing,183,1,4838,0.0207
+highest,hex,HEX,silver,,0,405,0.0
+highest,hex,HEX,gold,,0,121,0.0
+highest,hip,HIP,passing,183,1,4838,0.0207
+highest,hip,HIP,silver,64,1,405,0.2469
+highest,hip,HIP,gold,,0,121,0.0
+highest,hlsl,HLSL,passing,99,5,4838,0.1033
+highest,hlsl,HLSL,silver,,0,405,0.0
+highest,hlsl,HLSL,gold,,0,121,0.0
+highest,html,HTML,passing,24,75,4838,1.5502
+highest,html,HTML,silver,26,8,405,1.9753
+highest,html,HTML,gold,15,4,121,3.3058
+highest,html 2.8,HTML 2.8,passing,183,1,4838,0.0207
+highest,html 2.8,HTML 2.8,silver,,0,405,0.0
+highest,html 2.8,HTML 2.8,gold,,0,121,0.0
+highest,html and css,HTML and CSS,passing,183,1,4838,0.0207
+highest,html and css,HTML and CSS,silver,,0,405,0.0
+highest,html and css,HTML and CSS,gold,,0,121,0.0
+highest,html/css,HTML/CSS,passing,150,2,4838,0.0413
+highest,html/css,HTML/CSS,silver,,0,405,0.0
+highest,html/css,HTML/CSS,gold,,0,121,0.0
+highest,https://sources.debian.org/stats/,https://sources.debian.org/stats/,passing,183,1,4838,0.0207
+highest,https://sources.debian.org/stats/,https://sources.debian.org/stats/,silver,,0,405,0.0
+highest,https://sources.debian.org/stats/,https://sources.debian.org/stats/,gold,,0,121,0.0
+highest,hugo,Hugo,passing,183,1,4838,0.0207
+highest,hugo,Hugo,silver,,0,405,0.0
+highest,hugo,Hugo,gold,,0,121,0.0
+highest,hurl,Hurl,passing,150,2,4838,0.0413
+highest,hurl,Hurl,silver,,0,405,0.0
+highest,hurl,Hurl,gold,,0,121,0.0
+highest,idris,Idris,passing,183,1,4838,0.0207
+highest,idris,Idris,silver,,0,405,0.0
+highest,idris,Idris,gold,,0,121,0.0
+highest,inno setup,Inno Setup,passing,43,35,4838,0.7234
+highest,inno setup,Inno Setup,silver,33,5,405,1.2346
+highest,inno setup,Inno Setup,gold,32,1,121,0.8264
+highest,inno setup),Inno Setup),passing,183,1,4838,0.0207
+highest,inno setup),Inno Setup),silver,,0,405,0.0
+highest,inno setup),Inno Setup),gold,,0,121,0.0
+highest,java,Java,passing,11,378,4838,7.8131
+highest,java,Java,silver,11,27,405,6.6667
+highest,java,Java,gold,9,11,121,9.0909
+highest,java (backend),Java (backend),passing,,0,4838,0.0
+highest,java (backend),Java (backend),silver,,0,405,0.0
+highest,java (backend),Java (backend),gold,32,1,121,0.8264
+highest,javascript,JavaScript,passing,3,1576,4838,32.5754
+highest,javascript,JavaScript,silver,3,159,405,39.2593
+highest,javascript,JavaScript,gold,1,53,121,43.8017
+highest,jcl,JCL,passing,,0,4838,0.0
+highest,jcl,JCL,silver,,0,405,0.0
+highest,jcl,JCL,gold,32,1,121,0.8264
+highest,jinja,Jinja,passing,28,64,4838,1.3229
+highest,jinja,Jinja,silver,21,11,405,2.716
+highest,jinja,Jinja,gold,,0,121,0.0
+highest,jinja (cookiecutter templates),Jinja (Cookiecutter templates),passing,183,1,4838,0.0207
+highest,jinja (cookiecutter templates),Jinja (Cookiecutter templates),silver,,0,405,0.0
+highest,jinja (cookiecutter templates),Jinja (Cookiecutter templates),gold,,0,121,0.0
+highest,jinja2),Jinja2),passing,,0,4838,0.0
+highest,jinja2),Jinja2),silver,64,1,405,0.2469
+highest,jinja2),Jinja2),gold,,0,121,0.0
+highest,jq,jq,passing,79,9,4838,0.186
+highest,jq,jq,silver,64,1,405,0.2469
+highest,jq,jq,gold,,0,121,0.0
+highest,json,JSON,passing,99,5,4838,0.1033
+highest,json,JSON,silver,,0,405,0.0
+highest,json,JSON,gold,,0,121,0.0
+highest,jsoniq,JSONiq,passing,183,1,4838,0.0207
+highest,jsoniq,JSONiq,silver,,0,405,0.0
+highest,jsoniq,JSONiq,gold,,0,121,0.0
+highest,jsonnet,Jsonnet,passing,113,4,4838,0.0827
+highest,jsonnet,Jsonnet,silver,,0,405,0.0
+highest,jsonnet,Jsonnet,gold,,0,121,0.0
+highest,julia,Julia,passing,99,5,4838,0.1033
+highest,julia,Julia,silver,,0,405,0.0
+highest,julia,Julia,gold,32,1,121,0.8264
+highest,jupyter notebook,Jupyter Notebook,passing,29,62,4838,1.2815
+highest,jupyter notebook,Jupyter Notebook,silver,33,5,405,1.2346
+highest,jupyter notebook,Jupyter Notebook,gold,23,2,121,1.6529
+highest,just,Just,passing,25,74,4838,1.5296
+highest,just,Just,silver,15,14,405,3.4568
+highest,just,Just,gold,32,1,121,0.8264
+highest,kaitai struct,Kaitai Struct,passing,183,1,4838,0.0207
+highest,kaitai struct,Kaitai Struct,silver,,0,405,0.0
+highest,kaitai struct,Kaitai Struct,gold,,0,121,0.0
+highest,kotlin,Kotlin,passing,18,121,4838,2.501
+highest,kotlin,Kotlin,silver,15,14,405,3.4568
+highest,kotlin,Kotlin,gold,20,3,121,2.4793
+highest,kvlang,kvlang,passing,183,1,4838,0.0207
+highest,kvlang,kvlang,silver,,0,405,0.0
+highest,kvlang,kvlang,gold,,0,121,0.0
+highest,lean,Lean,passing,89,7,4838,0.1447
+highest,lean,Lean,silver,,0,405,0.0
+highest,lean,Lean,gold,,0,121,0.0
+highest,lean 4,Lean 4,passing,183,1,4838,0.0207
+highest,lean 4,Lean 4,silver,,0,405,0.0
+highest,lean 4,Lean 4,gold,,0,121,0.0
+highest,less,Less,passing,61,18,4838,0.3721
+highest,less,Less,silver,,0,405,0.0
+highest,less,Less,gold,,0,121,0.0
+highest,lex,Lex,passing,85,8,4838,0.1654
+highest,lex,Lex,silver,,0,405,0.0
+highest,lex,Lex,gold,,0,121,0.0
+highest,license,License,passing,183,1,4838,0.0207
+highest,license,License,silver,,0,405,0.0
+highest,license,License,gold,,0,121,0.0
+highest,limbo,Limbo,passing,183,1,4838,0.0207
+highest,limbo,Limbo,silver,,0,405,0.0
+highest,limbo,Limbo,gold,,0,121,0.0
+highest,linear programming,Linear Programming,passing,183,1,4838,0.0207
+highest,linear programming,Linear Programming,silver,,0,405,0.0
+highest,linear programming,Linear Programming,gold,,0,121,0.0
+highest,linker script,Linker Script,passing,89,7,4838,0.1447
+highest,linker script,Linker Script,silver,49,2,405,0.4938
+highest,linker script,Linker Script,gold,,0,121,0.0
+highest,linq,LINQ,passing,183,1,4838,0.0207
+highest,linq,LINQ,silver,,0,405,0.0
+highest,linq,LINQ,gold,,0,121,0.0
+highest,liquid,Liquid,passing,129,3,4838,0.062
+highest,liquid,Liquid,silver,,0,405,0.0
+highest,liquid,Liquid,gold,32,1,121,0.8264
+highest,livescript,LiveScript,passing,183,1,4838,0.0207
+highest,livescript,LiveScript,silver,,0,405,0.0
+highest,livescript,LiveScript,gold,,0,121,0.0
+highest,llvm,LLVM,passing,129,3,4838,0.062
+highest,llvm,LLVM,silver,64,1,405,0.2469
+highest,llvm,LLVM,gold,,0,121,0.0
+highest,llvm ir,LLVM IR,passing,183,1,4838,0.0207
+highest,llvm ir,LLVM IR,silver,,0,405,0.0
+highest,llvm ir,LLVM IR,gold,,0,121,0.0
+highest,logos,Logos,passing,183,1,4838,0.0207
+highest,logos,Logos,silver,,0,405,0.0
+highest,logos,Logos,gold,,0,121,0.0
+highest,lua,Lua,passing,29,62,4838,1.2815
+highest,lua,Lua,silver,42,3,405,0.7407
+highest,lua,Lua,gold,32,1,121,0.8264
+highest,m4,M4,passing,45,34,4838,0.7028
+highest,m4,M4,silver,49,2,405,0.4938
+highest,m4,M4,gold,,0,121,0.0
+highest,mainly written in rust. python,Mainly written in Rust. Python,passing,183,1,4838,0.0207
+highest,mainly written in rust. python,Mainly written in Rust. Python,silver,,0,405,0.0
+highest,mainly written in rust. python,Mainly written in Rust. Python,gold,,0,121,0.0
+highest,make,Make,passing,183,1,4838,0.0207
+highest,make,Make,silver,,0,405,0.0
+highest,make,Make,gold,,0,121,0.0
+highest,makefile,Makefile,passing,7,902,4838,18.6441
+highest,makefile,Makefile,silver,8,54,405,13.3333
+highest,makefile,Makefile,gold,6,19,121,15.7025
+highest,mako,Mako,passing,38,45,4838,0.9301
+highest,mako,Mako,silver,26,8,405,1.9753
+highest,mako,Mako,gold,32,1,121,0.8264
+highest,markdown,Markdown,passing,65,13,4838,0.2687
+highest,markdown,Markdown,silver,,0,405,0.0
+highest,markdown,Markdown,gold,32,1,121,0.8264
+highest,matlab,MATLAB,passing,99,5,4838,0.1033
+highest,matlab,MATLAB,silver,49,2,405,0.4938
+highest,matlab,MATLAB,gold,,0,121,0.0
+highest,maxscript,MAXScript,passing,183,1,4838,0.0207
+highest,maxscript,MAXScript,silver,,0,405,0.0
+highest,maxscript,MAXScript,gold,,0,121,0.0
+highest,mdx,MDX,passing,33,53,4838,1.0955
+highest,mdx,MDX,silver,33,5,405,1.2346
+highest,mdx,MDX,gold,23,2,121,1.6529
+highest,mermaid,Mermaid,passing,65,13,4838,0.2687
+highest,mermaid,Mermaid,silver,64,1,405,0.2469
+highest,mermaid,Mermaid,gold,,0,121,0.0
+highest,meson,Meson,passing,56,24,4838,0.4961
+highest,meson,Meson,silver,64,1,405,0.2469
+highest,meson,Meson,gold,,0,121,0.0
+highest,metal,Metal,passing,129,3,4838,0.062
+highest,metal,Metal,silver,49,2,405,0.4938
+highest,metal,Metal,gold,,0,121,0.0
+highest,micropython,MicroPython,passing,183,1,4838,0.0207
+highest,micropython,MicroPython,silver,,0,405,0.0
+highest,micropython,MicroPython,gold,,0,121,0.0
+highest,mkdocs,MkDocs,passing,183,1,4838,0.0207
+highest,mkdocs,MkDocs,silver,,0,405,0.0
+highest,mkdocs,MkDocs,gold,,0,121,0.0
+highest,mlir,MLIR,passing,183,1,4838,0.0207
+highest,mlir,MLIR,silver,,0,405,0.0
+highest,mlir,MLIR,gold,,0,121,0.0
+highest,modelica,Modelica,passing,150,2,4838,0.0413
+highest,modelica,Modelica,silver,,0,405,0.0
+highest,modelica,Modelica,gold,,0,121,0.0
+highest,module-definition,Module-Definition,passing,183,1,4838,0.0207
+highest,module-definition,Module-Definition,silver,,0,405,0.0
+highest,module-definition,Module-Definition,gold,,0,121,0.0
+highest,monix,Monix,passing,183,1,4838,0.0207
+highest,monix,Monix,silver,,0,405,0.0
+highest,monix,Monix,gold,,0,121,0.0
+highest,monkey c,Monkey C,passing,183,1,4838,0.0207
+highest,monkey c,Monkey C,silver,,0,405,0.0
+highest,monkey c,Monkey C,gold,,0,121,0.0
+highest,motoko,Motoko,passing,183,1,4838,0.0207
+highest,motoko,Motoko,silver,,0,405,0.0
+highest,motoko,Motoko,gold,,0,121,0.0
+highest,move,Move,passing,150,2,4838,0.0413
+highest,move,Move,silver,,0,405,0.0
+highest,move,Move,gold,,0,121,0.0
+highest,mustache,Mustache,passing,49,28,4838,0.5788
+highest,mustache,Mustache,silver,64,1,405,0.2469
+highest,mustache,Mustache,gold,32,1,121,0.8264
+highest,mysql,MySQL,passing,183,1,4838,0.0207
+highest,mysql,MySQL,silver,,0,405,0.0
+highest,mysql,MySQL,gold,,0,121,0.0
+highest,n/a,N/A,passing,183,1,4838,0.0207
+highest,n/a,N/A,silver,,0,405,0.0
+highest,n/a,N/A,gold,,0,121,0.0
+highest,nasl,NASL,passing,113,4,4838,0.0827
+highest,nasl,NASL,silver,,0,405,0.0
+highest,nasl,NASL,gold,,0,121,0.0
+highest,netlogo,NetLogo,passing,183,1,4838,0.0207
+highest,netlogo,NetLogo,silver,,0,405,0.0
+highest,netlogo,NetLogo,gold,,0,121,0.0
+highest,nginx configuration,NGINX configuration,passing,183,1,4838,0.0207
+highest,nginx configuration,NGINX configuration,silver,,0,405,0.0
+highest,nginx configuration,NGINX configuration,gold,,0,121,0.0
+highest,nickel,Nickel,passing,183,1,4838,0.0207
+highest,nickel,Nickel,silver,,0,405,0.0
+highest,nickel,Nickel,gold,,0,121,0.0
+highest,nim,Nim,passing,,0,4838,0.0
+highest,nim,Nim,silver,64,1,405,0.2469
+highest,nim,Nim,gold,,0,121,0.0
+highest,nix,Nix,passing,27,70,4838,1.4469
+highest,nix,Nix,silver,38,4,405,0.9877
+highest,nix,Nix,gold,32,1,121,0.8264
+highest,nmake makefile,NMake makefile,passing,183,1,4838,0.0207
+highest,nmake makefile,NMake makefile,silver,,0,405,0.0
+highest,nmake makefile,NMake makefile,gold,,0,121,0.0
+highest,nmodl,NMODL,passing,,0,4838,0.0
+highest,nmodl,NMODL,silver,64,1,405,0.2469
+highest,nmodl,NMODL,gold,,0,121,0.0
+highest,node,Node,passing,183,1,4838,0.0207
+highest,node,Node,silver,,0,405,0.0
+highest,node,Node,gold,,0,121,0.0
+highest,nsis,NSIS,passing,51,27,4838,0.5581
+highest,nsis,NSIS,silver,49,2,405,0.4938
+highest,nsis,NSIS,gold,,0,121,0.0
+highest,nu,Nu,passing,150,2,4838,0.0413
+highest,nu,Nu,silver,,0,405,0.0
+highest,nu,Nu,gold,,0,121,0.0
+highest,nunjucks,Nunjucks,passing,150,2,4838,0.0413
+highest,nunjucks,Nunjucks,silver,,0,405,0.0
+highest,nunjucks,Nunjucks,gold,,0,121,0.0
+highest,nunjucks (swig),Nunjucks (Swig),passing,183,1,4838,0.0207
+highest,nunjucks (swig),Nunjucks (Swig),silver,,0,405,0.0
+highest,nunjucks (swig),Nunjucks (Swig),gold,,0,121,0.0
+highest,nushell,Nushell,passing,129,3,4838,0.062
+highest,nushell,Nushell,silver,64,1,405,0.2469
+highest,nushell,Nushell,gold,,0,121,0.0
+highest,objective-c,Objective-C,passing,42,36,4838,0.7441
+highest,objective-c,Objective-C,silver,42,3,405,0.7407
+highest,objective-c,Objective-C,gold,23,2,121,1.6529
+highest,objective-c++,Objective-C++,passing,62,17,4838,0.3514
+highest,objective-c++,Objective-C++,silver,64,1,405,0.2469
+highest,objective-c++,Objective-C++,gold,,0,121,0.0
+highest,objectivec,ObjectiveC,passing,183,1,4838,0.0207
+highest,objectivec,ObjectiveC,silver,,0,405,0.0
+highest,objectivec,ObjectiveC,gold,,0,121,0.0
+highest,ocaml,OCaml,passing,89,7,4838,0.1447
+highest,ocaml,OCaml,silver,64,1,405,0.2469
+highest,ocaml,OCaml,gold,,0,121,0.0
+highest,open policy agent,Open Policy Agent,passing,46,31,4838,0.6408
+highest,open policy agent,Open Policy Agent,silver,64,1,405,0.2469
+highest,open policy agent,Open Policy Agent,gold,,0,121,0.0
+highest,openscad,OpenSCAD,passing,183,1,4838,0.0207
+highest,openscad,OpenSCAD,silver,,0,405,0.0
+highest,openscad,OpenSCAD,gold,,0,121,0.0
+highest,osl,OSL,passing,183,1,4838,0.0207
+highest,osl,OSL,silver,,0,405,0.0
+highest,osl,OSL,gold,,0,121,0.0
+highest,pascal,Pascal,passing,150,2,4838,0.0413
+highest,pascal,Pascal,silver,,0,405,0.0
+highest,pascal,Pascal,gold,,0,121,0.0
+highest,pawn,Pawn,passing,150,2,4838,0.0413
+highest,pawn,Pawn,silver,64,1,405,0.2469
+highest,pawn,Pawn,gold,,0,121,0.0
+highest,perl,Perl,passing,34,51,4838,1.0542
+highest,perl,Perl,silver,42,3,405,0.7407
+highest,perl,Perl,gold,,0,121,0.0
+highest,perl 6,Perl 6,passing,183,1,4838,0.0207
+highest,perl 6,Perl 6,silver,,0,405,0.0
+highest,perl 6,Perl 6,gold,,0,121,0.0
+highest,perl5,Perl5,passing,183,1,4838,0.0207
+highest,perl5,Perl5,silver,,0,405,0.0
+highest,perl5,Perl5,gold,,0,121,0.0
+highest,php,PHP,passing,19,117,4838,2.4184
+highest,php,PHP,silver,15,14,405,3.4568
+highest,php,PHP,gold,12,8,121,6.6116
+highest,pkl,Pkl,passing,150,2,4838,0.0413
+highest,pkl,Pkl,silver,64,1,405,0.2469
+highest,pkl,Pkl,gold,,0,121,0.0
+highest,pl/pgsql,PL/pgSQL,passing,183,1,4838,0.0207
+highest,pl/pgsql,PL/pgSQL,silver,,0,405,0.0
+highest,pl/pgsql,PL/pgSQL,gold,,0,121,0.0
+highest,pl/sql,PL/SQL,passing,183,1,4838,0.0207
+highest,pl/sql,PL/SQL,silver,,0,405,0.0
+highest,pl/sql,PL/SQL,gold,,0,121,0.0
+highest,plain text,Plain Text,passing,183,1,4838,0.0207
+highest,plain text,Plain Text,silver,,0,405,0.0
+highest,plain text,Plain Text,gold,,0,121,0.0
+highest,play,Play,passing,183,1,4838,0.0207
+highest,play,Play,silver,,0,405,0.0
+highest,play,Play,gold,,0,121,0.0
+highest,playbook,Playbook,passing,183,1,4838,0.0207
+highest,playbook,Playbook,silver,,0,405,0.0
+highest,playbook,Playbook,gold,,0,121,0.0
+highest,plpgsql,PLpgSQL,passing,23,88,4838,1.8189
+highest,plpgsql,PLpgSQL,silver,30,7,405,1.7284
+highest,plpgsql,PLpgSQL,gold,,0,121,0.0
+highest,plsql,PLSQL,passing,97,6,4838,0.124
+highest,plsql,PLSQL,silver,,0,405,0.0
+highest,plsql,PLSQL,gold,,0,121,0.0
+highest,posix shell,POSIX shell,passing,183,1,4838,0.0207
+highest,posix shell,POSIX shell,silver,,0,405,0.0
+highest,posix shell,POSIX shell,gold,,0,121,0.0
+highest,postgresql,PostgreSQL,passing,183,1,4838,0.0207
+highest,postgresql,PostgreSQL,silver,,0,405,0.0
+highest,postgresql,PostgreSQL,gold,,0,121,0.0
+highest,pov-ray sdl,POV-Ray SDL,passing,183,1,4838,0.0207
+highest,pov-ray sdl,POV-Ray SDL,silver,,0,405,0.0
+highest,pov-ray sdl,POV-Ray SDL,gold,,0,121,0.0
+highest,power query,Power Query,passing,183,1,4838,0.0207
+highest,power query,Power Query,silver,,0,405,0.0
+highest,power query,Power Query,gold,,0,121,0.0
+highest,powershell,PowerShell,passing,12,349,4838,7.2137
+highest,powershell,PowerShell,silver,10,31,405,7.6543
+highest,powershell,PowerShell,gold,10,10,121,8.2645
+highest,procfile,Procfile,passing,85,8,4838,0.1654
+highest,procfile,Procfile,silver,,0,405,0.0
+highest,procfile,Procfile,gold,,0,121,0.0
+highest,prolog,Prolog,passing,183,1,4838,0.0207
+highest,prolog,Prolog,silver,,0,405,0.0
+highest,prolog,Prolog,gold,,0,121,0.0
+highest,promela,Promela,passing,183,1,4838,0.0207
+highest,promela,Promela,silver,,0,405,0.0
+highest,promela,Promela,gold,,0,121,0.0
+highest,propeller spin,Propeller Spin,passing,,0,4838,0.0
+highest,propeller spin,Propeller Spin,silver,64,1,405,0.2469
+highest,propeller spin,Propeller Spin,gold,,0,121,0.0
+highest,protobuf,Protobuf,passing,183,1,4838,0.0207
+highest,protobuf,Protobuf,silver,,0,405,0.0
+highest,protobuf,Protobuf,gold,,0,121,0.0
+highest,protocol buffer,Protocol Buffer,passing,,0,4838,0.0
+highest,protocol buffer,Protocol Buffer,silver,,0,405,0.0
+highest,protocol buffer,Protocol Buffer,gold,32,1,121,0.8264
+highest,protocol buffers,Protocol Buffers,passing,183,1,4838,0.0207
+highest,protocol buffers,Protocol Buffers,silver,,0,405,0.0
+highest,protocol buffers,Protocol Buffers,gold,,0,121,0.0
+highest,pug,Pug,passing,99,5,4838,0.1033
+highest,pug,Pug,silver,64,1,405,0.2469
+highest,pug,Pug,gold,,0,121,0.0
+highest,puppet,Puppet,passing,150,2,4838,0.0413
+highest,puppet,Puppet,silver,,0,405,0.0
+highest,puppet,Puppet,gold,,0,121,0.0
+highest,purebasic,PureBasic,passing,183,1,4838,0.0207
+highest,purebasic,PureBasic,silver,,0,405,0.0
+highest,purebasic,PureBasic,gold,32,1,121,0.8264
+highest,python,Python,passing,2,1960,4838,40.5126
+highest,python,Python,silver,2,198,405,48.8889
+highest,python,Python,gold,3,49,121,40.4959
+highest,python (cli). guest packs: c,Python (CLI). Guest packs: C,passing,,0,4838,0.0
+highest,python (cli). guest packs: c,Python (CLI). Guest packs: C,silver,64,1,405,0.2469
+highest,python (cli). guest packs: c,Python (CLI). Guest packs: C,gold,,0,121,0.0
+highest,python (packaging and scripts),Python (packaging and scripts),passing,,0,4838,0.0
+highest,python (packaging and scripts),Python (packaging and scripts),silver,64,1,405,0.2469
+highest,python (packaging and scripts),Python (packaging and scripts),gold,,0,121,0.0
+highest,python go javascript rust c#,Python Go JavaScript Rust C#,passing,183,1,4838,0.0207
+highest,python go javascript rust c#,Python Go JavaScript Rust C#,silver,,0,405,0.0
+highest,python go javascript rust c#,Python Go JavaScript Rust C#,gold,,0,121,0.0
+highest,python.,Python.,passing,183,1,4838,0.0207
+highest,python.,Python.,silver,,0,405,0.0
+highest,python.,Python.,gold,,0,121,0.0
+highest,python3,Python3,passing,150,2,4838,0.0413
+highest,python3,Python3,silver,,0,405,0.0
+highest,python3,Python3,gold,,0,121,0.0
+highest,qmake,QMake,passing,70,11,4838,0.2274
+highest,qmake,QMake,silver,,0,405,0.0
+highest,qmake,QMake,gold,,0,121,0.0
+highest,qml,QML,passing,49,28,4838,0.5788
+highest,qml,QML,silver,,0,405,0.0
+highest,qml,QML,gold,,0,121,0.0
+highest,qt,Qt,passing,183,1,4838,0.0207
+highest,qt,Qt,silver,,0,405,0.0
+highest,qt,Qt,gold,,0,121,0.0
+highest,quickbasic,QuickBASIC,passing,183,1,4838,0.0207
+highest,quickbasic,QuickBASIC,silver,,0,405,0.0
+highest,quickbasic,QuickBASIC,gold,,0,121,0.0
+highest,quint,Quint,passing,183,1,4838,0.0207
+highest,quint,Quint,silver,,0,405,0.0
+highest,quint,Quint,gold,,0,121,0.0
+highest,r,R,passing,32,58,4838,1.1988
+highest,r,R,silver,26,8,405,1.9753
+highest,r,R,gold,15,4,121,3.3058
+highest,raku,Raku,passing,99,5,4838,0.1033
+highest,raku,Raku,silver,,0,405,0.0
+highest,raku,Raku,gold,,0,121,0.0
+highest,react,React,passing,150,2,4838,0.0413
+highest,react,React,silver,,0,405,0.0
+highest,react,React,gold,,0,121,0.0
+highest,rebol,Rebol,passing,183,1,4838,0.0207
+highest,rebol,Rebol,silver,,0,405,0.0
+highest,rebol,Rebol,gold,,0,121,0.0
+highest,rego,Rego,passing,183,1,4838,0.0207
+highest,rego,Rego,silver,,0,405,0.0
+highest,rego,Rego,gold,,0,121,0.0
+highest,renderscript,RenderScript,passing,150,2,4838,0.0413
+highest,renderscript,RenderScript,silver,64,1,405,0.2469
+highest,renderscript,RenderScript,gold,32,1,121,0.8264
+highest,restructuredtext,RestructuredText,passing,183,1,4838,0.0207
+highest,restructuredtext,RestructuredText,silver,,0,405,0.0
+highest,restructuredtext,RestructuredText,gold,,0,121,0.0
+highest,rhai,Rhai,passing,183,1,4838,0.0207
+highest,rhai,Rhai,silver,64,1,405,0.2469
+highest,rhai,Rhai,gold,,0,121,0.0
+highest,rich text format,Rich Text Format,passing,70,11,4838,0.2274
+highest,rich text format,Rich Text Format,silver,64,1,405,0.2469
+highest,rich text format,Rich Text Format,gold,,0,121,0.0
+highest,rmarkdown,RMarkdown,passing,183,1,4838,0.0207
+highest,rmarkdown,RMarkdown,silver,,0,405,0.0
+highest,rmarkdown,RMarkdown,gold,,0,121,0.0
+highest,robotframework,RobotFramework,passing,183,1,4838,0.0207
+highest,robotframework,RobotFramework,silver,49,2,405,0.4938
+highest,robotframework,RobotFramework,gold,,0,121,0.0
+highest,roc,Roc,passing,183,1,4838,0.0207
+highest,roc,Roc,silver,,0,405,0.0
+highest,roc,Roc,gold,,0,121,0.0
+highest,routeros script,RouterOS Script,passing,183,1,4838,0.0207
+highest,routeros script,RouterOS Script,silver,,0,405,0.0
+highest,routeros script,RouterOS Script,gold,,0,121,0.0
+highest,rpc,RPC,passing,150,2,4838,0.0413
+highest,rpc,RPC,silver,,0,405,0.0
+highest,rpc,RPC,gold,,0,121,0.0
+highest,ruby,Ruby,passing,16,140,4838,2.8938
+highest,ruby,Ruby,silver,14,16,405,3.9506
+highest,ruby,Ruby,gold,15,4,121,3.3058
+highest,ruby (support and packaging),Ruby (support and packaging),passing,,0,4838,0.0
+highest,ruby (support and packaging),Ruby (support and packaging),silver,64,1,405,0.2469
+highest,ruby (support and packaging),Ruby (support and packaging),gold,,0,121,0.0
+highest,ruby and go template,Ruby and Go Template,passing,183,1,4838,0.0207
+highest,ruby and go template,Ruby and Go Template,silver,,0,405,0.0
+highest,ruby and go template,Ruby and Go Template,gold,,0,121,0.0
+highest,rust,Rust,passing,8,463,4838,9.5701
+highest,rust,Rust,silver,6,74,405,18.2716
+highest,rust,Rust,gold,10,10,121,8.2645
+highest,rust and shell programs for packaging. antlr can be removed (generated grammars only),Rust and Shell programs for packaging. ANTLR can be removed (generated grammars only),passing,,0,4838,0.0
+highest,rust and shell programs for packaging. antlr can be removed (generated grammars only),Rust and Shell programs for packaging. ANTLR can be removed (generated grammars only),silver,64,1,405,0.2469
+highest,rust and shell programs for packaging. antlr can be removed (generated grammars only),Rust and Shell programs for packaging. ANTLR can be removed (generated grammars only),gold,,0,121,0.0
+highest,rust typescript,Rust Typescript,passing,183,1,4838,0.0207
+highest,rust typescript,Rust Typescript,silver,,0,405,0.0
+highest,rust typescript,Rust Typescript,gold,,0,121,0.0
+highest,sage,Sage,passing,150,2,4838,0.0413
+highest,sage,Sage,silver,,0,405,0.0
+highest,sage,Sage,gold,,0,121,0.0
+highest,saltstack,SaltStack,passing,183,1,4838,0.0207
+highest,saltstack,SaltStack,silver,,0,405,0.0
+highest,saltstack,SaltStack,gold,,0,121,0.0
+highest,sas,SAS,passing,183,1,4838,0.0207
+highest,sas,SAS,silver,,0,405,0.0
+highest,sas,SAS,gold,,0,121,0.0
+highest,sass,Sass,passing,129,3,4838,0.062
+highest,sass,Sass,silver,64,1,405,0.2469
+highest,sass,Sass,gold,,0,121,0.0
+highest,scala,Scala,passing,55,25,4838,0.5167
+highest,scala,Scala,silver,64,1,405,0.2469
+highest,scala,Scala,gold,,0,121,0.0
+highest,scheme,Scheme,passing,150,2,4838,0.0413
+highest,scheme,Scheme,silver,,0,405,0.0
+highest,scheme,Scheme,gold,,0,121,0.0
+highest,scilab,Scilab,passing,150,2,4838,0.0413
+highest,scilab,Scilab,silver,,0,405,0.0
+highest,scilab,Scilab,gold,,0,121,0.0
+highest,scss,SCSS,passing,22,90,4838,1.8603
+highest,scss,SCSS,silver,31,6,405,1.4815
+highest,scss,SCSS,gold,23,2,121,1.6529
+highest,seclang rules,SecLang rules,passing,183,1,4838,0.0207
+highest,seclang rules,SecLang rules,silver,,0,405,0.0
+highest,seclang rules,SecLang rules,gold,,0,121,0.0
+highest,sed,sed,passing,89,7,4838,0.1447
+highest,sed,sed,silver,,0,405,0.0
+highest,sed,sed,gold,,0,121,0.0
+highest,selinux policy,SELinux Policy,passing,183,1,4838,0.0207
+highest,selinux policy,SELinux Policy,silver,,0,405,0.0
+highest,selinux policy,SELinux Policy,gold,,0,121,0.0
+highest,sh,sh,passing,183,1,4838,0.0207
+highest,sh,sh,silver,,0,405,0.0
+highest,sh,sh,gold,32,1,121,0.8264
+highest,shaderlab,ShaderLab,passing,150,2,4838,0.0413
+highest,shaderlab,ShaderLab,silver,,0,405,0.0
+highest,shaderlab,ShaderLab,gold,,0,121,0.0
+highest,shell,Shell,passing,1,2217,4838,45.8247
+highest,shell,Shell,silver,1,223,405,55.0617
+highest,shell,Shell,gold,2,52,121,42.9752
+highest,shell (bash),Shell (Bash),passing,183,1,4838,0.0207
+highest,shell (bash),Shell (Bash),silver,,0,405,0.0
+highest,shell (bash),Shell (Bash),gold,,0,121,0.0
+highest,shell (the github action),Shell (the GitHub Action),passing,,0,4838,0.0
+highest,shell (the github action),Shell (the GitHub Action),silver,64,1,405,0.2469
+highest,shell (the github action),Shell (the GitHub Action),gold,,0,121,0.0
+highest,shell script,shell script,passing,183,1,4838,0.0207
+highest,shell script,shell script,silver,,0,405,0.0
+highest,shell script,shell script,gold,,0,121,0.0
+highest,shell.,Shell.,passing,150,2,4838,0.0413
+highest,shell.,Shell.,silver,,0,405,0.0
+highest,shell.,Shell.,gold,,0,121,0.0
+highest,skyforge,SkyForge,passing,183,1,4838,0.0207
+highest,skyforge,SkyForge,silver,,0,405,0.0
+highest,skyforge,SkyForge,gold,,0,121,0.0
+highest,slim,Slim,passing,183,1,4838,0.0207
+highest,slim,Slim,silver,,0,405,0.0
+highest,slim,Slim,gold,,0,121,0.0
+highest,slint,Slint,passing,183,1,4838,0.0207
+highest,slint,Slint,silver,49,2,405,0.4938
+highest,slint,Slint,gold,,0,121,0.0
+highest,smalltalk,Smalltalk,passing,129,3,4838,0.062
+highest,smalltalk,Smalltalk,silver,64,1,405,0.2469
+highest,smalltalk,Smalltalk,gold,,0,121,0.0
+highest,smarty,Smarty,passing,26,72,4838,1.4882
+highest,smarty,Smarty,silver,49,2,405,0.4938
+highest,smarty,Smarty,gold,32,1,121,0.8264
+highest,smpl,SmPL,passing,150,2,4838,0.0413
+highest,smpl,SmPL,silver,,0,405,0.0
+highest,smpl,SmPL,gold,,0,121,0.0
+highest,smt,SMT,passing,150,2,4838,0.0413
+highest,smt,SMT,silver,,0,405,0.0
+highest,smt,SMT,gold,,0,121,0.0
+highest,solidity,Solidity,passing,79,9,4838,0.186
+highest,solidity,Solidity,silver,42,3,405,0.7407
+highest,solidity,Solidity,gold,32,1,121,0.8264
+highest,sourcepawn,SourcePawn,passing,129,3,4838,0.062
+highest,sourcepawn,SourcePawn,silver,,0,405,0.0
+highest,sourcepawn,SourcePawn,gold,,0,121,0.0
+highest,spark,SPARK,passing,183,1,4838,0.0207
+highest,spark,SPARK,silver,,0,405,0.0
+highest,spark,SPARK,gold,,0,121,0.0
+highest,sql,SQL,passing,65,13,4838,0.2687
+highest,sql,SQL,silver,64,1,405,0.2469
+highest,sql,SQL,gold,32,1,121,0.8264
+highest,standard ml,Standard ML,passing,75,10,4838,0.2067
+highest,standard ml,Standard ML,silver,64,1,405,0.2469
+highest,standard ml,Standard ML,gold,,0,121,0.0
+highest,starlark,Starlark,passing,47,29,4838,0.5994
+highest,starlark,Starlark,silver,49,2,405,0.4938
+highest,starlark,Starlark,gold,32,1,121,0.8264
+highest,stata,Stata,passing,113,4,4838,0.0827
+highest,stata,Stata,silver,,0,405,0.0
+highest,stata,Stata,gold,,0,121,0.0
+highest,stringtemplate,StringTemplate,passing,183,1,4838,0.0207
+highest,stringtemplate,StringTemplate,silver,64,1,405,0.2469
+highest,stringtemplate,StringTemplate,gold,,0,121,0.0
+highest,stylus,Stylus,passing,113,4,4838,0.0827
+highest,stylus,Stylus,silver,,0,405,0.0
+highest,stylus,Stylus,gold,,0,121,0.0
+highest,svelte,Svelte,passing,35,49,4838,1.0128
+highest,svelte,Svelte,silver,26,8,405,1.9753
+highest,svelte,Svelte,gold,32,1,121,0.8264
+highest,sway,Sway,passing,,0,4838,0.0
+highest,sway,Sway,silver,64,1,405,0.2469
+highest,sway,Sway,gold,,0,121,0.0
+highest,swift,Swift,passing,21,109,4838,2.253
+highest,swift,Swift,silver,18,13,405,3.2099
+highest,swift,Swift,gold,15,4,121,3.3058
+highest,swig,SWIG,passing,75,10,4838,0.2067
+highest,swig,SWIG,silver,64,1,405,0.2469
+highest,swig,SWIG,gold,,0,121,0.0
+highest,systemverilog,SystemVerilog,passing,150,2,4838,0.0413
+highest,systemverilog,SystemVerilog,silver,,0,405,0.0
+highest,systemverilog,SystemVerilog,gold,,0,121,0.0
+highest,tailwindcss,TailwindCss,passing,183,1,4838,0.0207
+highest,tailwindcss,TailwindCss,silver,,0,405,0.0
+highest,tailwindcss,TailwindCss,gold,,0,121,0.0
+highest,tape,Tape,passing,79,9,4838,0.186
+highest,tape,Tape,silver,,0,405,0.0
+highest,tape,Tape,gold,,0,121,0.0
+highest,tcl,Tcl,passing,89,7,4838,0.1447
+highest,tcl,Tcl,silver,64,1,405,0.2469
+highest,tcl,Tcl,gold,,0,121,0.0
+highest,templ,templ,passing,129,3,4838,0.062
+highest,templ,templ,silver,64,1,405,0.2469
+highest,templ,templ,gold,,0,121,0.0
+highest,templ (go html templates),templ (Go HTML templates),passing,183,1,4838,0.0207
+highest,templ (go html templates),templ (Go HTML templates),silver,,0,405,0.0
+highest,templ (go html templates),templ (Go HTML templates),gold,,0,121,0.0
+highest,terra,Terra,passing,183,1,4838,0.0207
+highest,terra,Terra,silver,,0,405,0.0
+highest,terra,Terra,gold,,0,121,0.0
+highest,tex,TeX,passing,43,35,4838,0.7234
+highest,tex,TeX,silver,64,1,405,0.2469
+highest,tex,TeX,gold,,0,121,0.0
+highest,tex/latex,Tex/LaTeX,passing,183,1,4838,0.0207
+highest,tex/latex,Tex/LaTeX,silver,,0,405,0.0
+highest,tex/latex,Tex/LaTeX,gold,,0,121,0.0
+highest,text,Text,passing,183,1,4838,0.0207
+highest,text,Text,silver,,0,405,0.0
+highest,text,Text,gold,,0,121,0.0
+highest,thrift,Thrift,passing,99,5,4838,0.1033
+highest,thrift,Thrift,silver,,0,405,0.0
+highest,thrift,Thrift,gold,,0,121,0.0
+highest,tla,TLA,passing,99,5,4838,0.1033
+highest,tla,TLA,silver,42,3,405,0.7407
+highest,tla,TLA,gold,,0,121,0.0
+highest,toml,TOML,passing,183,1,4838,0.0207
+highest,toml,TOML,silver,,0,405,0.0
+highest,toml,TOML,gold,,0,121,0.0
+highest,transact-sql,Transact-SQL,passing,183,1,4838,0.0207
+highest,transact-sql,Transact-SQL,silver,,0,405,0.0
+highest,transact-sql,Transact-SQL,gold,,0,121,0.0
+highest,tree-sitter query,Tree-sitter Query,passing,85,8,4838,0.1654
+highest,tree-sitter query,Tree-sitter Query,silver,,0,405,0.0
+highest,tree-sitter query,Tree-sitter Query,gold,,0,121,0.0
+highest,tsql,TSQL,passing,79,9,4838,0.186
+highest,tsql,TSQL,silver,,0,405,0.0
+highest,tsql,TSQL,gold,,0,121,0.0
+highest,twig,Twig,passing,99,5,4838,0.1033
+highest,twig,Twig,silver,,0,405,0.0
+highest,twig,Twig,gold,32,1,121,0.8264
+highest,typescript,TypeScript,passing,5,1072,4838,22.1579
+highest,typescript,TypeScript,silver,5,112,405,27.6543
+highest,typescript,TypeScript,gold,4,34,121,28.0992
+highest,typescript.,TypeScript.,passing,,0,4838,0.0
+highest,typescript.,TypeScript.,silver,,0,405,0.0
+highest,typescript.,TypeScript.,gold,32,1,121,0.8264
+highest,typescript/javascript,Typescript/Javascript,passing,183,1,4838,0.0207
+highest,typescript/javascript,Typescript/Javascript,silver,,0,405,0.0
+highest,typescript/javascript,Typescript/Javascript,gold,,0,121,0.0
+highest,typescript/react (frontend),TypeScript/React (frontend),passing,,0,4838,0.0
+highest,typescript/react (frontend),TypeScript/React (frontend),silver,,0,405,0.0
+highest,typescript/react (frontend),TypeScript/React (frontend),gold,32,1,121,0.8264
+highest,typescript: used for the entire next.js application framework. javascript: used for local mockup controls,TypeScript: Used for the entire Next.js application framework. JavaScript: Used for local mockup controls,passing,183,1,4838,0.0207
+highest,typescript: used for the entire next.js application framework. javascript: used for local mockup controls,TypeScript: Used for the entire Next.js application framework. JavaScript: Used for local mockup controls,silver,,0,405,0.0
+highest,typescript: used for the entire next.js application framework. javascript: used for local mockup controls,TypeScript: Used for the entire Next.js application framework. JavaScript: Used for local mockup controls,gold,,0,121,0.0
+highest,typespec,TypeSpec,passing,183,1,4838,0.0207
+highest,typespec,TypeSpec,silver,,0,405,0.0
+highest,typespec,TypeSpec,gold,,0,121,0.0
+highest,typst,Typst,passing,129,3,4838,0.062
+highest,typst,Typst,silver,,0,405,0.0
+highest,typst,Typst,gold,,0,121,0.0
+highest,v,V,passing,183,1,4838,0.0207
+highest,v,V,silver,,0,405,0.0
+highest,v,V,gold,,0,121,0.0
+highest,vba,VBA,passing,150,2,4838,0.0413
+highest,vba,VBA,silver,,0,405,0.0
+highest,vba,VBA,gold,,0,121,0.0
+highest,vbscript,VBScript,passing,89,7,4838,0.1447
+highest,vbscript,VBScript,silver,,0,405,0.0
+highest,vbscript,VBScript,gold,,0,121,0.0
+highest,vcl,VCL,passing,150,2,4838,0.0413
+highest,vcl,VCL,silver,,0,405,0.0
+highest,vcl,VCL,gold,,0,121,0.0
+highest,verilog,Verilog,passing,129,3,4838,0.062
+highest,verilog,Verilog,silver,64,1,405,0.2469
+highest,verilog,Verilog,gold,,0,121,0.0
+highest,vhdl,VHDL,passing,183,1,4838,0.0207
+highest,vhdl,VHDL,silver,64,1,405,0.2469
+highest,vhdl,VHDL,gold,,0,121,0.0
+highest,vim script,Vim Script,passing,70,11,4838,0.2274
+highest,vim script,Vim Script,silver,64,1,405,0.2469
+highest,vim script,Vim Script,gold,,0,121,0.0
+highest,vim snippet,Vim Snippet,passing,113,4,4838,0.0827
+highest,vim snippet,Vim Snippet,silver,,0,405,0.0
+highest,vim snippet,Vim Snippet,gold,,0,121,0.0
+highest,visual basic,Visual Basic,passing,150,2,4838,0.0413
+highest,visual basic,Visual Basic,silver,,0,405,0.0
+highest,visual basic,Visual Basic,gold,,0,121,0.0
+highest,visual basic .net,Visual Basic .NET,passing,129,3,4838,0.062
+highest,visual basic .net,Visual Basic .NET,silver,,0,405,0.0
+highest,visual basic .net,Visual Basic .NET,gold,,0,121,0.0
+highest,visual basic 6.0,Visual Basic 6.0,passing,150,2,4838,0.0413
+highest,visual basic 6.0,Visual Basic 6.0,silver,,0,405,0.0
+highest,visual basic 6.0,Visual Basic 6.0,gold,,0,121,0.0
+highest,visual studio project files,Visual Studio project files,passing,183,1,4838,0.0207
+highest,visual studio project files,Visual Studio project files,silver,,0,405,0.0
+highest,visual studio project files,Visual Studio project files,gold,,0,121,0.0
+highest,vue,Vue,passing,37,46,4838,0.9508
+highest,vue,Vue,silver,49,2,405,0.4938
+highest,vue,Vue,gold,32,1,121,0.8264
+highest,vue/node.js,Vue/Node.js,passing,183,1,4838,0.0207
+highest,vue/node.js,Vue/Node.js,silver,,0,405,0.0
+highest,vue/node.js,Vue/Node.js,gold,,0,121,0.0
+highest,vue3,Vue3,passing,183,1,4838,0.0207
+highest,vue3,Vue3,silver,,0,405,0.0
+highest,vue3,Vue3,gold,,0,121,0.0
+highest,wasm,WASM,passing,183,1,4838,0.0207
+highest,wasm,WASM,silver,,0,405,0.0
+highest,wasm,WASM,gold,,0,121,0.0
+highest,webassembly,WebAssembly,passing,113,4,4838,0.0827
+highest,webassembly,WebAssembly,silver,,0,405,0.0
+highest,webassembly,WebAssembly,gold,,0,121,0.0
+highest,webgpu shading language,WebGPU Shading Language,passing,183,1,4838,0.0207
+highest,webgpu shading language,WebGPU Shading Language,silver,,0,405,0.0
+highest,webgpu shading language,WebGPU Shading Language,gold,,0,121,0.0
+highest,wgsl,WGSL,passing,183,1,4838,0.0207
+highest,wgsl,WGSL,silver,,0,405,0.0
+highest,wgsl,WGSL,gold,,0,121,0.0
+highest,which are only the website and the homebrew formula),which are only the website and the Homebrew formula),passing,183,1,4838,0.0207
+highest,which are only the website and the homebrew formula),which are only the website and the Homebrew formula),silver,,0,405,0.0
+highest,which are only the website and the homebrew formula),which are only the website and the Homebrew formula),gold,,0,121,0.0
+highest,with small java,with small Java,passing,,0,4838,0.0
+highest,with small java,with small Java,silver,64,1,405,0.2469
+highest,with small java,with small Java,gold,,0,121,0.0
+highest,wolfram language,Wolfram Language,passing,183,1,4838,0.0207
+highest,wolfram language,Wolfram Language,silver,,0,405,0.0
+highest,wolfram language,Wolfram Language,gold,,0,121,0.0
+highest,xbase,xBase,passing,,0,4838,0.0
+highest,xbase,xBase,silver,64,1,405,0.2469
+highest,xbase,xBase,gold,,0,121,0.0
+highest,xml,xml,passing,183,1,4838,0.0207
+highest,xml,xml,silver,,0,405,0.0
+highest,xml,xml,gold,,0,121,0.0
+highest,xonsh,Xonsh,passing,183,1,4838,0.0207
+highest,xonsh,Xonsh,silver,,0,405,0.0
+highest,xonsh,Xonsh,gold,,0,121,0.0
+highest,xquery,XQuery,passing,183,1,4838,0.0207
+highest,xquery,XQuery,silver,,0,405,0.0
+highest,xquery,XQuery,gold,,0,121,0.0
+highest,xsd,xsd,passing,183,1,4838,0.0207
+highest,xsd,xsd,silver,,0,405,0.0
+highest,xsd,xsd,gold,,0,121,0.0
+highest,xslt,XSLT,passing,47,29,4838,0.5994
+highest,xslt,XSLT,silver,64,1,405,0.2469
+highest,xslt,XSLT,gold,,0,121,0.0
+highest,xtend,Xtend,passing,150,2,4838,0.0413
+highest,xtend,Xtend,silver,,0,405,0.0
+highest,xtend,Xtend,gold,,0,121,0.0
+highest,yacc,Yacc,passing,69,12,4838,0.248
+highest,yacc,Yacc,silver,,0,405,0.0
+highest,yacc,Yacc,gold,,0,121,0.0
+highest,yaml,YAML,passing,41,38,4838,0.7854
+highest,yaml,YAML,silver,49,2,405,0.4938
+highest,yaml,YAML,gold,32,1,121,0.8264
+highest,yaml (docker compose),YAML (Docker Compose),passing,,0,4838,0.0
+highest,yaml (docker compose),YAML (Docker Compose),silver,33,5,405,1.2346
+highest,yaml (docker compose),YAML (Docker Compose),gold,,0,121,0.0
+highest,yaml (github actions),YAML (GitHub Actions),passing,183,1,4838,0.0207
+highest,yaml (github actions),YAML (GitHub Actions),silver,,0,405,0.0
+highest,yaml (github actions),YAML (GitHub Actions),gold,,0,121,0.0
+highest,yaml (helm templates),YAML (Helm templates),passing,183,1,4838,0.0207
+highest,yaml (helm templates),YAML (Helm templates),silver,,0,405,0.0
+highest,yaml (helm templates),YAML (Helm templates),gold,,0,121,0.0
+highest,yara,YARA,passing,75,10,4838,0.2067
+highest,yara,YARA,silver,,0,405,0.0
+highest,yara,YARA,gold,,0,121,0.0
+highest,zeek,Zeek,passing,183,1,4838,0.0207
+highest,zeek,Zeek,silver,,0,405,0.0
+highest,zeek,Zeek,gold,,0,121,0.0
+highest,zig,Zig,passing,113,4,4838,0.0827
+highest,zig,Zig,silver,,0,405,0.0
+highest,zig,Zig,gold,,0,121,0.0
+highest,zsh,zsh,passing,183,1,4838,0.0207
+highest,zsh,zsh,silver,,0,405,0.0
+highest,zsh,zsh,gold,,0,121,0.0

@@ -1,0 +1,33 @@
+{
+  "analyzed_at": "2026-12-03T21:45:48.836926+00:00",
+  "attribution": "OpenSSF Best Practices badge contributors",
+  "code_sha256": {
+    "findings/requirements/run.py": "d78bce0109a869e00e01a20356f1a6dd1c2c5a251263b6c0bc3b5087fe59b87d",
+    "scripts/aggregate_outputs.py": "59949594510cc9c08505847f3cb25381674acaec995ec21d10483ba5cc639a83",
+    "scripts/analyze_hurdles.py": "eb223ae55781f0480d217e85f24f46580febe70ca21ff751cc38cf45dbea4fa6",
+    "scripts/hurdle_sensitivity.py": "05a59d84c75c6fbb57c61f85e8c33e747c1b4c1ce50b50fe7ff93be3866f4da2",
+    "scripts/refresh_catalog.py": "4c73214610dd2210af50b7f8494befc6147e291f5b67a77418544d6a8af8ec35",
+    "scripts/snapshot_reader.py": "a279b3c855a6a9b5e47c2bcf1f999167f4eef904a22e58fafc927393c02e38b1"
+  },
+  "files_sha256": {
+    "rankings.csv": "08718ad91c37ac7e9584a04b693e3e8b605ca0ae6509b380b7fb90e3f469db74",
+    "remaining-rankings.csv": "998944900fc3204310ce330f3e51537e5f43b69359b09729ad912ea0d5ec73d1",
+    "summary.json": "0d4cc9f887df7d0c77e5ca22e28e5746dd5c39574a434b0b82ed1986913fb3ab"
+  },
+  "format_version": 1,
+  "inputs_sha256": {
+    "catalog/criteria.json": "522d0eb9c692b9603f6baab3660d7e01b4b4fa409cac3497a1dccb10c53b6017",
+    "catalog/source.json": "341e62df2634df8f637af9fa5f686b3d09466e49126085c5e435ff1ca01a3ba8",
+    "requirements-catalog.txt": "ce3134e8c8d80a0b7997ee507a42d8e6b3521694ea8974d00b00b0b53d34325b"
+  },
+  "license_note": "Source assessment data: CDLA-Permissive-2.0 for content updated on/after 2024-08-23T12:00:00Z; older content CC-BY-3.0 or CC-BY-3.0+. Upstream API license fields can retain older CC labels; preserve supplied rights and attribution. See https://www.bestpractices.dev/en and https://github.com/ossf/best-practices-badge#license.",
+  "python_version": "3.12.4",
+  "snapshot": {
+    "acquisition_completed_at": "2026-12-01T04:18:33.018342+00:00",
+    "acquisition_started_at": "2026-12-01T04:02:11.061456+00:00",
+    "projects": 14662,
+    "sha256": "6ac39dbf9fe37db3d36174180ad3eedbf145c2997ba3bdb2dff8ad9a560446a2"
+  },
+  "source": "https://www.bestpractices.dev/projects.json",
+  "study": "requirements"
+}

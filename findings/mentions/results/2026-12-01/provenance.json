@@ -1,0 +1,34 @@
+{
+  "analyzed_at": "2026-12-03T21:46:29.257261+00:00",
+  "attribution": "OpenSSF Best Practices badge contributors",
+  "code_sha256": {
+    "findings/mentions/run.py": "537aa3da93a2f2e6869f7138140559b478921c39af0de98c83c3efa2d6104075",
+    "scripts/aggregate_outputs.py": "59949594510cc9c08505847f3cb25381674acaec995ec21d10483ba5cc639a83",
+    "scripts/analyze_mentions.py": "7a5b8a69f580992d5018b30e41bf05f2a2169b3492e4180850136132300d2373",
+    "scripts/mention_findings.py": "8fe660761c2bc4298932aa34c45a1b5c108834201a010068f23fa727bf58a33d",
+    "scripts/mention_matching.py": "6a8b4d1f5a210c780c1315e43c0a325a2589ebc45b0558d7c851967854cb7ac2",
+    "scripts/provenance.py": "b7fc6c3087d8f13a02b2b4ea48bdf53db4a414c5f977ace46bbc9b86e5a989ea",
+    "scripts/snapshot_reader.py": "a279b3c855a6a9b5e47c2bcf1f999167f4eef904a22e58fafc927393c02e38b1"
+  },
+  "files_sha256": {
+    "rankings.csv": "6f8c87fce13ae6d3fb74e9c42fcd28c0db0ac9cb5cd5f9b7a278fab66ff7f6fb",
+    "summary.json": "62effa0f207a207cd253da0ec29a181b7a0e5ff9b08db61911c9d6ee0dad66b0"
+  },
+  "format_version": 1,
+  "inputs_sha256": {
+    "catalog/criteria.json": "522d0eb9c692b9603f6baab3660d7e01b4b4fa409cac3497a1dccb10c53b6017",
+    "catalog/source.json": "341e62df2634df8f637af9fa5f686b3d09466e49126085c5e435ff1ca01a3ba8",
+    "mentions/aliases.json": "047e7bb738f17dc236694156b403c2588738b2b5ba790e833023cfeae4f458d8",
+    "requirements-catalog.txt": "ce3134e8c8d80a0b7997ee507a42d8e6b3521694ea8974d00b00b0b53d34325b"
+  },
+  "license_note": "Source assessment data: CDLA-Permissive-2.0 for content updated on/after 2024-08-23T12:00:00Z; older content CC-BY-3.0 or CC-BY-3.0+. Upstream API license fields can retain older CC labels; preserve supplied rights and attribution. See https://www.bestpractices.dev/en and https://github.com/ossf/best-practices-badge#license.",
+  "python_version": "3.12.4",
+  "snapshot": {
+    "acquisition_completed_at": "2026-12-01T04:18:33.018342+00:00",
+    "acquisition_started_at": "2026-12-01T04:02:11.061456+00:00",
+    "projects": 14662,
+    "sha256": "6ac39dbf9fe37db3d36174180ad3eedbf145c2997ba3bdb2dff8ad9a560446a2"
+  },
+  "source": "https://www.bestpractices.dev/projects.json",
+  "study": "mentions"
+}

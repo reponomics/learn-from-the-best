@@ -1,0 +1,202 @@
+{
+  "format_version": 1,
+  "review_note": "Aliases are checked against recorded repository identities, not externally verified ownership. They identify text candidates, not proof that a sentence refers to that implementation. Python and Linux are broader labels than CPython and the kernel. Common-word and ambiguous-name exclusions are defined in mention_matching.GENERIC; excluded names remain eligible for URL matching.",
+  "projects": [
+    {
+      "id": 29,
+      "repo_url": "https://github.com/nodejs/node",
+      "aliases": [
+        "Node.js",
+        "NodeJS"
+      ],
+      "reason": "Recorded Node.js repository; Node alone is too ambiguous."
+    },
+    {
+      "id": 34,
+      "repo_url": "https://git.kernel.org",
+      "aliases": [
+        "Linux Kernel",
+        "Linux"
+      ],
+      "reason": "Linux can denote an operating-system family as well as the kernel; broad alias remains a candidate."
+    },
+    {
+      "id": 42,
+      "repo_url": "https://gitlab.com/gitlab-org/gitlab-foss",
+      "aliases": [
+        "GitLab"
+      ],
+      "reason": "GitLab can denote the hosted service or software; a name mention does not establish use of this repository."
+    },
+    {
+      "id": 54,
+      "repo_url": "https://github.com/openssl/openssl",
+      "aliases": [
+        "OpenSSL"
+      ],
+      "reason": "Recorded canonical OpenSSL repository."
+    },
+    {
+      "id": 63,
+      "repo_url": "https://github.com/curl/curl",
+      "aliases": [
+        "curl",
+        "libcurl"
+      ],
+      "reason": "The curl command and libcurl are covered by this repository."
+    },
+    {
+      "id": 569,
+      "repo_url": "https://github.com/kubernetes/kubernetes",
+      "aliases": [
+        "Kubernetes"
+      ],
+      "reason": "Distinguishes the recorded upstream repository from other assessments named Kubernetes."
+    },
+    {
+      "id": 3131,
+      "repo_url": "https://github.com/helm/helm",
+      "aliases": [
+        "helm"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    },
+    {
+      "id": 3218,
+      "repo_url": "https://github.com/securego/gosec",
+      "aliases": [
+        "gosec"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    },
+    {
+      "id": 3538,
+      "repo_url": "https://github.com/jenkinsci/jenkins",
+      "aliases": [
+        "jenkins"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    },
+    {
+      "id": 4008,
+      "repo_url": "https://github.com/python/cpython",
+      "aliases": [
+        "CPython",
+        "Python"
+      ],
+      "reason": "Python usually names the language; assigning this broad label to CPython is only a candidate sensitivity analysis, not an identified implementation reference."
+    },
+    {
+      "id": 4898,
+      "repo_url": "https://github.com/gradle/gradle",
+      "aliases": [
+        "gradle"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    },
+    {
+      "id": 5321,
+      "repo_url": "https://gcc.gnu.org/git/gcc.git",
+      "aliases": [
+        "GCC"
+      ],
+      "reason": "Allow this reviewed three-letter acronym; other unreviewed names shorter than four letters are excluded."
+    },
+    {
+      "id": 5420,
+      "repo_url": "https://github.com/goreleaser/goreleaser",
+      "aliases": [
+        "goreleaser"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    },
+    {
+      "id": 5621,
+      "repo_url": "https://github.com/ossf/scorecard",
+      "aliases": [
+        "OpenSSF Scorecard"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    },
+    {
+      "id": 5716,
+      "repo_url": "https://github.com/sigstore/sigstore",
+      "aliases": [
+        "sigstore"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    },
+    {
+      "id": 6328,
+      "repo_url": "https://github.com/pylint-dev/pylint",
+      "aliases": [
+        "pylint"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    },
+    {
+      "id": 6708,
+      "repo_url": "https://github.com/anchore/grype",
+      "aliases": [
+        "grype"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    },
+    {
+      "id": 7450,
+      "repo_url": "https://github.com/dubzzz/fast-check",
+      "aliases": [
+        "fast-check"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    },
+    {
+      "id": 8273,
+      "repo_url": "https://github.com/llvm/llvm-project",
+      "aliases": [
+        "LLVM"
+      ],
+      "reason": "Recorded LLVM repository."
+    },
+    {
+      "id": 8970,
+      "repo_url": "https://github.com/golangci/golangci-lint",
+      "aliases": [
+        "golangci-lint"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    },
+    {
+      "id": 9034,
+      "repo_url": "https://github.com/rustls/rustls",
+      "aliases": [
+        "rustls"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    },
+    {
+      "id": 9607,
+      "repo_url": "https://github.com/junit-team/junit-framework",
+      "aliases": [
+        "JUnit"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    },
+    {
+      "id": 14253,
+      "repo_url": "https://github.com/btclib-org/btclib",
+      "aliases": [
+        "btclib"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    },
+    {
+      "id": 14689,
+      "repo_url": "https://github.com/pypa/virtualenv",
+      "aliases": [
+        "virtualenv"
+      ],
+      "reason": "Distinctive recorded name and reviewed repository identity; sentences can still refer to a wider ecosystem or similarly named entity."
+    }
+  ]
+}
