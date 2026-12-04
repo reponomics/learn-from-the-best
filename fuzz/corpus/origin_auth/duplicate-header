@@ -1,0 +1,1 @@
+{"path": "/api/search", "method": "GET", "header": "fuzz-fixture-origin-secret-not-for-deployment,incorrect"}

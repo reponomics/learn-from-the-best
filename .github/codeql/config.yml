@@ -1,0 +1,11 @@
+name: Application and workflow security
+
+queries:
+  - uses: security-extended
+
+paths-ignore:
+  - node_modules/**
+  - venv/**
+  - web/dist/**
+  - web/coverage/**
+  - output/**

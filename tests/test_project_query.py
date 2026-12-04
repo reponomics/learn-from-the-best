@@ -99,6 +99,19 @@ class ProjectQueryTests(unittest.TestCase):
         self.assertEqual(project_count(self.connection, conditions, project_id=1, **selection), 0)
         self.assertEqual(project_count(self.connection, conditions, project_id=3, **selection), 1)
 
+    def test_condition_strings_reject_unpaired_json_surrogates(self):
+        for field in ("criterion", "text"):
+            for surrogate in ("\ud800", "\udfff"):
+                condition = {"criterion": "dynamic_analysis", "text": "fuzz"}
+                condition[field] = "abc" + surrogate
+                query = urlencode({"conditions": json.dumps([condition])})
+                with self.subTest(field=field, surrogate=ascii(surrogate)):
+                    with self.assertRaisesRegex(ValueError, "valid Unicode"):
+                        parse_conditions(query)
+        condition = {"criterion": "dynamic_analysis", "text": "fuzz \U0001f680"}
+        parsed = parse_conditions(urlencode({"conditions": json.dumps([condition])}))
+        self.assertEqual(project_count(self.connection, parsed), 0)
+
     def test_request_and_direct_validation(self):
         values = [{"criterion": "dynamic_analysis", "text": "fuzz"}, {"criterion": "build_reproducible", "status": "Met"}]
         self.assertEqual(parse_conditions(urlencode({"conditions": json.dumps(values)})),
