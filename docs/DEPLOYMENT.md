@@ -2,6 +2,8 @@
 
 The hosted application runs on Fly behind Cloudflare. The refresh workflow tests the application, prepares its data, checks the container, deploys it, and verifies the public site. Application-only deployments can reuse the existing database, catalog, and Findings publication.
 
+See [continuous integration](CI.md) for application checks, security scanning, coverage reporting, and the pull request workflow.
+
 ## Refresh controls
 
 The [refresh workflow](../.github/workflows/refresh.yml) runs daily at 07:23 UTC. By default, it refreshes the search database and recalculates Findings from the same capture.
