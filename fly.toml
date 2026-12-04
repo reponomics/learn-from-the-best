@@ -9,6 +9,7 @@ kill_timeout = "10s"
 [env]
   PORT = "8080"
   DATABASE = "/app/data/search.sqlite"
+  REQUIRE_ORIGIN_AUTH = "1"
 
 [http_service]
   internal_port = 8080

@@ -25,6 +25,7 @@ COPY --chmod=444 catalog/criteria.json catalog/source.json catalog/LICENSE.txt .
 # Served from About the data; build-only and unused notices stay in the source tree.
 COPY --chmod=444 third_party/CDLA-Permissive-2.0/LICENSE.txt ./third_party/CDLA-Permissive-2.0/LICENSE.txt
 COPY --from=frontend /build/web/dist/ ./web/dist/
+COPY --chmod=444 scripts/origin_auth.py ./scripts/origin_auth.py
 USER 65534:65534
 EXPOSE 8080
 CMD ["python", "scripts/service.py"]

@@ -85,7 +85,7 @@ jobs:
         run: make deploy-image FLY=flyctl
       - name: Verify the deployed dataset and application
         id: verify
-        run: make smoke BASE_URL="https://${APP}.fly.dev"
+        run: make smoke BASE_URL="https://best.reponomics.org" ORIGIN_URL="https://${APP}.fly.dev"
       - name: Summarize the refresh
         if: always()
         env:

@@ -22,6 +22,7 @@ from language_findings import LANGUAGE_FINDINGS_PATH, LanguageFindings
 from mapping_findings import MAPPING_FINDINGS_PATH, MappingFindings
 from mention_findings import MENTION_FINDINGS_PATH, MentionFindings
 from missing_url_findings import MISSING_URL_FINDINGS_PATH, MissingUrlFindings
+from origin_auth import OriginAuthentication, load_origin_secret
 from project_dates import date_metadata, parse_date_filter
 from project_finder import load_project_options, suggest_projects
 from project_languages import load_language_options, parse_language_filter, suggest_languages
@@ -268,7 +269,8 @@ class SearchApplication:
 def main():
     from waitress import serve
 
-    application = SearchApplication(os.environ.get("DATABASE", "data/search.sqlite"))
+    secret = load_origin_secret(os.environ)
+    application = OriginAuthentication(SearchApplication(os.environ.get("DATABASE", "data/search.sqlite")), secret)
     serve(application, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")),
           threads=4, connection_limit=32, backlog=32, channel_timeout=15,
           cleanup_interval=5, max_request_header_size=32768, max_request_body_size=1024,

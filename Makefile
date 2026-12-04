@@ -14,6 +14,7 @@ FLY ?= fly
 IMAGE ?= best-practices-data:local
 APP ?=
 BASE_URL ?= http://127.0.0.1:8080
+ORIGIN_URL ?=
 CLIENTS ?= 1
 ROUNDS ?= 2
 HTTP_REPORT ?= benchmarks/http.json
@@ -237,7 +238,7 @@ container-run: ## Test a read-only container with 512 MiB RAM and one CPU
 	$(DOCKER) run --rm --platform linux/amd64 --name best-practices-data-check --read-only --tmpfs /tmp:size=16m --memory=512m --memory-swap=512m --cpus=1 -p 127.0.0.1:8080:8080 "$(IMAGE)"
 
 smoke: ## Verify HTTP assets, dataset, Findings generation and search against local artifacts
-	$(PYTHON) scripts/smoke_service.py --base-url "$(BASE_URL)" --database "$(DATABASE)"
+	$(PYTHON) scripts/smoke_service.py --base-url "$(BASE_URL)" --database "$(DATABASE)" $(if $(ORIGIN_URL),--origin-url "$(ORIGIN_URL)",)
 
 container-check: ## Start the built image, smoke-test it, then remove the test container
 	@set -eu; \
