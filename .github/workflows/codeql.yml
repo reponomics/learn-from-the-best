@@ -1,4 +1,4 @@
-name: CodeQL
+name: CodeQL security analysis
 
 on:
   push:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   availability:
-    name: CodeQL requires code scanning access
+    name: CodeQL availability notice
     if: github.event.repository.private && vars.CODE_SCANNING_ENABLED != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -29,7 +29,7 @@ jobs:
           echo 'CodeQL analysis is unavailable while this repository is private without GitHub Code Security. Enable the service and set CODE_SCANNING_ENABLED=true, or publish the repository to enable analysis automatically.' >> "$GITHUB_STEP_SUMMARY"
 
   analyze:
-    name: CodeQL (${{ matrix.language }})
+    name: Analyze ${{ matrix.label }}
     if: github.event.repository.private == false || vars.CODE_SCANNING_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -40,7 +40,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [actions, javascript-typescript, python]
+        include:
+          - language: actions
+            label: GitHub Actions
+          - language: javascript-typescript
+            label: JavaScript and TypeScript
+          - language: python
+            label: Python
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,3 +62,19 @@ jobs:
         with:
           category: /language:${{ matrix.language }}
           wait-for-processing: true
+
+  complete:
+    name: CodeQL scan
+    needs: analyze
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every language analysis to succeed
+        env:
+          ANALYSIS_RESULT: ${{ needs.analyze.result }}
+        run: |
+          if [ "$ANALYSIS_RESULT" != success ]; then
+            echo "::error::CodeQL analysis did not complete successfully: $ANALYSIS_RESULT"
+            exit 1
+          fi
