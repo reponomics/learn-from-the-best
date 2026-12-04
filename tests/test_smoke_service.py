@@ -79,7 +79,7 @@ class SmokeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Origin permits unauthenticated"):
             smoke(self.base_url, self.database, attempts=1, origin_url=self.base_url)
 
-    def test_checks_newer_search_database_with_older_weekly_findings(self):
+    def test_checks_newer_search_database_with_older_findings(self):
         older = {"sha256": "b" * 64, "projects": 2, "acquired_at": "2026-11-23T07:30:00+00:00",
                  "acquisition_started_at": "2026-11-23T07:00:00+00:00",
                  "acquisition_completed_at": "2026-11-23T07:30:00+00:00"}

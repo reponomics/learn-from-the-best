@@ -2,6 +2,19 @@
 
 The hosted application runs on Fly behind Cloudflare. The refresh workflow tests the application, prepares its data, checks the container, deploys it, and verifies the public site. Application-only deployments can reuse the existing database, catalog, and Findings publication.
 
+## Refresh controls
+
+The [refresh workflow](../.github/workflows/refresh.yml) runs daily at 07:23 UTC. By default, it refreshes the search database and recalculates Findings from the same capture.
+
+| Run | Findings selection |
+| --- | --- |
+| Scheduled | Recalculate unless the repository variable `SCHEDULED_FINDINGS_REFRESH` is `false`. Unset or `true` enables recalculation. |
+| Manual | Use the `refresh_findings` checkbox, checked by default, regardless of the repository variable. Uncheck it for a data-only refresh. |
+
+Set the variable under **Settings → Secrets and variables → Actions → Variables**. It is an ordinary configuration variable, not a secret. Set it to `false` to suspend scheduled Findings recalculation while keeping daily data refreshes; delete it or set it to `true` to resume.
+
+A data-only refresh restores the current Findings publication from the deployed image and retains its retrieval and analysis dates. The first deployment must recalculate Findings because there is no publication to restore. A requested recalculation that fails stops deployment; it does not silently fall back to older Findings.
+
 ## Availability
 
 Production uses two always-running Machines in `iad`, each with one shared CPU and 512 MB RAM. Both serve the same immutable image, including the database and Findings. Rolling deployments update at most one Machine at a time.
