@@ -2,6 +2,8 @@ import gzip
 import hashlib
 import io
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,7 +17,7 @@ from urllib.error import HTTPError, URLError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import download_projects as downloader
-from build_index import read_snapshot
+from snapshot_reader import read_snapshot
 
 
 def response(records):
@@ -27,6 +29,21 @@ def http_error(status, retry_after=None):
     if retry_after is not None:
         headers["Retry-After"] = retry_after
     return HTTPError(downloader.BASE_URL, status, "Failure", headers, None)
+
+
+class AcquisitionStartupTests(unittest.TestCase):
+    def test_commands_start_without_generated_catalog(self):
+        scripts = Path(__file__).resolve().parents[1] / "scripts"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shutil.copytree(scripts, root / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+            for command in ("download_projects.py", "check_project_count.py"):
+                with self.subTest(command=command):
+                    result = subprocess.run(
+                        [sys.executable, str(root / "scripts" / command), "--help"],
+                        cwd=root, capture_output=True, text=True, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class DownloadTests(unittest.TestCase):

@@ -19,7 +19,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from build_index import read_snapshot
+from snapshot_reader import read_snapshot
 
 PROJECTS_URL = "https://www.bestpractices.dev/en/projects"
 FEED_URL = "https://www.bestpractices.dev/en/feed"
