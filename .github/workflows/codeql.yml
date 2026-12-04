@@ -1,0 +1,58 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  availability:
+    name: CodeQL requires code scanning access
+    if: github.event.repository.private && vars.CODE_SCANNING_ENABLED != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Explain code scanning availability
+        run: |
+          echo '::notice::CodeQL did not run. Private repositories require GitHub Code Security. After enabling it, set CODE_SCANNING_ENABLED=true; public repositories run automatically.'
+          echo 'CodeQL analysis is unavailable while this repository is private without GitHub Code Security. Enable the service and set CODE_SCANNING_ENABLED=true, or publish the repository to enable analysis automatically.' >> "$GITHUB_STEP_SUMMARY"
+
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    if: github.event.repository.private == false || vars.CODE_SCANNING_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read # CodeQL reads workflow metadata to identify private-repository analyses.
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript, python]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          config-file: ./.github/codeql/config.yml
+      - name: Analyze and upload results
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}
+          wait-for-processing: true
