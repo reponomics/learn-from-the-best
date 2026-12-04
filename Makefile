@@ -8,6 +8,10 @@ PIP ?= $(PYTHON) -m pip
 RUFF ?= $(PYTHON) -m ruff
 MYPY ?= $(PYTHON) -m mypy
 COVERAGE ?= $(PYTHON) -m coverage
+ACTIONLINT ?= actionlint
+FUZZ_TARGET ?= project_conditions
+FUZZ_SECONDS ?= 60
+FUZZ_OUTPUT ?= output/fuzz/$(FUZZ_TARGET)
 NPM ?= npm
 DOCKER ?= docker
 FLY ?= fly
@@ -44,6 +48,7 @@ FINDING_EXPORT_FLAGS = $(if $(filter true,$(AGGREGATE_ONLY)),--aggregate-only,)
 .PHONY: fetch check-count refresh refresh-index refresh-key smoke container-check deploy-image setup-catalog catalog-refresh catalog-check
 .PHONY: setup-python-dev setup-dev check lint typecheck coverage python-check python-lint python-typecheck python-typecheck-strict python-coverage frontend-check frontend-lint frontend-typecheck
 .PHONY: research-hurdles research-test findings-publish research-languages findings-refresh finding-requirements finding-languages finding-mappings finding-coupling finding-mentions
+.PHONY: workflow-lint setup-fuzz fuzz
 
 help: ## List available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "%-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -59,6 +64,22 @@ setup-python-dev: setup ## Install pinned Python quality tools and verify depend
 	$(PIP) install --require-hashes -r requirements-dev.txt
 	$(PIP) check
 
+setup-fuzz: setup ## Install the pinned Linux x86-64 fuzzing dependency
+	$(PIP) install --only-binary=:all: --require-hashes -r requirements-fuzz.txt
+	$(PIP) check
+
+fuzz: ## Fuzz FUZZ_TARGET for FUZZ_SECONDS, retaining corpus and crash inputs under FUZZ_OUTPUT
+	@case "$(FUZZ_TARGET)" in project_conditions|origin_auth) ;; *) echo 'Unknown FUZZ_TARGET'; exit 2;; esac
+	mkdir -p "$(FUZZ_OUTPUT)/corpus" "$(FUZZ_OUTPUT)/crashes"
+	cp fuzz/corpus/$(FUZZ_TARGET)/* "$(FUZZ_OUTPUT)/corpus/"
+	@status=0; $(PYTHON) "fuzz/fuzz_$(FUZZ_TARGET).py" "$(FUZZ_OUTPUT)/corpus" \
+		-max_total_time=$(FUZZ_SECONDS) -timeout=10 -max_len=4096 -rss_limit_mb=1024 \
+		-artifact_prefix="$(FUZZ_OUTPUT)/crashes/" >"$(FUZZ_OUTPUT)/run.log" 2>&1 || status=$$?; \
+	cat "$(FUZZ_OUTPUT)/run.log"; exit $$status
+
+workflow-lint: ## Validate GitHub Actions workflow syntax and expressions
+	$(ACTIONLINT) .github/workflows/*.yml
+
 setup-dev: setup-python-dev frontend-install ## Install the Python and frontend development environments
 	$(MAKE) catalog-refresh
 
@@ -73,7 +94,7 @@ coverage: python-coverage frontend-test ## Test both languages and enforce their
 python-check: python-lint python-typecheck python-coverage ## Run Python lint, types, tests and coverage
 
 python-lint: ## Check Python correctness and imports with Ruff
-	$(RUFF) check scripts tests findings
+	$(RUFF) check scripts tests findings fuzz
 
 python-typecheck: ## Check every Python application module with the configured mypy policy
 	$(MYPY)
