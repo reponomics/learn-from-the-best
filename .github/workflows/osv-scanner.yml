@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   changes:
-    name: Newly introduced vulnerabilities
+    name: Scan PR dependency changes
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
@@ -33,7 +33,7 @@ jobs:
       upload-sarif: ${{ !github.event.repository.private || vars.CODE_SCANNING_ENABLED == 'true' }}
 
   full:
-    name: All dependency vulnerabilities
+    name: Scan all dependencies
     if: github.event_name != 'pull_request'
     permissions:
       contents: read
@@ -44,3 +44,22 @@ jobs:
       runs-on: ubuntu-24.04
       fail-on-vuln: true
       upload-sarif: ${{ !github.event.repository.private || vars.CODE_SCANNING_ENABLED == 'true' }}
+
+  complete:
+    name: OSV scan
+    needs: [changes, full]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require the applicable vulnerability scan to succeed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          FULL_RESULT: ${{ needs.full.result }}
+        run: |
+          if [ "$EVENT_NAME" = pull_request ]; then
+            test "$CHANGES_RESULT" = success && test "$FULL_RESULT" = skipped
+          else
+            test "$FULL_RESULT" = success && test "$CHANGES_RESULT" = skipped
+          fi
