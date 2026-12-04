@@ -246,16 +246,16 @@ container-check: ## Start the built image, smoke-test it, then remove the test c
 	trap '$(DOCKER) logs "$(CONTAINER_NAME)"; $(DOCKER) rm -f "$(CONTAINER_NAME)"' EXIT; \
 	$(MAKE) smoke BASE_URL=http://127.0.0.1:8080
 
-deploy: ## Deploy one machine to an already-created Fly app: make deploy APP=name
+deploy: ## Deploy the application to an existing Fly app: make deploy APP=name
 	@test -n "$(APP)" || (echo 'Set APP to the dedicated Fly application name.'; exit 1)
-	$(FLY) deploy --app "$(APP)" --local-only --ha=false
+	$(FLY) deploy --app "$(APP)" --local-only --ha=true
 
 deploy-image: ## Push and deploy the already-tested IMAGE to an existing Fly APP
 	@test -n "$(APP)" -a -n "$(REGISTRY_IMAGE)" || (echo 'Set APP and REGISTRY_IMAGE.'; exit 1)
 	$(FLY) auth docker
 	$(DOCKER) tag "$(IMAGE)" "$(REGISTRY_IMAGE)"
 	$(DOCKER) push "$(REGISTRY_IMAGE)"
-	$(FLY) deploy --app "$(APP)" --image "$(REGISTRY_IMAGE)" --ha=false --yes --wait-timeout 5m
+	$(FLY) deploy --app "$(APP)" --image "$(REGISTRY_IMAGE)" --ha=true --yes --wait-timeout 5m
 
 .PHONY: index-catalog
 index-catalog: catalog-check ## Transactionally update relational criterion definitions and categories
