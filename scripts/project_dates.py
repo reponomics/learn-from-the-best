@@ -69,10 +69,11 @@ def date_predicate(date_filter):
     """Column names are whitelisted; all date values remain bound parameters."""
     validate_date_filter(date_filter)
     field, since, until = date_filter
+    column = "created_at" if field == "created_at" else "updated_at"
     clauses, parameters = [], []
     for operator, value in ((">=", since), ("<=", until)):
         if value is not None:
-            clauses.append(f"{field} {operator} ?")
+            clauses.append(f"{column} {operator} ?")
             parameters.append(value)
     return " AND ".join(clauses), parameters
 
