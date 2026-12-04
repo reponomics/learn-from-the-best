@@ -16,9 +16,12 @@ from findings_store import read_manifest, snapshot_identity
 from provenance import analysis_fields
 from search_core import connect_database, count_summary, search
 
+USER_AGENT = "LearnFromTheBest-Smoke/1.0 (+https://github.com/reponomics/learn-from-the-best)"
+
 
 def fetch(base_url, path):
-    with urlopen(base_url.rstrip("/") + path, timeout=15) as response:
+    request = Request(base_url.rstrip("/") + path, headers={"User-Agent": USER_AGENT})
+    with urlopen(request, timeout=15) as response:
         return response.read(), response.headers.get_content_type()
 
 
@@ -58,7 +61,7 @@ def check_assets(base_url):
 
 def require_forbidden(url, headers):
     try:
-        with urlopen(Request(url, headers=headers), timeout=15):
+        with urlopen(Request(url, headers={**headers, "User-Agent": USER_AGENT}), timeout=15):
             pass
     except HTTPError as error:
         error.close()

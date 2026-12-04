@@ -16,9 +16,11 @@ from findings_store import STUDY_FILES, make_manifest
 from refresh_data import file_sha256, refresh
 from service import SearchApplication
 from smoke_service import (
+    USER_AGENT,
     check_assets,
     check_findings,
     check_origin_access,
+    fetch,
     fetch_json,
     require_forbidden,
     smoke,
@@ -142,6 +144,20 @@ class SmokeTests(unittest.TestCase):
 
 
 class OriginSmokeTests(unittest.TestCase):
+    def test_public_and_origin_requests_identify_smoke_client(self):
+        with patch("smoke_service.urlopen") as open_url:
+            fetch("https://public.example", "/healthz")
+        request = open_url.call_args.args[0]
+        self.assertEqual(request.get_header("User-agent"), USER_AGENT)
+        self.assertEqual(request.full_url, "https://public.example/healthz")
+
+        error = HTTPError("https://origin.example/", 403, "Forbidden", {}, io.BytesIO())
+        with patch("smoke_service.urlopen", side_effect=error) as open_url:
+            require_forbidden("https://origin.example/", {"Host": "public.example"})
+        request = open_url.call_args.args[0]
+        self.assertEqual(request.get_header("User-agent"), USER_AGENT)
+        self.assertEqual(request.get_header("Host"), "public.example")
+
     def test_origin_checks_health_then_rejects_application_with_either_host(self):
         calls = []
 
