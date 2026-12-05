@@ -1,15 +1,14 @@
-name: Daily data and weekly Findings refresh
+name: Daily data and Findings refresh
 
 on:
   schedule:
-    - cron: '23 7 * * 0,2-6' # Search only, 07:23 UTC except Monday.
-    - cron: '23 7 * * 1' # Monday: search and Findings, 07:23 UTC.
+    - cron: '23 7 * * *' # Daily, 07:23 UTC.
   workflow_dispatch:
     inputs:
       refresh_findings:
-        description: Recalculate Findings too (required for the first deployment)
+        description: Recalculate Findings (uncheck to reuse the deployed publication)
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -34,7 +33,10 @@ jobs:
       SNAPSHOT_DIR: data/raw/daily
       SNAPSHOT: data/raw/daily/projects.json
       IMAGE: best-practices-data:ci
-      REFRESH_FINDINGS: ${{ github.event.schedule == '23 7 * * 1' || inputs.refresh_findings == true }}
+      # Manual runs use their checkbox; the repository variable controls scheduled runs only.
+      REFRESH_FINDINGS: >-
+        ${{ (github.event_name == 'schedule' && vars.SCHEDULED_FINDINGS_REFRESH != 'false') ||
+            (github.event_name == 'workflow_dispatch' && inputs.refresh_findings == true) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,7 +60,7 @@ jobs:
         run: make catalog-refresh
       - name: Refresh search indexes
         run: make refresh-index
-      - name: Recalculate weekly Findings
+      - name: Recalculate Findings
         id: analysis
         if: env.REFRESH_FINDINGS == 'true'
         run: make findings-refresh
@@ -85,7 +87,7 @@ jobs:
         run: make deploy-image FLY=flyctl
       - name: Verify the deployed dataset and application
         id: verify
-        run: make smoke BASE_URL="https://${APP}.fly.dev"
+        run: make smoke BASE_URL="https://best.reponomics.org" ORIGIN_URL="https://${APP}.fly.dev"
       - name: Summarize the refresh
         if: always()
         env:

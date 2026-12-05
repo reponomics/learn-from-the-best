@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from build_index import read_snapshot
+from snapshot_reader import read_snapshot
 
 
 class SnapshotTests(unittest.TestCase):

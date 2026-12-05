@@ -1,0 +1,34 @@
+codecov:
+  require_ci_to_pass: true
+  notify:
+    after_n_builds: 2
+
+coverage:
+  status:
+    project:
+      default: false
+      python:
+        flags: [python]
+        target: auto
+        informational: true
+      typescript:
+        flags: [typescript]
+        target: auto
+        informational: true
+    patch:
+      default:
+        target: auto
+        informational: true
+
+flags:
+  python:
+    paths: [scripts/]
+    carryforward: false
+  typescript:
+    paths: [web/src/]
+    carryforward: false
+
+fixes:
+  - 'src/::web/src/'
+
+comment: false

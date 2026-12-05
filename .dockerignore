@@ -6,6 +6,7 @@
 !scripts/criterion_text.py
 !scripts/serve.py
 !scripts/service.py
+!scripts/origin_auth.py
 !scripts/project_finder.py
 !scripts/project_dates.py
 !scripts/project_query.py

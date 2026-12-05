@@ -1,0 +1,65 @@
+name: OSV dependency scanning
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '29 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osv-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Scan PR dependency changes
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      actions: read
+      # Required by the upstream reusable workflow; uploads remain conditional.
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      runs-on: ubuntu-24.04
+      fail-on-vuln: true
+      upload-sarif: ${{ !github.event.repository.private || vars.CODE_SCANNING_ENABLED == 'true' }}
+
+  full:
+    name: Scan all dependencies
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      runs-on: ubuntu-24.04
+      fail-on-vuln: true
+      upload-sarif: ${{ !github.event.repository.private || vars.CODE_SCANNING_ENABLED == 'true' }}
+
+  complete:
+    name: OSV scan
+    needs: [changes, full]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require the applicable vulnerability scan to succeed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          FULL_RESULT: ${{ needs.full.result }}
+        run: |
+          if [ "$EVENT_NAME" = pull_request ]; then
+            test "$CHANGES_RESULT" = success && test "$FULL_RESULT" = skipped
+          else
+            test "$FULL_RESULT" = success && test "$CHANGES_RESULT" = skipped
+          fi

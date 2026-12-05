@@ -8,12 +8,17 @@ PIP ?= $(PYTHON) -m pip
 RUFF ?= $(PYTHON) -m ruff
 MYPY ?= $(PYTHON) -m mypy
 COVERAGE ?= $(PYTHON) -m coverage
+ACTIONLINT ?= actionlint
+FUZZ_TARGET ?= project_conditions
+FUZZ_SECONDS ?= 60
+FUZZ_OUTPUT ?= output/fuzz/$(FUZZ_TARGET)
 NPM ?= npm
 DOCKER ?= docker
 FLY ?= fly
 IMAGE ?= best-practices-data:local
 APP ?=
 BASE_URL ?= http://127.0.0.1:8080
+ORIGIN_URL ?=
 CLIENTS ?= 1
 ROUNDS ?= 2
 HTTP_REPORT ?= benchmarks/http.json
@@ -43,6 +48,7 @@ FINDING_EXPORT_FLAGS = $(if $(filter true,$(AGGREGATE_ONLY)),--aggregate-only,)
 .PHONY: fetch check-count refresh refresh-index refresh-key smoke container-check deploy-image setup-catalog catalog-refresh catalog-check
 .PHONY: setup-python-dev setup-dev check lint typecheck coverage python-check python-lint python-typecheck python-typecheck-strict python-coverage frontend-check frontend-lint frontend-typecheck
 .PHONY: research-hurdles research-test findings-publish research-languages findings-refresh finding-requirements finding-languages finding-mappings finding-coupling finding-mentions
+.PHONY: workflow-lint setup-fuzz fuzz
 
 help: ## List available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "%-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -58,6 +64,22 @@ setup-python-dev: setup ## Install pinned Python quality tools and verify depend
 	$(PIP) install --require-hashes -r requirements-dev.txt
 	$(PIP) check
 
+setup-fuzz: setup ## Install the pinned Linux x86-64 fuzzing dependency
+	$(PIP) install --only-binary=:all: --require-hashes -r requirements-fuzz.txt
+	$(PIP) check
+
+fuzz: ## Fuzz FUZZ_TARGET for FUZZ_SECONDS, retaining corpus and crash inputs under FUZZ_OUTPUT
+	@case "$(FUZZ_TARGET)" in project_conditions|origin_auth) ;; *) echo 'Unknown FUZZ_TARGET'; exit 2;; esac
+	mkdir -p "$(FUZZ_OUTPUT)/corpus" "$(FUZZ_OUTPUT)/crashes"
+	cp fuzz/corpus/$(FUZZ_TARGET)/* "$(FUZZ_OUTPUT)/corpus/"
+	@status=0; $(PYTHON) "fuzz/fuzz_$(FUZZ_TARGET).py" "$(FUZZ_OUTPUT)/corpus" \
+		-max_total_time=$(FUZZ_SECONDS) -timeout=10 -max_len=4096 -rss_limit_mb=1024 \
+		-artifact_prefix="$(FUZZ_OUTPUT)/crashes/" >"$(FUZZ_OUTPUT)/run.log" 2>&1 || status=$$?; \
+	cat "$(FUZZ_OUTPUT)/run.log"; exit $$status
+
+workflow-lint: ## Validate GitHub Actions workflow syntax and expressions
+	$(ACTIONLINT) .github/workflows/*.yml
+
 setup-dev: setup-python-dev frontend-install ## Install the Python and frontend development environments
 	$(MAKE) catalog-refresh
 
@@ -72,7 +94,7 @@ coverage: python-coverage frontend-test ## Test both languages and enforce their
 python-check: python-lint python-typecheck python-coverage ## Run Python lint, types, tests and coverage
 
 python-lint: ## Check Python correctness and imports with Ruff
-	$(RUFF) check scripts tests findings
+	$(RUFF) check scripts tests findings fuzz
 
 python-typecheck: ## Check every Python application module with the configured mypy policy
 	$(MYPY)
@@ -237,7 +259,7 @@ container-run: ## Test a read-only container with 512 MiB RAM and one CPU
 	$(DOCKER) run --rm --platform linux/amd64 --name best-practices-data-check --read-only --tmpfs /tmp:size=16m --memory=512m --memory-swap=512m --cpus=1 -p 127.0.0.1:8080:8080 "$(IMAGE)"
 
 smoke: ## Verify HTTP assets, dataset, Findings generation and search against local artifacts
-	$(PYTHON) scripts/smoke_service.py --base-url "$(BASE_URL)" --database "$(DATABASE)"
+	$(PYTHON) scripts/smoke_service.py --base-url "$(BASE_URL)" --database "$(DATABASE)" $(if $(ORIGIN_URL),--origin-url "$(ORIGIN_URL)",)
 
 container-check: ## Start the built image, smoke-test it, then remove the test container
 	@set -eu; \
@@ -245,16 +267,16 @@ container-check: ## Start the built image, smoke-test it, then remove the test c
 	trap '$(DOCKER) logs "$(CONTAINER_NAME)"; $(DOCKER) rm -f "$(CONTAINER_NAME)"' EXIT; \
 	$(MAKE) smoke BASE_URL=http://127.0.0.1:8080
 
-deploy: ## Deploy one machine to an already-created Fly app: make deploy APP=name
+deploy: ## Deploy the application to an existing Fly app: make deploy APP=name
 	@test -n "$(APP)" || (echo 'Set APP to the dedicated Fly application name.'; exit 1)
-	$(FLY) deploy --app "$(APP)" --local-only --ha=false
+	$(FLY) deploy --app "$(APP)" --local-only --ha=true
 
 deploy-image: ## Push and deploy the already-tested IMAGE to an existing Fly APP
 	@test -n "$(APP)" -a -n "$(REGISTRY_IMAGE)" || (echo 'Set APP and REGISTRY_IMAGE.'; exit 1)
 	$(FLY) auth docker
 	$(DOCKER) tag "$(IMAGE)" "$(REGISTRY_IMAGE)"
 	$(DOCKER) push "$(REGISTRY_IMAGE)"
-	$(FLY) deploy --app "$(APP)" --image "$(REGISTRY_IMAGE)" --ha=false --yes --wait-timeout 5m
+	$(FLY) deploy --app "$(APP)" --image "$(REGISTRY_IMAGE)" --ha=true --yes --wait-timeout 5m
 
 .PHONY: index-catalog
 index-catalog: catalog-check ## Transactionally update relational criterion definitions and categories

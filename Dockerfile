@@ -11,7 +11,7 @@ FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATABASE=/app/data/search.sqlite
 WORKDIR /app
 COPY requirements-service.txt ./
-RUN pip install --no-cache-dir -r requirements-service.txt \
+RUN pip install --no-cache-dir --require-hashes -r requirements-service.txt \
     && mkdir -p -m 755 /app/data /app/catalog /app/third_party/CDLA-Permissive-2.0
 # The immutable database is a separate layer so code-only deploys can reuse it.
 COPY --chmod=444 data/search.sqlite ./data/search.sqlite
@@ -25,6 +25,7 @@ COPY --chmod=444 catalog/criteria.json catalog/source.json catalog/LICENSE.txt .
 # Served from About the data; build-only and unused notices stay in the source tree.
 COPY --chmod=444 third_party/CDLA-Permissive-2.0/LICENSE.txt ./third_party/CDLA-Permissive-2.0/LICENSE.txt
 COPY --from=frontend /build/web/dist/ ./web/dist/
+COPY --chmod=444 scripts/origin_auth.py ./scripts/origin_auth.py
 USER 65534:65534
 EXPOSE 8080
 CMD ["python", "scripts/service.py"]

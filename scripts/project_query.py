@@ -40,6 +40,15 @@ def validate_criterion(criterion):
         raise ValueError("Choose a criterion for each condition.")
     if not criterion.strip() or "\x00" in criterion:
         raise ValueError("Invalid criterion.")
+    validate_utf8(criterion)
+
+
+def validate_utf8(value):
+    """Reject unpaired JSON surrogates before SQLite parameter binding."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError as error:
+        raise ValueError("Text must contain valid Unicode characters.") from error
 
 
 def validate_condition(condition):
@@ -59,6 +68,7 @@ def validate_response_text(text):
         raise ValueError("Invalid response substring.")
     if text and not 3 <= len(text) <= 200:
         raise ValueError("Response substrings must contain between 3 and 200 characters.")
+    validate_utf8(text)
 
 
 def validate_conditions(conditions):

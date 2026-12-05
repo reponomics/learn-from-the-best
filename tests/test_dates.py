@@ -4,11 +4,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
+from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_index import insert_project
 from index_dates import index_dates
-from project_dates import parse_date_filter, utc_day, validate_date_filter
+from project_dates import date_predicate, parse_date_filter, project_in_dates, utc_day, validate_date_filter
 from search_core import INDEX_SCHEMA, SCHEMA, count_matches, matching_ids, search
 
 
@@ -103,6 +105,33 @@ class DateSearchTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 search(self.connection, "security", date_filter=value)
         validate_date_filter(("created_at", "2024-02-29", None))
+
+    def test_sql_shaped_date_fields_are_rejected_before_execution(self):
+        for field in ("updated_at OR 1=1 --", "created_at); DROP TABLE projects; --"):
+            with self.subTest(field=field):
+                query = urlencode({"date_field": field, "date_from": "2025-01-01"})
+                with self.assertRaisesRegex(ValueError, "Date field"):
+                    parse_date_filter(query)
+                connection = Mock()
+                with self.assertRaisesRegex(ValueError, "Date field"):
+                    project_in_dates(connection, 1, (field, "2025-01-01", None))
+                connection.execute.assert_not_called()
+
+    def test_date_bound_changes_do_not_change_sql(self):
+        for field in ("created_at", "updated_at"):
+            for first, second in (
+                (("2024-01-01", None), ("2025-01-01", None)),
+                ((None, "2024-12-31"), (None, "2025-12-31")),
+                (("2024-01-01", "2024-12-31"), ("2025-01-01", "2025-12-31")),
+            ):
+                with self.subTest(field=field, first=first, second=second):
+                    first_sql, first_parameters = date_predicate((field, *first))
+                    second_sql, second_parameters = date_predicate((field, *second))
+                    self.assertEqual(first_sql, second_sql)
+                    self.assertEqual(first_parameters, [value for value in first if value is not None])
+                    self.assertEqual(second_parameters, [value for value in second if value is not None])
+                    for value in first_parameters + second_parameters:
+                        self.assertNotIn(value, first_sql)
 
 
 class DateStorageTests(unittest.TestCase):

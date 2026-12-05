@@ -8,14 +8,24 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from wsgiref.simple_server import WSGIRequestHandler, make_server
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from findings_store import STUDY_FILES, make_manifest
 from refresh_data import file_sha256, refresh
 from service import SearchApplication
-from smoke_service import check_assets, check_findings, fetch_json, smoke, wait_for_health
+from smoke_service import (
+    USER_AGENT,
+    check_assets,
+    check_findings,
+    check_origin_access,
+    fetch,
+    fetch_json,
+    require_forbidden,
+    smoke,
+    wait_for_health,
+)
 
 
 class QuietHandler(WSGIRequestHandler):
@@ -65,7 +75,11 @@ class SmokeTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             smoke(self.base_url, self.database, attempts=1)
 
-    def test_checks_newer_search_database_with_older_weekly_findings(self):
+    def test_rejects_deployment_with_unrestricted_origin(self):
+        with self.assertRaisesRegex(ValueError, "Origin permits unauthenticated"):
+            smoke(self.base_url, self.database, attempts=1, origin_url=self.base_url)
+
+    def test_checks_newer_search_database_with_older_findings(self):
         older = {"sha256": "b" * 64, "projects": 2, "acquired_at": "2026-11-23T07:30:00+00:00",
                  "acquisition_started_at": "2026-11-23T07:00:00+00:00",
                  "acquisition_completed_at": "2026-11-23T07:30:00+00:00"}
@@ -127,6 +141,61 @@ class SmokeTests(unittest.TestCase):
             with self.subTest(endpoint=endpoint), patch("smoke_service.fetch_json", side_effect=wrong_lookup):
                 with self.assertRaisesRegex(ValueError, "Invalid lookup response"):
                     smoke(self.base_url, self.database, attempts=1)
+
+
+class OriginSmokeTests(unittest.TestCase):
+    def test_public_and_origin_requests_identify_smoke_client(self):
+        with patch("smoke_service.urlopen") as open_url:
+            fetch("https://public.example", "/healthz")
+        request = open_url.call_args.args[0]
+        self.assertEqual(request.get_header("User-agent"), USER_AGENT)
+        self.assertEqual(request.full_url, "https://public.example/healthz")
+
+        error = HTTPError("https://origin.example/", 403, "Forbidden", {}, io.BytesIO())
+        with patch("smoke_service.urlopen", side_effect=error) as open_url:
+            require_forbidden("https://origin.example/", {"Host": "public.example"})
+        request = open_url.call_args.args[0]
+        self.assertEqual(request.get_header("User-agent"), USER_AGENT)
+        self.assertEqual(request.get_header("Host"), "public.example")
+
+    def test_origin_checks_health_then_rejects_application_with_either_host(self):
+        calls = []
+
+        def application(environ, start_response):
+            path = environ["PATH_INFO"]
+            calls.append((path, environ.get("HTTP_HOST")))
+            if path == "/healthz":
+                start_response("200 OK", [("Content-Type", "application/json")])
+                return [b'{"status":"ok"}']
+            start_response("403 Forbidden", [("Content-Type", "application/json")])
+            return [b'{"error":"Forbidden"}']
+
+        server = make_server("127.0.0.1", 0, application, handler_class=QuietHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join)
+        self.addCleanup(server.shutdown)
+        public_host = "public.example"
+        origin_host = f"127.0.0.1:{server.server_port}"
+        asset = "/assets/test-build.js"
+        check_origin_access(f"http://{origin_host}", f"https://{public_host}", [asset], attempts=1)
+        self.assertEqual(calls[0], ("/healthz", origin_host))
+        for host in (origin_host, public_host):
+            for path in ("/", "/api/dataset", asset, "/licenses/best-practices/LICENSE.txt"):
+                self.assertIn((path, host), calls)
+
+    def test_non_forbidden_error_does_not_pass_as_restricted_origin(self):
+        for status in (401, 404, 503):
+            error = HTTPError("https://origin.example/", status, "error", {}, io.BytesIO())
+            with self.subTest(status=status), patch("smoke_service.urlopen", side_effect=error):
+                with self.assertRaisesRegex(ValueError, f"HTTP {status}, expected 403"):
+                    require_forbidden("https://origin.example/", {})
+
+    def test_unreachable_origin_does_not_pass_as_restricted(self):
+        with patch("smoke_service.urlopen", side_effect=URLError("unreachable")):
+            with self.assertRaises(URLError):
+                require_forbidden("https://origin.example/", {})
 
 
 class SmokeFailureTests(unittest.TestCase):
