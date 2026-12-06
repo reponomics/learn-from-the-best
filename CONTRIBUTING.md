@@ -63,7 +63,7 @@ This section applies to contributions that change workflows, local actions, Depe
 
 With `zizmor` installed, run `make workflow-security` to audit the workflow configuration. Use the version pinned in [the zizmor workflow](.github/workflows/zizmor.yml) to match CI; the executable can be overridden with `ZIZMOR`. Local runs fail on findings. Runs without a GitHub token perform offline audits only, while CI enables online audits and uploads results to GitHub code scanning.
 
-The audit examines workflow configuration; changes to scripts called by workflows also need their relevant tests. [CI maintenance](docs/CI.md) documents the service configuration, permissions, and ruleset enforcement for maintainers.
+The audit examines workflow configuration; changes to scripts called by workflows also need their relevant tests. [CI policy](docs/CI.md) describes security commitments; [Maintenance](docs/MAINTENANCE.md) covers service configuration and required checks.
 
 ## Open a pull request
 
