@@ -62,16 +62,64 @@ describe('coupling view', () => {
     await wrapper.get('[data-testid="coupling-show-all"]').trigger('click'); expect(wrapper.findAll('[data-testid="coupling-row"]')).toHaveLength(data.pairs.length)
     await wrapper.get('[data-testid="coupling-show-all"]').trigger('click')
     for (const [selector, value, parameter] of [['[data-testid="coupling-population"]', 'badge', 'population=badge'], ['[data-testid="coupling-track"]', 'metal', 'track=metal'], ['[data-testid="coupling-scope"]', 'cross-level', 'scope=cross-level'], ['[data-testid="coupling-reuse"]', 'unmarked', 'reuse=unmarked'], ['[data-testid="coupling-sort"]', 'inverse', 'sort=inverse']] as const) {
-      await wrapper.get(selector).setValue(value); await flushPromises(); expect(fetch.mock.calls.at(-1)![0]).toContain(parameter)
+      await wrapper.getComponent(selector).setValue(value); await flushPromises(); expect(fetch.mock.calls.at(-1)![0]).toContain(parameter)
     }
-    await wrapper.get('[data-testid="coupling-min-n"]').setValue(200); await wrapper.get('[data-testid="coupling-min-n"]').trigger('change'); await flushPromises()
+    await wrapper.get('[data-testid="coupling-min-n"] input').setValue(200); await wrapper.get('[data-testid="coupling-min-n"] input').trigger('change'); await flushPromises()
     expect(fetch.mock.calls.at(-1)![0]).toContain('min_n=200')
-    await wrapper.get('[data-testid="coupling-min-state"]').setValue(30); await wrapper.get('[data-testid="coupling-min-state"]').trigger('change'); await flushPromises()
+    await wrapper.get('[data-testid="coupling-min-state"] input').setValue(30); await wrapper.get('[data-testid="coupling-min-state"] input').trigger('change'); await flushPromises()
     expect(fetch.mock.calls.at(-1)![0]).toContain('min_state=30')
-    await wrapper.get('[data-testid="coupling-query"]').setValue('crypto'); await wrapper.get('[data-testid="coupling-query"]').trigger('change'); await flushPromises()
-    expect(fetch.mock.calls.at(-1)![0]).toContain('q=crypto')
     expect(wrapper.get('#coupling-reference-help').text()).toContain('criterion’s ID or alias in square brackets')
     expect(wrapper.text()).toContain('φ (phi) measures how strongly Met and Unmet answers vary together')
+  })
+  it.each(['typing', 'pasting'])('preserves criterion text while %s and only filters on change', async mode => {
+    const wrapper = start()
+    await flushPromises()
+    fetch.mockClear()
+    const input = wrapper.get<HTMLInputElement>('[data-testid="coupling-query"]')
+    const query = 'testing or crypto'
+    const chunks = mode === 'typing' ? [...query] : [query]
+    let expected = ''
+    for (const chunk of chunks) {
+      expected += chunk
+      input.element.value += chunk
+      await input.trigger('input')
+      await flushPromises()
+      expect(input.element.value).toBe(expected)
+      expect(fetch).not.toHaveBeenCalled()
+    }
+
+    await input.trigger('change')
+    await flushPromises()
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(new URL(fetch.mock.calls.at(-1)![0], 'https://example.test').searchParams.get('q')).toBe(query)
+    expect(input.element.value).toBe(query)
+
+    fetch.mockClear()
+    input.element.value = ''
+    await input.trigger('input')
+    await flushPromises()
+    expect(input.element.value).toBe('')
+    expect(fetch).not.toHaveBeenCalled()
+    await input.trigger('change')
+    await flushPromises()
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(new URL(fetch.mock.calls.at(-1)![0], 'https://example.test').searchParams.get('q')).toBe('')
+  })
+  it.each([
+    ['Minimum comparable assessments', 'min_n'],
+    ['Minimum of each answer state', 'min_state'],
+  ])('restores the minimum when %s is cleared and committed', async (label, parameter) => {
+    const wrapper = start()
+    await flushPromises()
+    const input = wrapper.get(`input[aria-label="${label}"]`)
+    await input.setValue('')
+    await input.trigger('change')
+    await flushPromises()
+
+    expect((input.element as HTMLInputElement).value).toBe('1')
+    const request = new URL(fetch.mock.calls.at(-1)![0], 'https://example.test')
+    expect(request.pathname).toBe('/api/coupling-findings')
+    expect(request.searchParams.get(parameter)).toBe('1')
   })
   it('opens a chart point and matrix cell, shows safe original evidence, paginates and restores focus', async () => {
     const wrapper = start(); await flushPromises()
@@ -88,7 +136,7 @@ describe('coupling view', () => {
     await wrapper.get('[data-testid="coupling-cell-Met-Unmet"]').trigger('click'); await flushPromises()
     expect(fetch.mock.calls.at(-1)![0]).toContain('a_status=Met&b_status=Unmet')
     await wrapper.get('[data-testid="coupling-clear-cell"]').trigger('click'); await flushPromises()
-    await wrapper.get('[data-testid="coupling-evidence-filter"]').setValue('disagree'); await flushPromises()
+    await wrapper.getComponent('[data-testid="coupling-evidence-filter"]').setValue('disagree'); await flushPromises()
     expect(fetch.mock.calls.at(-1)![0]).toContain('outcome=disagree')
     fetch.mockRejectedValueOnce(new Error('Evidence interrupted'))
     await wrapper.get('[data-testid="coupling-evidence-more"]').trigger('click'); await flushPromises()
@@ -115,7 +163,7 @@ describe('coupling view', () => {
     await wrapper.get('[data-testid="coupling-export-retry"]').trigger('click'); await flushPromises()
     expect(fetch.mock.calls.at(-1)![0]).toContain('limit=all&generation=one'); expect(click).toHaveBeenCalledOnce(); expect(revoke).toHaveBeenCalledWith('blob:coupling')
     data.pairs = []; data.eligible_pairs = 0
-    await wrapper.get('[data-testid="coupling-population"]').setValue('in-progress'); await flushPromises()
+    await wrapper.getComponent('[data-testid="coupling-population"]').setValue('in-progress'); await flushPromises()
     expect(wrapper.text()).toContain('No criterion pairs meet these filters'); expect(wrapper.find('[data-testid="coupling-plot"]').exists()).toBe(false)
   })
   it('supports keyboard chart exploration and names undefined association values', async () => {

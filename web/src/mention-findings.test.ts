@@ -4,6 +4,7 @@ import { defineComponent, nextTick } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { mentionCsv, mentionParts, mentionRows, useMentionFindings } from './mention-findings'
 import type { MentionDetail, MentionPage, MentionProject, MentionResult } from './mention-findings-types'
+import FindingSelect from './components/FindingSelect.vue'
 import MentionFindings from './components/MentionFindings.vue'
 
 const features = vi.hoisted(() => ({ FINDING_EVIDENCE_ENABLED: true }))
@@ -71,27 +72,27 @@ describe('mention findings view', () => {
     data.projects[0]!.counts.projects = 1; data.projects[1]!.counts.projects = 80
     const wrapper = start(); expect(wrapper.text()).toContain('Reading the mention analysis'); await flushPromises()
     expect(fetch.mock.calls[0]![0]).toBe('/api/mention-findings?mode=name&scope=external')
-    expect((wrapper.get('[data-testid="mention-mode"]').element as HTMLSelectElement).value).toBe('name')
+    expect(wrapper.findAllComponents(FindingSelect).find(control => control.attributes('data-testid') === 'mention-mode')!.props()).toMatchObject({ modelValue: 'name' })
     expect(wrapper.find('[data-testid="mention-scope"]').exists()).toBe(false)
-    expect(wrapper.findAll('[data-testid="mention-metric"] option').map(option => option.attributes('value'))).toEqual(['responses', 'projects'])
+    expect(wrapper.findAllComponents(FindingSelect).find(control => control.attributes('data-testid') === 'mention-metric')!.props()).toMatchObject({ options: [{ value: 'responses' }, { value: 'projects' }] })
     expect(wrapper.get('[data-testid="mention-count-note"]').text()).toContain('Each response from another project counts once')
     expect(wrapper.text()).toContain('523,293 nonblank responses'); expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 10:01 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:00:00 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:18:33 UTC')
     expect(wrapper.findAll('[data-testid="mention-row"]')).toHaveLength(FINDING_TABLE_LIMITS.mentions)
     await wrapper.get('[data-testid="mention-show-all"]').trigger('click'); expect(wrapper.findAll('[data-testid="mention-row"]')).toHaveLength(data.projects.length)
     await wrapper.get('[data-testid="mention-show-all"]').trigger('click')
-    await wrapper.get('[data-testid="mention-mode"]').setValue('url'); await flushPromises(); expect(wrapper.find('[data-testid="name-warning"]').exists()).toBe(false)
-    await wrapper.get('[data-testid="mention-mode"]').setValue('name'); await flushPromises(); expect(fetch.mock.calls.at(-1)![0]).toContain('mode=name'); expect(wrapper.get('[data-testid="name-warning"]').text()).toContain('Inspect the highlighted explanations')
-    await wrapper.get('[data-testid="mention-mode"]').setValue('combined'); await flushPromises()
+    await wrapper.getComponent('[data-testid="mention-mode"]').setValue('url'); await flushPromises(); expect(wrapper.find('[data-testid="name-warning"]').exists()).toBe(false)
+    await wrapper.getComponent('[data-testid="mention-mode"]').setValue('name'); await flushPromises(); expect(fetch.mock.calls.at(-1)![0]).toContain('mode=name'); expect(wrapper.get('[data-testid="name-warning"]').text()).toContain('Inspect the highlighted explanations')
+    await wrapper.getComponent('[data-testid="mention-mode"]').setValue('combined'); await flushPromises()
     expect(fetch.mock.calls.every(([url]) => new URL(url, 'https://example.test').searchParams.get('scope') === 'external')).toBe(true)
     const requests = fetch.mock.calls.length
-    await wrapper.get('[data-testid="mention-metric"]').setValue('projects')
+    await wrapper.getComponent('[data-testid="mention-metric"]').setValue('projects')
     expect(wrapper.get('[data-testid="mention-bars"] figcaption').text()).toContain('Other project IDs')
     expect(wrapper.get('[data-testid="mention-count-note"]').text()).toBe('Each other assessment ID counts once per mentioned project.')
     expect(wrapper.get('[data-testid="mention-bar-label"]').text()).toContain('Project 2')
     expect(wrapper.get('[data-testid="mention-bar-count"]').text()).toBe('80')
     expect(wrapper.get('[data-testid="mention-project"]').text()).toBe('1. Project 2')
     expect(fetch.mock.calls).toHaveLength(requests)
-    await wrapper.get('[data-testid="mention-metric"]').setValue('responses')
+    await wrapper.getComponent('[data-testid="mention-metric"]').setValue('responses')
     expect(wrapper.get('[data-testid="mention-bar-label"]').text()).toContain('Project 1')
     expect(wrapper.get('[data-testid="mention-project"]').text()).toBe('1. Project 1')
     await wrapper.get('[data-testid="mention-query"]').setValue('no-match'); expect(wrapper.text()).toContain('No projects match these filters.'); expect(wrapper.find('[data-testid="mention-bars"]').exists()).toBe(false)
@@ -123,7 +124,7 @@ describe('mention findings view', () => {
     await wrapper.get('[data-testid="close-mention"]').trigger('click')
     data.projects[0]!.repo_url = 'javascript:alert(1)'; data.projects[0]!.homepage_url = null; data.projects[0]!.name = null; data.projects[0]!.name_policy.aliases = []
     comparison.sources[0]!.name = null
-    await wrapper.get('[data-testid="mention-mode"]').setValue('url'); await flushPromises(); await wrapper.get('[data-testid="mention-project"]').trigger('click'); await flushPromises()
+    await wrapper.getComponent('[data-testid="mention-mode"]').setValue('url'); await flushPromises(); await wrapper.get('[data-testid="mention-project"]').trigger('click'); await flushPromises()
     expect(wrapper.findAll('[data-testid="identity-links"] a')).toHaveLength(1); expect(wrapper.get('#mention-detail-heading').text()).toContain('Project 1')
   })
   it('recovers summary and comparison errors and exports all filtered rows', async () => {
@@ -137,7 +138,7 @@ describe('mention findings view', () => {
     const contents: BlobPart[][] = []
     vi.stubGlobal('Blob', class { constructor(parts: BlobPart[]) { contents.push(parts) } })
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
-    await wrapper.get('[data-testid="mention-metric"]').setValue('projects')
+    await wrapper.getComponent('[data-testid="mention-metric"]').setValue('projects')
     await wrapper.get('[data-testid="mention-export"]').trigger('click'); expect(click).toHaveBeenCalledOnce(); expect(revoke).toHaveBeenCalledWith('blob:mentions')
     const csv = String(contents[0]![0])
     expect(csv.split('\r\n')[1]).toContain('"2","Project 2"')

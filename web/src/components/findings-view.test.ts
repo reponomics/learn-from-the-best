@@ -1,3 +1,4 @@
+import { ElSegmented } from 'element-plus'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { FINDING_TABLE_LIMITS } from '../finding-display'
@@ -75,7 +76,7 @@ describe('Findings view', () => {
     await wrapper.get('[data-testid="requirement-chart"] [data-testid="chart-sort-direction"]').trigger('click')
     expect(sole.attributes('aria-sort')).toBe('descending')
     expect(firstCriterion()).toBe('Access continuity')
-    await wrapper.get('[data-testid="requirement-chart"] [data-testid="chart-sort"]').setValue('projects')
+    await wrapper.getComponent('[data-testid="chart-sort"]').setValue('projects')
     expect(projects.attributes('aria-sort')).toBe('descending')
     await wrapper.get('[data-testid="requirement-chart"] [data-testid="chart-sort-direction"]').trigger('click')
     expect(projects.attributes('aria-sort')).toBe('ascending')
@@ -130,15 +131,15 @@ describe('Findings view', () => {
     expect(wrapper.get('[data-testid="findings-row"]').text()).toContain('Other condition')
     await wrapper.get('[data-testid="findings-sort-projects-button"]').trigger('click')
     expect(wrapper.get('[data-testid="findings-row"]').text()).toContain('Access continuity')
-    await wrapper.get('input[value="gold"]').setValue()
+    await wrapper.getComponent(ElSegmented).setValue('gold')
     await flushPromises()
     expect(fetch.mock.calls.at(-1)![0]).toContain('level=gold')
-    await wrapper.get('[data-testid="findings-mode"]').setValue('percentage'); await flushPromises()
+    await wrapper.getComponent('[data-testid="findings-mode"]').setValue('percentage'); await flushPromises()
     expect(fetch.mock.calls.at(-1)![0]).toContain('mode=percentage&value=95')
-    await wrapper.get('[data-testid="findings-threshold"]').setValue('90'); await flushPromises()
+    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue('90'); await flushPromises()
     expect(wrapper.text()).toContain('90–99% complete')
-    await wrapper.get('[data-testid="findings-mode"]').setValue('remaining'); await flushPromises()
-    await wrapper.get('[data-testid="findings-threshold"]').setValue('5'); await flushPromises()
+    await wrapper.getComponent('[data-testid="findings-mode"]').setValue('remaining'); await flushPromises()
+    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue('5'); await flushPromises()
     expect(wrapper.text()).toContain('one to 5 conditions remaining')
   })
 
@@ -159,9 +160,9 @@ describe('Findings view', () => {
     ])
     expect(wrapper.get('[data-testid="evidence-text"]').text()).toContain('<script>do not execute</script>')
     expect(wrapper.get('[data-testid="evidence-status"]').text()).toContain(`${page.total} assessments; showing ${page.projects.length}`)
-    await wrapper.get('[data-testid="evidence-reason"]').setValue('unanswered'); await flushPromises()
+    await wrapper.getComponent('[data-testid="evidence-reason"]').setValue('unanswered'); await flushPromises()
     expect(fetch.mock.calls.at(-1)![0]).toContain('reason=unanswered')
-    await wrapper.get('[data-testid="evidence-sole"]').setValue(true); await flushPromises()
+    await wrapper.getComponent('[data-testid="evidence-sole"]').setValue(true); await flushPromises()
     expect(fetch.mock.calls.at(-1)![0]).toContain('sole=1')
     const initialProjects = page.projects.length
     page = { projects: [{ ...page.projects[0]!, id: 200 }], total: 3, has_more: false, next_after: 200 }
@@ -181,9 +182,9 @@ describe('Findings view', () => {
     current = { ...current, cohort: { ...current.cohort, denominator: 0, criteria_count: 23 }, ranking: [] }
     const wrapper = start(); await flushPromises()
     expect(wrapper.get('[data-testid="findings-empty"]').text()).toContain('Try allowing more remaining conditions')
-    await wrapper.get('input[value="gold"]').setValue(); await flushPromises()
-    await wrapper.get('[data-testid="findings-mode"]').setValue('percentage'); await flushPromises()
-    await wrapper.get('[data-testid="findings-threshold"]').setValue('98'); await flushPromises()
+    await wrapper.getComponent(ElSegmented).setValue('gold'); await flushPromises()
+    await wrapper.getComponent('[data-testid="findings-mode"]').setValue('percentage'); await flushPromises()
+    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue('98'); await flushPromises()
     expect(wrapper.get('[data-testid="findings-empty"]').text()).toContain('One remaining condition gives a score of 96%')
     expect(wrapper.find('[data-testid="findings-table"]').exists()).toBe(false)
     current = { ...summary(), cohort: { ...summary().cohort, denominator: 1 } }

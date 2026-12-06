@@ -1,5 +1,6 @@
 import copy
 import csv
+import hashlib
 import io
 import json
 import sys
@@ -111,7 +112,7 @@ class MissingUrlTests(unittest.TestCase):
         self.assertEqual(counts["levels"]["silver"]["verified_assessments"], 1)
 
     def run_export(self, directory, records, *options):
-        provenance = {"acquisition": {"projects": len(records), "started_at": "2026-12-01T04:02:11+00:00",
+        provenance = {"acquisition": {"sha256": "a" * 64, "projects": len(records), "started_at": "2026-12-01T04:02:11+00:00",
                                       "completed_at": "2026-12-01T04:18:33+00:00"}, "code_sha256": {},
                       "snapshot_sha256": "a" * 64, "catalog_revision": "b" * 40}
         with patch("analyze_missing_urls.load_inputs", return_value=(self.definitions, provenance)), \
@@ -168,6 +169,39 @@ class MissingUrlTests(unittest.TestCase):
             self.assertTrue((root / "candidates.csv").read_text().startswith("level,project_id,"))
             self.assertEqual((root / "rankings.csv").read_text().splitlines(),
                              ["level,criterion,assessments,justification_qualified,only_url_assessments"])
+
+    def test_export_requires_matching_acquisition_before_writing_outputs(self):
+        record = {"id": 1, **{f"badge_percentage_{i}": 0 for i in range(3)}}
+        snapshot_text = "[\n" + json.dumps(record) + "\n]\n"
+        acquisition = {"sha256": hashlib.sha256(snapshot_text.encode()).hexdigest(), "projects": 1,
+                       "started_at": "2026-12-01T04:02:11+00:00", "completed_at": "2026-12-01T04:18:33+00:00"}
+        cases = [
+            (None, "acquisition.json"),
+            ({key: value for key, value in acquisition.items() if key != "sha256"}, "checksum"),
+            ({**acquisition, "sha256": "incorrect"}, "checksum"),
+            ({**acquisition, "projects": True}, "project count"),
+            ({**acquisition, "projects": -1}, "project count"),
+            ({**acquisition, "projects": 2}, "project count"),
+            ({**acquisition, "completed_at": "2026-12-01T04:00:00+00:00"}, "later than completion"),
+        ]
+        for metadata, message in cases:
+            with self.subTest(metadata=metadata), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                snapshot, output = root / "projects.json", root / "output"
+                snapshot.write_text(snapshot_text, encoding="utf-8")
+                manifest = root / "acquisition.json"
+                if metadata is not None:
+                    manifest.write_text(json.dumps(metadata), encoding="utf-8")
+                args = ["--snapshot", str(snapshot), "--output-dir", str(output), "--aggregate-only"]
+                with self.assertRaisesRegex(ValueError, message):
+                    main(args)
+                self.assertFalse(output.exists())
+                manifest.write_text(json.dumps(acquisition), encoding="utf-8")
+                with redirect_stdout(io.StringIO()):
+                    self.assertEqual(main(args), 0)
+                provenance = json.loads((output / "provenance.json").read_text())
+                self.assertEqual(provenance["acquisition"], acquisition)
+                self.assertEqual(json.loads((output / "summary.json").read_text())["source_assessments"], 1)
 
     def test_runtime_artifact_requires_all_levels_and_contains_only_aggregates(self):
         with tempfile.TemporaryDirectory() as directory:

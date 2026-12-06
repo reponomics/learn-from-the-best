@@ -1,3 +1,4 @@
+import FindingSelect from './FindingSelect.vue'
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { barWidth, CHART_ROW_LIMIT } from '../finding-charts'
@@ -91,14 +92,14 @@ describe('language comparison chart', () => {
   it('normalizes every badge group against its own size on a common 0–100% scale', async () => {
     const wrapper = mount(LanguageChart, { props: { rows: [language('C', [500, 40, 2])], cohorts: cohorts(), grouping: 'highest', sort: 'gold' } })
     expect(wrapper.get('[data-testid="chart-caption"]').text()).toContain('current order · highest badge')
-    expect(wrapper.get('[data-testid="chart-sort"]').element).toHaveProperty('value', 'gold')
+    expect(wrapper.getComponent(FindingSelect).props()).toMatchObject({ modelValue: 'gold' })
     expect(wrapper.get('[data-testid="chart-axis"]').text()).toContain('0% — 100%')
     expect(wrapper.findAll('[data-testid="chart-bar"]').map(bar => bar.attributes('style'))).toEqual(['width: 50%;', 'width: 40%;', 'width: 20%;'])
     expect(wrapper.findAll('[data-testid="chart-value"]').map(value => value.text())).toEqual(['50.0%500 / 1,000', '40.0%40 / 100', '20.0%2 / 10'])
     await wrapper.setProps({ rows: [language('Rust', [200, 30, 5])], grouping: 'cumulative', sort: 'passing' })
     expect(wrapper.get('[data-testid="chart-label"]').text()).toBe('Rust')
     expect(wrapper.get('[data-testid="chart-caption"]').text()).toContain('current order · cumulative badges')
-    expect(wrapper.get('[data-testid="chart-sort"]').element).toHaveProperty('value', 'passing')
+    expect(wrapper.getComponent(FindingSelect).props()).toMatchObject({ modelValue: 'passing' })
     expect(wrapper.findAll('[data-testid="chart-bar"]')[2]!.attributes('style')).toBe('width: 50%;')
     const empty = cohorts(); empty.gold.projects = 0
     await wrapper.setProps({ cohorts: empty, rows: [language('Rust', [200, 30, 0])] })

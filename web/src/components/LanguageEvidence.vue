@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ElButton } from 'element-plus'
 import AssessmentLink from './AssessmentLink.vue'
 import { languageLevels } from '../language-findings'
 import type { LanguageGrouping, LanguageProject, LanguageSelection } from '../language-findings-types'
@@ -13,10 +14,10 @@ const emit = defineEmits<{ close: []; more: []; retry: [] }>()
   <section class="language-evidence" data-testid="language-evidence" aria-labelledby="language-evidence-heading" :aria-busy="busy">
     <header class="evidence-heading">
       <div><h3 id="language-evidence-heading">{{ selected.label }}</h3><p>{{ grouping === 'highest' ? 'Highest badge: ' : 'At least ' }}{{ languageLevels.find(level => level.value === selected.level)?.label }}.</p></div>
-      <button type="button" class="close-evidence" data-testid="close-evidence" @click="emit('close')">Close evidence</button>
+      <ElButton native-type="button" class="close-evidence" data-testid="close-evidence" @click="emit('close')">Close evidence</ElButton>
     </header>
     <p v-if="busy && !projects.length" role="status">Opening the assessments…</p>
-    <div v-if="error" role="alert" class="message">{{ error }} <button type="button" data-testid="language-evidence-retry" @click="emit('retry')">Retry evidence</button></div>
+    <div v-if="error" role="alert" class="message">{{ error }} <ElButton native-type="button" data-testid="language-evidence-retry" @click="emit('retry')">Retry evidence</ElButton></div>
     <p v-if="!busy && !error" class="evidence-status" data-testid="evidence-status" role="status">{{ total.toLocaleString() }} {{ total === 1 ? 'assessment' : 'assessments' }}<span v-if="total > projects.length">; showing {{ projects.length.toLocaleString() }}</span></p>
     <p v-if="!busy && !error && !projects.length">No assessments match this language and badge group.</p>
     <ol class="evidence-list">
@@ -28,7 +29,7 @@ const emit = defineEmits<{ close: []; more: []; retry: [] }>()
         <AssessmentLink :project-id="project.id" class="assessment-link" data-testid="assessment-link">View assessment ↗</AssessmentLink>
       </li>
     </ol>
-    <div v-if="hasMore" class="evidence-more"><button type="button" :disabled="busy" data-testid="language-evidence-more" @click="emit('more')">{{ busy ? 'Loading assessments…' : 'Load more assessments' }}</button></div>
+    <div v-if="hasMore" class="evidence-more"><ElButton native-type="button" :disabled="busy" data-testid="language-evidence-more" @click="emit('more')">{{ busy ? 'Loading assessments…' : 'Load more assessments' }}</ElButton></div>
   </section>
 </template>
 

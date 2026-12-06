@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ElButton } from 'element-plus'
 import { computed } from 'vue'
 import { RESPONSE_EXCERPT_LENGTH, RESPONSE_MATCH_CONTEXT } from '../response-display'
 
@@ -34,7 +35,7 @@ function expand(event: MouseEvent | KeyboardEvent) {
 
 <template>
   <p class="response-text" data-testid="response-text" :class="{ truncated }" :role="truncated ? 'button' : undefined" :tabindex="truncated ? 0 : undefined" :aria-label="truncated ? 'Read full response' : undefined" @click="expand" @keydown.enter="expand" @keydown.space="expand"><span v-if="excerpt.leading">…</span>{{ excerpt.before }}<mark v-if="excerpt.match">{{ excerpt.match }}</mark>{{ excerpt.after }}<span v-if="excerpt.trailing">…</span></p>
-  <button v-if="excerpt.canExpand" type="button" class="expand-button" data-testid="response-expand" :aria-expanded="expanded" @click="emit('update:expanded', !expanded)">{{ expanded ? 'Show less' : 'Read full response' }}</button>
+  <ElButton link type="primary" v-if="excerpt.canExpand" class="expand-button" data-testid="response-expand" :aria-expanded="expanded" @click="emit('update:expanded', !expanded)">{{ expanded ? 'Show less' : 'Read full response' }}</ElButton>
 </template>
 
 <style scoped>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ElButton } from 'element-plus'
 import { computed } from 'vue'
 import { barWidth, CHART_ROW_LIMIT } from '../finding-charts'
 import { criterionLabel } from '../findings'
@@ -21,7 +22,7 @@ function percentage(count: number, total: number) { return total ? `${(count / t
     <div class="mapping-chart-scale"><span>Share of comparable assessments</span><span>0% — 100%</span></div>
     <ol>
       <li data-testid="mapping-chart-row" v-for="row in leading" :key="row.id">
-        <button type="button" class="mapping-chart-pair" data-testid="mapping-chart-select" :aria-label="`Compare ${row.source.label} and ${row.target.label}`" @click="emit('select', row)">{{ row.source.label }} → {{ criterionLabel(row.target.label) }}</button>
+        <ElButton link native-type="button" class="mapping-chart-pair" data-testid="mapping-chart-select" :aria-label="`Compare ${row.source.label} and ${row.target.label}`" @click="emit('select', row)">{{ row.source.label }} → {{ criterionLabel(row.target.label) }}</ElButton>
         <div class="mapping-chart-track" data-testid="mapping-chart-track" aria-hidden="true"><span data-testid="mapping-chart-segment" class="agree" :style="{ width: `${barWidth(row.counts.agree, row.counts.comparable)}%` }" /><span data-testid="mapping-chart-segment" class="differ" :style="{ width: `${barWidth(row.counts.disagree, row.counts.comparable)}%` }" /></div>
         <dl><div><dt><i class="agree" aria-hidden="true" />Agree</dt><dd>{{ row.counts.agree.toLocaleString() }} · {{ percentage(row.counts.agree, row.counts.comparable) }}</dd></div><div><dt><i class="differ" aria-hidden="true" />Differ</dt><dd>{{ row.counts.disagree.toLocaleString() }} · {{ percentage(row.counts.disagree, row.counts.comparable) }}</dd></div><div><dt>Compared</dt><dd>{{ row.counts.comparable.toLocaleString() }}</dd></div></dl>
       </li>

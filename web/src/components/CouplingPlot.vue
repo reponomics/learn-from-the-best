@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ElButton } from 'element-plus'
 import { computed, ref } from 'vue'
 import type { CouplingPair } from '../coupling-findings-types'
 const props = defineProps<{ pairs: CouplingPair[]; selected: string | undefined; label: (id: string) => string }>()
@@ -28,7 +29,7 @@ function move(event: KeyboardEvent, index: number) {
 <template>
   <figure class="coupling-plot" data-testid="coupling-plot">
     <figcaption><strong>Association and evidence</strong><span>Vertical position: assessments answering both criteria Met or Unmet.</span></figcaption>
-    <button type="button" class="plot-zoom" data-testid="plot-zoom" :aria-pressed="zoom" @click="zoom = !zoom">{{ zoom ? 'Show full −1 to +1 range' : 'Focus on shown pairs' }}</button>
+    <ElButton native-type="button" class="plot-zoom" data-testid="plot-zoom" :aria-pressed="zoom" @click="zoom = !zoom">{{ zoom ? 'Show full −1 to +1 range' : 'Focus on shown pairs' }}</ElButton>
     <svg viewBox="0 0 620 300" role="group" aria-label="Criterion pairs: association coefficient on the horizontal axis, comparable assessments on the vertical axis. Use arrow keys between points, then Enter to inspect.">
       <g class="plot-grid" aria-hidden="true"><line v-for="fraction in [0, .5, 1]" :key="fraction" x1="60" x2="580" :y1="y(maximum * fraction)" :y2="y(maximum * fraction)" /><line v-if="domain[0]! <= 0 && domain[1]! >= 0" :x1="x(0)" :x2="x(0)" y1="28" y2="248" /></g>
       <g class="plot-labels" aria-hidden="true"><text v-for="fraction in [0, .5, 1]" :key="fraction" x="51" :y="y(maximum * fraction) + 6" text-anchor="end">{{ Math.round(maximum * fraction).toLocaleString() }}</text><text v-for="tick in ticks" :key="tick" :x="x(tick)" y="277" text-anchor="middle">{{ tick > 0 ? '+' : '' }}{{ zoom ? tick.toFixed(3) : tick }}</text></g>

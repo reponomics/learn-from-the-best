@@ -8,7 +8,7 @@ from pathlib import Path
 
 from analyze_hurdles import LEVELS, evaluate, good_justification, load_inputs, percentage, recorded_scores, sha256
 from analyze_languages import csv_text
-from provenance import timestamp
+from provenance import acquisition_fields, timestamp
 from snapshot_reader import read_snapshot
 
 
@@ -117,6 +117,19 @@ def write_csv(path, rows, fields):
                          for key, value in row.items()} for row in rows)
 
 
+def verified_acquisition(provenance):
+    acquisition = provenance.get("acquisition")
+    if not isinstance(acquisition, dict):
+        raise ValueError("A matching acquisition.json is required")
+    if acquisition.get("sha256") != provenance["snapshot_sha256"]:
+        raise ValueError("Acquisition checksum is missing or does not match the snapshot")
+    count = acquisition.get("projects")
+    if type(count) is not int or count < 0:
+        raise ValueError("Acquisition project count must be a nonnegative integer")
+    acquisition_fields(acquisition)
+    return acquisition
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, required=True)
@@ -136,9 +149,9 @@ def main(argv=None):
         raise ValueError("Output directory already contains responses.json; use a separate directory")
     levels = LEVELS if args.level == "all" else (args.level,)
     definitions, provenance = load_inputs(args.snapshot, args.catalog_dir)
+    acquisition = verified_acquisition(provenance)
     rows, counts = analyze(read_snapshot(args.snapshot), definitions, levels, args.include_responses)
-    acquisition = provenance.get("acquisition")
-    if acquisition and acquisition["projects"] != counts["source_assessments"]:
+    if acquisition["projects"] != counts["source_assessments"]:
         raise ValueError("Acquisition project count does not match the export")
     summary, rankings = summarize(rows, counts)
     args.output_dir.mkdir(parents=True, exist_ok=True)

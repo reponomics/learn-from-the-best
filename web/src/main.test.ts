@@ -26,7 +26,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('boots the explorer into the page with working PrimeVue controls and search requests', async () => {
+it('boots the explorer into the page with working Element Plus controls and search requests', async () => {
   await import('./main')
   await vi.advanceTimersByTimeAsync(180)
   await flushPromises()
@@ -49,4 +49,4 @@ it('boots the explorer into the page with working PrimeVue controls and search r
   await flushPromises()
   expect(input.value).toBe('')
   expect(root.querySelector('[data-testid="results-heading"]')?.textContent).toBe('0 responses | 0 projects')
-})
+}, 10_000) // Includes the cold import of the complete application.

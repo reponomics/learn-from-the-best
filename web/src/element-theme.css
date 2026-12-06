@@ -1,0 +1,76 @@
+/* Element tokens live at the document root so teleported menus share the theme. */
+:root {
+  --el-color-primary: var(--rr-accent);
+  --el-color-primary-dark-2: color-mix(in srgb, var(--rr-accent) 80%, black);
+  --el-color-primary-light-3: color-mix(in srgb, var(--rr-accent) 70%, var(--rr-surface));
+  --el-color-primary-light-5: color-mix(in srgb, var(--rr-accent) 50%, var(--rr-surface));
+  --el-color-primary-light-7: color-mix(in srgb, var(--rr-accent) 30%, var(--rr-surface));
+  --el-color-primary-light-8: color-mix(in srgb, var(--rr-accent) 20%, var(--rr-surface));
+  --el-color-primary-light-9: color-mix(in srgb, var(--rr-accent) 10%, var(--rr-surface));
+  --el-text-color-primary: var(--rr-ink);
+  --el-text-color-regular: var(--rr-ink);
+  --el-text-color-secondary: var(--rr-muted);
+  --el-text-color-placeholder: var(--rr-muted);
+  --el-border-color: var(--rr-line-strong);
+  --el-border-color-light: var(--rr-line);
+  --el-border-color-lighter: var(--rr-sunk);
+  --el-fill-color-light: var(--rr-sunk);
+  --el-fill-color-blank: var(--rr-surface);
+  --el-bg-color: var(--rr-surface);
+  --el-bg-color-overlay: var(--rr-surface);
+  --el-font-family: var(--font-control);
+  --el-font-size-base: 15px;
+  --el-border-radius-base: 7px;
+  --el-component-size: 38px;
+  --el-box-shadow-light: 0 4px 10px color-mix(in srgb, var(--rr-ink) 4%, transparent), 0 12px 36px color-mix(in srgb, var(--rr-ink) 12%, transparent);
+  --el-mask-color: color-mix(in srgb, var(--rr-ink) 44%, transparent);
+}
+.el-select, .el-input, .el-button, .el-popper, .el-dialog, .el-tabs__header, .el-radio-group, .el-checkbox, .el-switch, .el-date-editor, .el-segmented, .el-tag { font-family: var(--font-control); }
+.el-select__wrapper { min-height: var(--el-component-size); }
+.el-select__wrapper, .el-input__wrapper { padding-inline: 12px; }
+.el-select__input, .el-input__inner { border: 0; border-radius: 0; padding: 0; background: transparent; font: inherit; }
+.el-select__input:focus-visible, .el-input__inner:focus-visible { outline: none; }
+.el-select__wrapper.is-focused, .el-input__wrapper.is-focus { outline: 3px solid var(--rr-focus); outline-offset: 2px; }
+.el-select-dropdown, .el-autocomplete-suggestion { max-width: calc(100vw - 32px); }
+.el-select-dropdown__list { padding: 6px; }
+.el-select-dropdown__item { border-radius: 5px; padding-inline: 12px 32px; }
+.el-select-dropdown__item.is-selected { background: var(--el-color-primary-light-9); font-weight: 600; }
+.el-select-group__title { color: var(--rr-muted); font-size: 12px; font-weight: 600; padding-inline: 12px; }
+.el-popper { border-radius: 9px; }
+.el-autocomplete-suggestion li { white-space: normal; line-height: 1.4; margin-inline: 5px; border-radius: 5px; }
+.el-autocomplete-suggestion li.highlighted { background: var(--el-color-primary-light-9); color: var(--rr-accent); }
+.el-tag { --el-tag-text-color: var(--rr-accent); --el-tag-bg-color: var(--rr-sunk); }
+.about-dialog { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); padding: 28px; border-radius: 14px; box-shadow: 0 24px 90px color-mix(in srgb, var(--rr-ink) 25%, transparent); }
+.about-dialog .el-dialog__header { margin: 0; padding: 0 48px 20px 0; border-bottom: 1px solid var(--rr-line); }
+.about-dialog .el-dialog__title { font: var(--type-title); color: var(--rr-ink); }
+.about-dialog .el-dialog__headerbtn { display: grid; place-items: center; top: 16px; right: 16px; width: 40px; height: 40px; padding: 0; border: 0; background: var(--rr-sunk); border-radius: 50%; }
+.about-dialog .el-dialog__headerbtn .el-dialog__close { font-size: 20px; }
+.about-dialog .el-dialog__body { min-height: 0; overflow-y: auto; padding-top: 20px; color: var(--rr-ink); font: var(--type-body); }
+.el-button:disabled { border-style: solid; }
+@media (max-width: 600px) { .about-dialog { padding: 20px; } }
+@media (pointer: coarse) {
+  :root { --el-component-size: 44px; --el-font-size-base: 16px; }
+  .finding-select { --el-component-size: 44px; }
+  .finding-sort-controls .reverse-sort { height: 44px; }
+  .el-select-dropdown__item { min-height: 44px; line-height: 44px; }
+}
+
+/* Actions wrap with their surrounding layout; Element's sibling margins do not. */
+.el-button + .el-button { margin-left: 0; }
+.el-button { font-weight: 500; }
+.el-button.is-link { height: auto; white-space: normal; text-align: inherit; justify-content: flex-start; }
+.el-button.is-link > span { display: block; min-width: 0; }
+.el-checkbox, .el-radio { color: var(--rr-ink); }
+.el-checkbox__label, .el-radio__label { font-size: var(--el-font-size-base); }
+.el-tabs__item { font-weight: 500; }
+.el-tabs__item.is-active { font-weight: 600; }
+.el-tabs__nav-wrap::after { height: 1px; background: var(--rr-line); }
+.el-tabs__active-bar { height: 2px; }
+.el-radio-button__inner { box-shadow: none; }
+.el-popper.assessment-tooltip { max-width: 26ch; padding: 4px 7px; font: var(--type-caption); color: var(--rr-muted); background: color-mix(in srgb, var(--rr-surface) 96%, transparent); border: 1px solid var(--rr-line); box-shadow: var(--rr-shadow); }
+.el-popper.attribution-tooltip { max-width: min(48ch, calc(100vw - 32px)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.el-picker-panel.el-date-picker { width: min(322px, calc(100vw - 24px)); }
+.el-date-picker .el-picker-panel__content { width: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .el-tabs__active-bar, .el-switch__core, .el-switch__action { transition: none; }
+}

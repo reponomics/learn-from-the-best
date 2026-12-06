@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import './finding-layout.css'
+import { ElButton, ElInput } from 'element-plus'
+import FindingSelect from './FindingSelect.vue'
 import { FINDING_TABLE_LIMITS } from '../finding-display'
 import { FINDING_EVIDENCE_ENABLED } from '../finding-features'
 import DataProvenance from './DataProvenance.vue'
@@ -51,39 +54,249 @@ function download() {
 
 <template>
   <div class="mapping-findings">
-    <header class="mapping-introduction finding-introduction"><div><h2>Where do Baseline and Metal answers differ?</h2><p>Compare recorded answers with the statuses proposed by upstream’s Baseline-to-Metal mapping.</p></div><DataProvenance v-if="result" :timing="result.snapshot" /></header>
+    <header class="mapping-introduction finding-introduction">
+      <div>
+        <h2>Where do Baseline and Metal answers differ?</h2>
+        <p>Compare recorded answers with the statuses proposed by upstream’s Baseline-to-Metal mapping.</p>
+      </div>
+      <DataProvenance v-if="result" :timing="result.snapshot" />
+    </header>
     <div class="mapping-controls">
-      <label>Assessment population<select v-model="selection.population" class="mapping-population" data-testid="mapping-population"><option value="baseline">With Baseline answers</option><option value="all">All assessments</option></select></label>
-      <label>Minimum mapping confidence<select v-model="selection.confidence" class="mapping-confidence" data-testid="mapping-confidence"><option :value="1">Weak or stronger</option><option :value="2">Moderate or stronger</option><option :value="3">Strong only</option></select></label>
-      <label>Cross-references in explanations<select v-model="selection.reuse" class="mapping-reuse" data-testid="mapping-reuse" aria-describedby="mapping-reference-help"><option value="all">Include all</option><option value="unmarked">Exclude cross-references</option></select></label>
-      <label>Find a criterion<input v-model="query" type="search" placeholder="e.g. tests or OSPS-QA" class="mapping-query" data-testid="mapping-query"></label>
+      <label>
+        Assessment population
+        <FindingSelect
+          v-model="selection.population"
+          class="mapping-population"
+          data-testid="mapping-population"
+          id="mapping-population"
+          label="Assessment population"
+          :options="[
+            { value: 'baseline', label: 'With Baseline answers' },
+            { value: 'all', label: 'All assessments' },
+          ]"
+        />
+      </label>
+      <label>
+        Minimum mapping confidence
+        <FindingSelect
+          v-model="selection.confidence"
+          class="mapping-confidence"
+          data-testid="mapping-confidence"
+          id="mapping-confidence"
+          label="Minimum mapping confidence"
+          :options="[
+            { value: 1, label: 'Weak or stronger' },
+            { value: 2, label: 'Moderate or stronger' },
+            { value: 3, label: 'Strong only' },
+          ]"
+        />
+      </label>
+      <label>
+        Cross-references in explanations
+        <FindingSelect
+          v-model="selection.reuse"
+          class="mapping-reuse"
+          data-testid="mapping-reuse"
+          aria-describedby="mapping-reference-help"
+          id="mapping-reuse"
+          label="Cross-references in explanations"
+          :options="[
+            { value: 'all', label: 'Include all' },
+            { value: 'unmarked', label: 'Exclude cross-references' },
+          ]"
+        />
+      </label>
+      <label>
+        Find a criterion
+        <ElInput
+          aria-label="Find a criterion"
+          v-model="query"
+          type="search"
+          placeholder="e.g. tests or OSPS-QA"
+          class="mapping-query"
+          data-testid="mapping-query"
+        />
+      </label>
     </div>
-    <p id="mapping-reference-help" class="mapping-guide">“Exclude cross-references” omits assessments where either explanation cites the other criterion’s ID or alias in square brackets, such as <code>[bus_factor]</code>.</p>
+    <p id="mapping-reference-help" class="mapping-guide">
+      “Exclude cross-references” omits assessments where either explanation cites the other criterion’s ID or alias in
+      square brackets, such as <code>[bus_factor]</code>.
+    </p>
     <p v-if="busy" class="mapping-status" role="status">Reading the mapping analysis…</p>
-    <div v-if="error" class="message mapping-status" role="alert">{{ error }} <button data-testid="mapping-retry" type="button" @click="state.loadSummary">Retry mapping analysis</button></div>
+    <div v-if="error" class="message mapping-status" role="alert">
+      {{ error }}
+      <ElButton data-testid="mapping-retry" native-type="button" @click="state.loadSummary">Retry mapping analysis</ElButton>
+    </div>
     <template v-if="result">
-      <div class="mapping-summary"><p><strong>{{ result.pairs.length }} mapped criterion pairs</strong> across {{ result.population.selected.toLocaleString() }} assessments.<span>{{ result.population.baseline.toLocaleString() }} of {{ result.population.all.toLocaleString() }} assessments have at least one Baseline answer.</span></p><button type="button" class="export-mappings" data-testid="export-mappings" :disabled="!rows.length" @click="download">Download table</button></div>
-      <p class="mapping-guide">A comparison requires two answered criteria and a qualifying mapping rule. Unanswered targets are counted separately.</p>
-      <MappingChart v-if="rows.length" :rows="rows" :sort="sort" :direction="direction" @sort="toggleSort" @select="inspect" />
-      <p v-if="selection.reuse === 'unmarked'" class="reference-note" data-testid="reference-note">Cross-referenced assessments are excluded separately for each criterion pair.</p>
-      <table v-if="rows.length" class="mapping-table" data-testid="mapping-table"><caption>{{ rows.length }} {{ rows.length === 1 ? 'pair' : 'pairs' }}<span v-if="query.trim()"> matching “{{ query.trim() }}”</span><span v-if="visible.length < rows.length">; showing the first {{ visible.length }}</span>. Select a pair to inspect its rules and answer combinations.<template v-if="FINDING_EVIDENCE_ENABLED"> Select a count to inspect assessment evidence.</template></caption><thead><tr><th scope="col">Baseline → Metal</th><th data-testid="mapping-sort-comparable" scope="col" :aria-sort="ariaSort('comparable')"><button type="button" :class="{ 'active-sort': sort === 'comparable' }" :aria-label="sortAction('comparable', 'comparable assessments')" @click="toggleSort('comparable')">Compared<span v-if="sort === 'comparable'" aria-hidden="true"> {{ sortArrow }}</span></button></th><th data-testid="mapping-sort-agree" scope="col" :aria-sort="ariaSort('agree')"><button type="button" :class="{ 'active-sort': sort === 'agree' }" :aria-label="sortAction('agree', 'agreements')" @click="toggleSort('agree')">Agree<span v-if="sort === 'agree'" aria-hidden="true"> {{ sortArrow }}</span></button></th><th data-testid="mapping-sort-disagree" scope="col" :aria-sort="ariaSort('disagree')"><button type="button" :class="{ 'active-sort': sort === 'disagree' }" :aria-label="sortAction('disagree', 'discrepancies')" @click="toggleSort('disagree')">Differ<span v-if="sort === 'disagree'" aria-hidden="true"> {{ sortArrow }}</span></button></th></tr></thead><tbody><tr data-testid="mapping-row" v-for="row in visible" :key="row.id" :class="{ 'selected-mapping': selected?.id === row.id }"><th scope="row"><button type="button" class="pair-name" data-testid="pair-name" @click="inspect(row)"><span class="baseline-reference" data-testid="baseline-reference">{{ row.source.label }}</span><span>→ {{ criterionLabel(row.target.label) }}</span></button></th><td class="compared-count">{{ row.counts.comparable.toLocaleString() }}</td><td><button :data-testid="`mapping-inspect-agree-${row.id}`" v-if="FINDING_EVIDENCE_ENABLED && row.counts.agree" type="button" class="mapping-count" :aria-label="`Inspect ${row.counts.agree} agreements for ${row.source.label} to ${row.target.label}`" @click="inspect(row, 'agree')">{{ row.counts.agree.toLocaleString() }}</button><span v-else :class="row.counts.agree ? 'aggregate-count' : 'zero-count'">{{ row.counts.agree.toLocaleString() }}</span></td><td><button :data-testid="`mapping-inspect-disagree-${row.id}`" v-if="FINDING_EVIDENCE_ENABLED && row.counts.disagree" type="button" class="mapping-count" :aria-label="`Inspect ${row.counts.disagree} discrepancies for ${row.source.label} to ${row.target.label}`" @click="inspect(row, 'disagree')">{{ row.counts.disagree.toLocaleString() }}</button><span v-else :class="row.counts.disagree ? 'aggregate-count' : 'zero-count'">{{ row.counts.disagree.toLocaleString() }}</span><span class="mapping-share" data-testid="mapping-share">{{ row.disagreement_percent === null ? '—' : `${row.disagreement_percent.toFixed(1)}%` }}</span><span class="share-bar" aria-hidden="true"><i :style="{ width: `${row.disagreement_percent || 0}%` }" /></span></td></tr></tbody></table>
-      <div v-else class="mapping-empty" data-testid="mapping-empty"><h3>No mapped criteria match.</h3><p>Try a criterion identifier or a word from its description.</p><button type="button" @click="query = ''">Show all mapped pairs</button></div>
-      <div v-if="rows.length > FINDING_TABLE_LIMITS.mappings" class="all-mappings"><button data-testid="mapping-show-all" type="button" @click="showAll = !showAll">{{ showAll ? `Show first ${FINDING_TABLE_LIMITS.mappings}` : `Show all ${rows.length} pairs` }}</button></div>
-      <p class="table-note" data-testid="table-note">The percentage beneath “Differ” is the share of comparable assessments whose Metal answer differs from the mapped proposal. A project can appear in many rows, so counts across rows are not distinct project totals.</p>
+      <div class="mapping-summary">
+        <p>
+          <strong>{{ result.pairs.length }} mapped criterion pairs</strong> across
+          {{ result.population.selected.toLocaleString() }} assessments.<span>{{ result.population.baseline.toLocaleString() }} of
+            {{ result.population.all.toLocaleString() }} assessments have at least one Baseline answer.</span>
+        </p>
+        <ElButton
+          native-type="button"
+          class="export-mappings"
+          data-testid="export-mappings"
+          :disabled="!rows.length"
+          @click="download">Download table</ElButton>
+      </div>
+      <p class="mapping-guide">
+        A comparison requires two answered criteria and a qualifying mapping rule. Unanswered targets are counted
+        separately.
+      </p>
+      <MappingChart
+        v-if="rows.length"
+        :rows="rows"
+        :sort="sort"
+        :direction="direction"
+        @sort="toggleSort"
+        @select="inspect"
+      />
+      <p v-if="selection.reuse === 'unmarked'" class="reference-note" data-testid="reference-note">
+        Cross-referenced assessments are excluded separately for each criterion pair.
+      </p>
+      <table v-if="rows.length" class="mapping-table" data-testid="mapping-table">
+        <caption>
+          {{
+            rows.length
+          }}
+          {{
+            rows.length === 1 ? 'pair' : 'pairs'
+          }}<span v-if="query.trim()"> matching “{{ query.trim() }}”</span><span v-if="visible.length < rows.length">; showing the first {{ visible.length }}</span>. Select a pair to inspect its rules and answer combinations.<template v-if="FINDING_EVIDENCE_ENABLED">
+            Select a count to inspect assessment evidence.</template>
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Baseline → Metal</th>
+            <th data-testid="mapping-sort-comparable" scope="col" :aria-sort="ariaSort('comparable')">
+              <ElButton
+                native-type="button"
+                :class="{ 'active-sort': sort === 'comparable' }"
+                :aria-label="sortAction('comparable', 'comparable assessments')"
+                @click="toggleSort('comparable')">Compared<span v-if="sort === 'comparable'" aria-hidden="true"> {{ sortArrow }}</span></ElButton>
+            </th>
+            <th data-testid="mapping-sort-agree" scope="col" :aria-sort="ariaSort('agree')">
+              <ElButton
+                native-type="button"
+                :class="{ 'active-sort': sort === 'agree' }"
+                :aria-label="sortAction('agree', 'agreements')"
+                @click="toggleSort('agree')">Agree<span v-if="sort === 'agree'" aria-hidden="true"> {{ sortArrow }}</span></ElButton>
+            </th>
+            <th data-testid="mapping-sort-disagree" scope="col" :aria-sort="ariaSort('disagree')">
+              <ElButton
+                native-type="button"
+                :class="{ 'active-sort': sort === 'disagree' }"
+                :aria-label="sortAction('disagree', 'discrepancies')"
+                @click="toggleSort('disagree')">Differ<span v-if="sort === 'disagree'" aria-hidden="true"> {{ sortArrow }}</span></ElButton>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            data-testid="mapping-row"
+            v-for="row in visible"
+            :key="row.id"
+            :class="{ 'selected-mapping': selected?.id === row.id }"
+          >
+            <th scope="row">
+              <ElButton link native-type="button" class="pair-name" data-testid="pair-name" @click="inspect(row)"><span class="baseline-reference" data-testid="baseline-reference">{{ row.source.label }}</span><span>→ {{ criterionLabel(row.target.label) }}</span></ElButton>
+            </th>
+            <td class="compared-count">{{ row.counts.comparable.toLocaleString() }}</td>
+            <td>
+              <ElButton
+                link
+                :data-testid="`mapping-inspect-agree-${row.id}`"
+                v-if="FINDING_EVIDENCE_ENABLED && row.counts.agree"
+                native-type="button"
+                class="mapping-count"
+                :aria-label="`Inspect ${row.counts.agree} agreements for ${row.source.label} to ${row.target.label}`"
+                @click="inspect(row, 'agree')">{{ row.counts.agree.toLocaleString() }}</ElButton><span v-else :class="row.counts.agree ? 'aggregate-count' : 'zero-count'">{{
+                row.counts.agree.toLocaleString()
+              }}</span>
+            </td>
+            <td>
+              <ElButton
+                link
+                :data-testid="`mapping-inspect-disagree-${row.id}`"
+                v-if="FINDING_EVIDENCE_ENABLED && row.counts.disagree"
+                native-type="button"
+                class="mapping-count"
+                :aria-label="`Inspect ${row.counts.disagree} discrepancies for ${row.source.label} to ${row.target.label}`"
+                @click="inspect(row, 'disagree')">{{ row.counts.disagree.toLocaleString() }}</ElButton><span v-else :class="row.counts.disagree ? 'aggregate-count' : 'zero-count'">{{
+                row.counts.disagree.toLocaleString()
+              }}</span><span class="mapping-share" data-testid="mapping-share">{{
+                row.disagreement_percent === null ? '—' : `${row.disagreement_percent.toFixed(1)}%`
+              }}</span><span class="share-bar" aria-hidden="true"><i :style="{ width: `${row.disagreement_percent || 0}%` }"
+              /></span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div v-else class="mapping-empty" data-testid="mapping-empty">
+        <h3>No mapped criteria match.</h3>
+        <p>Try a criterion identifier or a word from its description.</p>
+        <ElButton native-type="button" @click="query = ''">Show all mapped pairs</ElButton>
+      </div>
+      <div v-if="rows.length > FINDING_TABLE_LIMITS.mappings" class="all-mappings">
+        <ElButton data-testid="mapping-show-all" native-type="button" @click="showAll = !showAll">{{
+          showAll ? `Show first ${FINDING_TABLE_LIMITS.mappings}` : `Show all ${rows.length} pairs`
+        }}</ElButton>
+      </div>
+      <p class="table-note" data-testid="table-note">
+        The percentage beneath “Differ” is the share of comparable assessments whose Metal answer differs from the
+        mapped proposal. A project can appear in many rows, so counts across rows are not distinct project totals.
+      </p>
 
-      <div v-if="selected" ref="comparison" tabindex="-1"><MappingDetail :pair="selected" :detail="detail" :busy="detailBusy" :error="detailError" @close="closeComparison" @retry="state.loadDetail" @inspect="inspectSubset" /><div v-if="FINDING_EVIDENCE_ENABLED" ref="evidence" tabindex="-1"><MappingEvidence :pair="selected" :filter="filter" :projects="projects" :busy="evidenceBusy" :error="evidenceError" :total="evidenceTotal" :has-more="hasMore" @filter="state.filterEvidence" @more="state.more" @retry="state.retryEvidence" /></div></div>
+      <div v-if="selected" ref="comparison" tabindex="-1">
+        <MappingDetail
+          :pair="selected"
+          :detail="detail"
+          :busy="detailBusy"
+          :error="detailError"
+          @close="closeComparison"
+          @retry="state.loadDetail"
+          @inspect="inspectSubset"
+        />
+        <div v-if="FINDING_EVIDENCE_ENABLED" ref="evidence" tabindex="-1">
+          <MappingEvidence
+            :pair="selected"
+            :filter="filter"
+            :projects="projects"
+            :busy="evidenceBusy"
+            :error="evidenceError"
+            :total="evidenceTotal"
+            :has-more="hasMore"
+            @filter="state.filterEvidence"
+            @more="state.more"
+            @retry="state.retryEvidence"
+          />
+        </div>
+      </div>
 
       <AnimatedDisclosure class="mapping-method" data-testid="mapping-method" label="How to read this analysis">
-        <p>The map proposes Metal answer statuses from individual Baseline answers. It is directional and does not declare the criteria equivalent. This study compares each mapped pair separately; it does not reproduce upstream’s choice between competing proposals for one target.</p>
-        <p>Confidence is status-specific: weak, moderate, or strong. Zero means no inference. These categories are upstream judgments, not probabilities. N/A is an answered status and may have a different rule from Met or Unmet.</p>
+        <p>
+          The map proposes Metal answer statuses from individual Baseline answers. It is directional and does not
+          declare the criteria equivalent. This study compares each mapped pair separately; it does not reproduce
+          upstream’s choice between competing proposals for one target.
+        </p>
+        <p>
+          Confidence is status-specific: weak, moderate, or strong. Zero means no inference. These categories are
+          upstream judgments, not probabilities. N/A is an answered status and may have a different rule from Met or
+          Unmet.
+        </p>
         <p>Agreements and discrepancies compare answer statuses.</p>
-        <p><a :href="`https://github.com/ossf/best-practices-badge/blob/${result.snapshot.mapping_revision}/criteria/baseline_to_metal_map.yml`" target="_blank" rel="noopener noreferrer">Read the pinned upstream mapping</a></p>
+        <p>
+          <a
+            :href="`https://github.com/ossf/best-practices-badge/blob/${result.snapshot.mapping_revision}/criteria/baseline_to_metal_map.yml`"
+            target="_blank"
+            rel="noopener noreferrer">Read the pinned upstream mapping</a>
+        </p>
       </AnimatedDisclosure>
     </template>
   </div>
 </template>
 
-<style scoped src="./finding-layout.css"></style>
 <style scoped>
 .mapping-findings { padding: var(--space-5) var(--space-5) var(--space-4); background: var(--rr-surface); box-shadow: var(--rr-shadow); border-radius: 0 0 4px 4px; }
 .mapping-introduction { margin-bottom: var(--space-5); }
@@ -91,7 +304,6 @@ h2 { margin: 0 0 var(--space-2); font: var(--type-title); }
 .mapping-introduction p { margin: 0; max-width: 55ch; color: var(--rr-muted); }
 .mapping-controls { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); padding: var(--space-4) 0 var(--space-5); border-top: 1px solid var(--rr-line); border-bottom: 1px solid var(--rr-line-strong); }
 .mapping-controls label { display: flex; flex-direction: column; gap: var(--space-2); font: var(--type-control); min-width: 0; }
-.mapping-controls select, .mapping-controls input { width: 100%; padding: var(--space-2); height: 41px; }
 .mapping-summary { display: flex; align-items: start; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-5); }
 .mapping-summary p { margin: 0; }
 .mapping-summary span { display: block; color: var(--rr-muted); }

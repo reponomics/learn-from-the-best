@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ElDatePicker, ElSlider } from 'element-plus'
 import { flushPromises, mount } from '@vue/test-utils'
+import CategoryFilter from './CategoryFilter.vue'
 import FilterPanel from './FilterPanel.vue'
 import ProgressFilter from './ProgressFilter.vue'
 import LookupField from './LookupField.vue'
@@ -8,7 +10,7 @@ import type { Filters } from '../types'
 
 beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ languages: [] }) })) })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
-function render(filters = defaults()) { return mount(FilterPanel, { props: { filters } }) }
+function render(filters = defaults()) { return mount(FilterPanel, { attachTo: document.body, props: { filters } }) }
 async function tab(wrapper: ReturnType<typeof render>, group: string) { await wrapper.get(`[data-testid="filter-${group}-tab"]`).trigger('click') }
 
 describe('inline filter panels', () => {
@@ -19,11 +21,27 @@ describe('inline filter panels', () => {
     expect(fetch).not.toHaveBeenCalled()
     await wrapper.get('[role=tab][aria-selected=true]').trigger('keydown', { key: 'ArrowLeft' })
     expect(wrapper.get('[role=tab][aria-selected=true]').text()).toBe('Date')
-    expect(wrapper.findAll('input[type=date]')).toHaveLength(2)
-    await wrapper.get('[role=tablist]').trigger('keydown', { key: 'Home' })
+    expect(wrapper.findAllComponents(ElDatePicker)).toHaveLength(2)
+    await wrapper.get('[role=tab][aria-selected=true]').trigger('keydown', { key: 'Home' })
     expect(wrapper.get('[role=tab][aria-selected=true]').text()).toBe('Badge series')
-    await wrapper.get('[role=tablist]').trigger('keydown', { key: 'End' })
+    await wrapper.get('[role=tab][aria-selected=true]').trigger('keydown', { key: 'End' })
     expect(wrapper.get('[role=tab][aria-selected=true]').text()).toBe('Date')
+    wrapper.unmount()
+  })
+
+  it('keeps navigation keys inside the tab strip and leaves input caret shortcuts alone', async () => {
+    const wrapper = render({ ...defaults(), languages: [{ id: 'rust', label: 'Rust' }] })
+    expect(wrapper.get('[data-testid="filter-tabs"]').attributes()).toMatchObject({ role: 'group', 'aria-label': 'Narrow by' })
+    expect(wrapper.get('[data-testid="filter-language-tab"]').text()).toContain('Language, set: Rust')
+    await tab(wrapper, 'language')
+    const caret = new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true })
+    wrapper.get('[data-testid="lookup-languages"]').element.dispatchEvent(caret)
+    expect(caret.defaultPrevented).toBe(false)
+    const preventScroll = vi.spyOn(KeyboardEvent.prototype, 'preventDefault')
+    await wrapper.get('[role=tab][aria-selected=true]').trigger('keydown', { key: 'ArrowRight', code: 'ArrowRight' })
+    expect(preventScroll).toHaveBeenCalled()
+    preventScroll.mockRestore()
+    expect(wrapper.get('[role=tab][aria-selected=true]').text()).toBe('Project')
     wrapper.unmount()
   })
 
@@ -34,9 +52,9 @@ describe('inline filter panels', () => {
       filters = wrapper.emitted('update:filters')?.at(-1)?.[0] as typeof filters
       await wrapper.setProps({ filters })
     }
-    await wrapper.get('[data-testid="filter-metal-level-silver"]').setValue(false)
+    await wrapper.get('[data-testid="filter-metal-level-silver"]').get('input').setValue(false)
     await accept()
-    await wrapper.get('[data-testid="filter-baseline-level-baseline-1"]').setValue(false)
+    await wrapper.get('[data-testid="filter-baseline-level-baseline-1"]').get('input').setValue(false)
     await accept()
     expect(filters).toMatchObject({ metalLevel: ['passing', 'gold'], baselineLevel: ['baseline-2', 'baseline-3'] })
     await wrapper.get('[data-testid="filter-series-metal"]').trigger('click')
@@ -45,17 +63,17 @@ describe('inline filter panels', () => {
     await wrapper.get('[data-testid="filter-series-metal"]').trigger('click')
     await accept()
     expect(filters.metalLevel).toBe('none')
-    await wrapper.get('[data-testid="filter-metal-level-gold"]').setValue(true)
+    await wrapper.get('[data-testid="filter-metal-level-gold"]').get('input').setValue(true)
     await accept()
     expect(filters.metalLevel).toEqual(['gold'])
-    await wrapper.get('[data-testid="filter-metal-level-gold"]').setValue(false)
+    await wrapper.get('[data-testid="filter-metal-level-gold"]').get('input').setValue(false)
     await accept()
     expect(filters.metalLevel).toBe('none')
     await wrapper.get('[data-testid="filter-series-baseline"]').trigger('click')
     await accept()
-    await wrapper.get('[data-testid="filter-baseline-level-baseline-3"]').setValue(false)
+    await wrapper.get('[data-testid="filter-baseline-level-baseline-3"]').get('input').setValue(false)
     await accept()
-    await wrapper.get('[data-testid="filter-baseline-level-baseline-3"]').setValue(true)
+    await wrapper.get('[data-testid="filter-baseline-level-baseline-3"]').get('input').setValue(true)
     await accept()
     expect(filters.baselineLevel).toBe('all')
     await wrapper.get('[data-testid="filter-series-clear"]').trigger('click')
@@ -67,10 +85,10 @@ describe('inline filter panels', () => {
   it('keeps both progress filters available when a response series is excluded', async () => {
     const wrapper = render({ ...defaults(), metalLevel: 'none' })
     await wrapper.get('[data-testid="filter-score-tab"]').trigger('click')
-    await wrapper.get('[data-testid="filter-metal-progress"] [data-testid="progress-min"]').setValue('300')
+    await wrapper.getComponent('[data-testid="filter-metal-progress"]').getComponent(ElSlider).setValue([300, 300])
     const filters = wrapper.emitted('update:filters')?.at(-1)?.[0] as ReturnType<typeof defaults>
     await wrapper.setProps({ filters })
-    await wrapper.get('[data-testid="filter-baseline-progress"] [data-testid="progress-min"]').setValue('200')
+    await wrapper.getComponent('[data-testid="filter-baseline-progress"]').getComponent(ElSlider).setValue([200, 300])
     expect(wrapper.emitted('update:filters')?.at(-1)?.[0]).toMatchObject({ metalLevel: 'none', metal: [300, 300], baseline: [200, 300] })
     wrapper.unmount()
   })
@@ -99,7 +117,7 @@ describe('inline filter panels', () => {
     expect(wrapper.find('[data-testid="filter-projects-only"]').exists()).toBe(false)
     expect(wrapper.findComponent(LookupField).exists()).toBe(true)
     await tab(wrapper, 'date')
-    await wrapper.get('[data-testid="filter-date-from"]').setValue('2026-01-01')
+    await wrapper.findAllComponents(ElDatePicker).find(picker => picker.props('id') === 'filter-date-from')!.setValue('2026-01-01')
     expect(wrapper.emitted('update:filters')?.at(-1)?.[0]).toMatchObject({ dateFrom: '2026-01-01', includeEmpty: true })
     wrapper.unmount()
   })
@@ -126,14 +144,18 @@ describe('inline filter panels', () => {
 })
 
 describe('dual progress slider', () => {
-  it('orders inclusive endpoints and permits equality', async () => {
-    const wrapper = mount(ProgressFilter, { props: { modelValue: null, label: 'Metal badge', gold: true } })
-    await wrapper.setProps({ modelValue: [100, 200] })
-    await wrapper.get('[data-testid="progress-min"]').setValue('250')
+  it('keeps inclusive bounds, permits equality, and labels both keyboard handles', async () => {
+    const wrapper = mount(ProgressFilter, { props: { modelValue: [100, 200], label: 'Metal badge', gold: true } })
+    const slider = wrapper.getComponent(ElSlider)
+    expect(slider.props()).toMatchObject({ min: 0, max: 300, range: true, rangeStartLabel: 'Minimum Metal badge progress', rangeEndLabel: 'Maximum Metal badge progress' })
+    await wrapper.get('[role=slider][aria-label="Minimum Metal badge progress"]').trigger('keydown', { key: 'ArrowRight', code: 'ArrowRight' })
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([[101, 200]])
+    await slider.setValue([250, 250])
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([[250, 250]])
     await wrapper.setProps({ modelValue: [250, 250] })
-    await wrapper.get('[data-testid="progress-max"]').setValue('50')
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([[50, 50]])
+    expect(wrapper.text()).toContain('250–250%')
+    await slider.setValue([50, 200])
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([[50, 200]])
     wrapper.unmount()
     await flushPromises()
   })
@@ -146,8 +168,8 @@ describe('filter selection lifecycle', () => {
       projects: [{ id: 42, name: null }], includeEmpty: true, baselineAnswered: '0',
     }
     const wrapper = render(filters)
-    expect(wrapper.get('[data-testid="filter-project-tab"]').attributes('aria-label')).toContain('Project 42')
-    expect(wrapper.get('[data-testid="filter-score-tab"]').attributes('aria-label')).toContain('no Baseline answers')
+    expect(wrapper.get('[data-testid="filter-project-tab"]').text()).toContain('Project 42')
+    expect(wrapper.get('[data-testid="filter-score-tab"]').text()).toContain('no Baseline answers')
     await tab(wrapper, 'criterion')
     await wrapper.get('[data-testid="filter-criterion-remove-test"]').trigger('click')
     expect(wrapper.emitted('update:filters')?.at(-1)?.[0]).toEqual({ ...filters, criteria: [] })
@@ -174,7 +196,8 @@ describe('filter selection lifecycle', () => {
       await input.setValue(term)
       await vi.advanceTimersByTimeAsync(160)
       await flushPromises()
-      await wrapper.get('[role=option]').trigger('click')
+      await input.trigger('keydown', { key: 'ArrowDown', code: 'ArrowDown' })
+      await input.trigger('keydown', { key: 'Enter', code: 'Enter' })
       const updated = wrapper.emitted('update:filters')?.at(-1)?.[0] as Filters
       expect(updated[field]).toBeTruthy()
       expect(wrapper.get(`[data-testid="lookup-${field}"]`).element).toHaveProperty('value', '')
@@ -268,29 +291,34 @@ describe('filter selection lifecycle', () => {
       filters = wrapper.emitted('update:filters')?.at(-1)?.[0] as Filters
       await wrapper.setProps({ filters })
     }
-    expect(wrapper.get('[data-testid="filter-date-tab"]').attributes('aria-label')).toContain('Updated, any date to 2026-12-01')
+    expect(wrapper.get('[data-testid="filter-date-tab"]').text()).toContain('Updated, any date to 2026-12-01')
     await tab(wrapper, 'date')
-    await wrapper.get('[data-testid="filter-date-field-created_at"]').setValue(true)
+    await wrapper.get('[data-testid="filter-date-field-created_at"]').get('input').setValue(true)
     await accept()
     expect(filters.dateField).toBe('created_at')
-    await wrapper.get('[data-testid="filter-date-from"]').setValue('2026-01-01')
+    await wrapper.findAllComponents(ElDatePicker).find(picker => picker.props('id') === 'filter-date-from')!.setValue('2026-01-01')
     await accept()
-    await wrapper.get('[data-testid="filter-date-to"]').setValue('2026-06-30')
+    await wrapper.findAllComponents(ElDatePicker).find(picker => picker.props('id') === 'filter-date-to')!.setValue('2026-06-30')
     await accept()
-    expect(wrapper.get('[data-testid="filter-date-tab"]').attributes('aria-label')).toContain('Created, 2026-01-01 to 2026-06-30')
+    expect(wrapper.get('[data-testid="filter-date-tab"]').text()).toContain('Created, 2026-01-01 to 2026-06-30')
     await wrapper.get('[data-testid="filter-date-clear"]').trigger('click')
     await accept()
     expect(filters).toMatchObject({ dateField: 'updated_at', dateFrom: '', dateTo: '', languages: [{ id: 'c' }] })
+    await wrapper.findAllComponents(ElDatePicker).find(picker => picker.props('id') === 'filter-date-from')!.setValue(null)
+    await accept()
+    await wrapper.findAllComponents(ElDatePicker).find(picker => picker.props('id') === 'filter-date-to')!.setValue(null)
+    await accept()
+    expect(filters).toMatchObject({ dateFrom: '', dateTo: '' })
     expect(wrapper.find('[data-testid="filter-date-clear"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
   it('wraps keyboard navigation forward and ignores unrelated keys', async () => {
     const wrapper = render()
-    await wrapper.get('[role=tablist]').trigger('keydown', { key: 'End' })
-    await wrapper.get('[role=tablist]').trigger('keydown', { key: 'ArrowRight' })
+    await wrapper.get('[role=tab][aria-selected=true]').trigger('keydown', { key: 'End' })
+    await wrapper.get('[role=tab][aria-selected=true]').trigger('keydown', { key: 'ArrowRight' })
     expect(wrapper.get('[role=tab][aria-selected=true]').text()).toBe('Badge series')
-    await wrapper.get('[role=tablist]').trigger('keydown', { key: 'Tab' })
+    await wrapper.get('[role=tab][aria-selected=true]').trigger('keydown', { key: 'Tab' })
     expect(wrapper.get('[role=tab][aria-selected=true]').text()).toBe('Badge series')
     wrapper.unmount()
   })
@@ -310,12 +338,12 @@ it('applies and clears categories within Criterion while retaining other filters
   const wrapper = render(filters)
   await tab(wrapper, 'criterion')
   await flushPromises()
-  await wrapper.get('[data-testid="filter-category"]').setValue('baseline:Access Control')
+  await wrapper.getComponent(CategoryFilter).setValue(['baseline:Access Control'])
   const updated = wrapper.emitted('update:filters')?.at(-1)?.[0] as Filters
   expect(updated).toMatchObject({ categories: ['baseline:Access Control'], criteria: filters.criteria, languages: filters.languages })
   await wrapper.setProps({ filters: updated })
   expect(wrapper.getComponent(LookupField).props('categories')).toEqual(['baseline:Access Control'])
-  expect(wrapper.get('[data-testid="filter-criterion-tab"]').attributes('aria-label')).toContain('Access Control')
+  expect(wrapper.get('[data-testid="filter-criterion-tab"]').text()).toContain('Access Control')
   await wrapper.get('[data-testid="filter-category-remove-baseline:Access Control"]').trigger('click')
   expect(wrapper.emitted('update:filters')?.at(-1)?.[0]).toMatchObject({ categories: [], criteria: filters.criteria })
   await wrapper.get('[data-testid="filter-criterion-clear"]').trigger('click')

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from assessment_tracks import insert_baseline_progress
 from criterion_text import criterion_order, display_metadata
+from project_attribution import insert_attribution
 from project_dates import insert_dates
 from project_languages import insert_languages
 from project_query import insert_statuses
@@ -59,6 +60,7 @@ def assessment_statuses(record):
 
 
 def insert_assessment(connection, record):
+    insert_attribution(connection, record)
     statuses = assessment_statuses(record)
     connection.execute("INSERT OR REPLACE INTO project_assessments VALUES (?, ?)",
                        (record["id"], json.dumps(statuses, ensure_ascii=False)))

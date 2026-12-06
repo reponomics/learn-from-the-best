@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
-import PrimeVue from 'primevue/config'
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import App from './App.vue'
+import ProgressFilter from './components/ProgressFilter.vue'
 import { filterGroups } from './filter-groups'
 import type { Answer } from './types'
 
@@ -9,18 +9,14 @@ enableAutoUnmount(afterEach)
 const resultCount = 42
 const answer: Answer = { project_id: 234, project_name: 'VLC', repo_url: 'https://example.org/vlc', criterion: 'build_reproducible', status: 'Unmet', text: 'Build timestamps are useful.', track: 'metal', track_label: 'Metal', level: 'gold', level_label: 'Gold' }
 const global = {
-  plugins: [[PrimeVue, { unstyled: true }]] as never[],
   stubs: {
-    Drawer: { props: ['visible'], template: '<aside v-if="visible"><slot /><slot name="footer" /></aside>' },
-    Dialog: { props: ['visible'], emits: ['update:visible'], template: '<dialog v-if="visible" open><button aria-label="Close about" @click="$emit(\'update:visible\', false)">Close</button><slot /></dialog>' },
+    ElDialog: { props: ['modelValue'], emits: ['update:modelValue'], template: '<dialog v-if="modelValue" open><button aria-label="Close about" @click="$emit(\'update:modelValue\', false)">Close</button><slot /></dialog>' },
   },
 }
 let fetch: ReturnType<typeof vi.fn>
 beforeEach(() => {
   window.history.replaceState(null, '', '/')
   vi.useFakeTimers()
-  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
-  HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
   fetch = vi.fn(async (address: string) => {
     const url = new URL(address, 'https://example.test')
@@ -39,6 +35,36 @@ function response(value: object) { return { ok: true, json: async () => value } 
 async function settle() { await vi.advanceTimersByTimeAsync(180); await flushPromises() }
 
 describe('explorer workflows', () => {
+  it.each(['close button', 'Escape', 'outside click'])('closes the real About dialog with %s and restores focus', async method => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const wrapper = mount(App, { attachTo: host, global: { stubs: { transition: false } } })
+    const page = new DOMWrapper(document.body)
+    try {
+      const launcher = wrapper.get<HTMLButtonElement>('[data-testid="about-open"]')
+      launcher.element.focus()
+      await launcher.trigger('click')
+      await settle()
+      const dialog = page.get('[role="dialog"][aria-label="About the data"]')
+      expect(dialog.attributes('aria-modal')).toBe('true')
+      expect(dialog.element.contains(document.activeElement)).toBe(true)
+      expect(dialog.get('[data-testid="about-details"]').text()).toContain('OpenSSF Best Practices badge contributors')
+      if (method === 'close button') await dialog.get('button[aria-label="Close this dialog"]').trigger('click')
+      else if (method === 'Escape') await dialog.trigger('keydown', { key: 'Escape', code: 'Escape' })
+      else {
+        await dialog.trigger('mousedown')
+        await dialog.trigger('mouseup')
+        await dialog.trigger('click')
+      }
+      await settle()
+      expect(launcher.attributes('aria-expanded')).toBe('false')
+      expect(document.activeElement).toBe(launcher.element)
+    } finally {
+      wrapper.unmount()
+      host.remove()
+    }
+  })
+
   it.each([
     { count: 0, projects: false, label: '0 responses | 0 projects' },
     { count: 1, projects: false, label: '1 response | 1 project' },
@@ -58,7 +84,7 @@ describe('explorer workflows', () => {
     await flushPromises()
     expect(wrapper.findAll('input[type="search"]')).toHaveLength(1)
     expect(wrapper.get('[data-testid="filter-tabs"]').findAll('[role="tab"]')).toHaveLength(filterGroups.length)
-    expect(wrapper.get('[aria-label="Workspace views"]').findAll('[role="tab"]')).toHaveLength(2)
+    expect(['responses', 'findings'].map(view => wrapper.get(`[id="tab-${view}"]`).attributes('role'))).toEqual(['tab', 'tab'])
     expect(wrapper.get('[data-testid="data-attribution"]').text()).toContain('OpenSSF Best Practices badge contributors')
     expect(wrapper.get('[data-testid="search-retrieval"]').text()).toContain('1 Dec 2026, 00:10:00 UTC')
     expect(wrapper.get('[data-testid="data-attribution"] a[href="https://creativecommons.org/licenses/by/3.0/"]').text()).toBe('CC BY 3.0')
@@ -147,7 +173,7 @@ describe('explorer workflows', () => {
       return original(address)
     })
     const wrapper = mount(App, { global })
-    expect(wrapper.get('[data-testid="justification-toggle"]').attributes('aria-checked')).toBe('true')
+    expect(wrapper.get('[data-testid="justification-toggle"] [role="switch"]').attributes('aria-checked')).toBe('true')
     expect(wrapper.get('[data-testid="justification-toggle"]').text()).toBe('Justifications')
     await wrapper.get('[data-testid="response-search"]').setValue('timestamps')
     await settle()
@@ -156,7 +182,7 @@ describe('explorer workflows', () => {
     const input = wrapper.get('[data-testid="response-search"]')
     expect(input.element).toHaveProperty('value', '')
     expect(input.element).toHaveProperty('disabled', true)
-    expect(wrapper.get('[data-testid="justification-toggle"]').attributes('aria-checked')).toBe('false')
+    expect(wrapper.get('[data-testid="justification-toggle"] [role="switch"]').attributes('aria-checked')).toBe('false')
     expect(wrapper.get('[data-testid="justification-toggle"]').text()).toBe('All responses')
     const last = new URL(fetch.mock.calls.filter(([url]) => url.startsWith('/api/search?')).at(-1)![0], 'https://example.test')
     expect(last.searchParams.get('q')).toBe('')
@@ -169,7 +195,7 @@ describe('explorer workflows', () => {
     expect(wrapper.text()).not.toContain('Whole assessment')
     await wrapper.get('[data-testid="justification-toggle"]').trigger('click')
     await settle()
-    expect(wrapper.get('[data-testid="justification-toggle"]').attributes('aria-checked')).toBe('true')
+    expect(wrapper.get('[data-testid="justification-toggle"] [role="switch"]').attributes('aria-checked')).toBe('true')
     expect(wrapper.get('[data-testid="justification-toggle"]').text()).toBe('Justifications')
     expect(input.element).toHaveProperty('disabled', false)
     expect(input.element).toHaveProperty('value', '')
@@ -183,7 +209,7 @@ describe('explorer workflows', () => {
   it('keeps score and project filters on response cards and filters criteria without changing result type', async () => {
     const wrapper = mount(App, { global })
     await wrapper.get('[data-testid="filter-score-tab"]').trigger('click')
-    await wrapper.get('[data-testid="filter-metal-progress"] [data-testid="progress-min"]').setValue('300')
+    wrapper.getComponent(ProgressFilter).vm.$emit('update:modelValue', [300, 300])
     await wrapper.get('[data-testid="filter-project-tab"]').trigger('click')
     expect(wrapper.find('[data-testid="filter-projects-only"]').exists()).toBe(false)
     await settle()
@@ -214,7 +240,7 @@ describe('explorer workflows', () => {
       for (const id of ids) {
         await wrapper.get(`[data-testid="lookup-${target}"]`).setValue(term)
         await settle()
-        await wrapper.get(`[data-testid="lookup-${target}-option-${id}"]`).trigger('click')
+        await new DOMWrapper(document.body).get(`[data-testid="lookup-${target}-option-${id}"]`).trigger('click')
       }
     }
     await wrapper.get('[data-testid="filter-language-tab"]').trigger('click')
@@ -244,7 +270,7 @@ describe('explorer workflows', () => {
     expect(wrapper.find('[data-testid="filters-clear-all"]').exists()).toBe(false)
     await wrapper.get('[data-testid="response-filter-project"]').trigger('click')
     await wrapper.get('[data-testid="filter-score-tab"]').trigger('click')
-    await wrapper.get('[data-testid="filter-metal-progress"] [data-testid="progress-min"]').setValue('300')
+    wrapper.getComponent(ProgressFilter).vm.$emit('update:modelValue', [300, 300])
     await settle()
     const request = fetch.mock.calls.filter(([url]) => url.startsWith('/api/search?')).at(-1)![0]
     const params = new URL(request, 'https://example.test').searchParams
@@ -256,7 +282,7 @@ describe('explorer workflows', () => {
     expect(groupCleared.get('q')).toBe('timestamps')
     expect(groupCleared.get('project')).toBe(String(answer.project_id))
     expect(groupCleared.has('gteq')).toBe(false)
-    await wrapper.get('[data-testid="filter-metal-progress"] [data-testid="progress-min"]').setValue('300')
+    wrapper.getComponent(ProgressFilter).vm.$emit('update:modelValue', [300, 300])
     await settle()
     await wrapper.get('[data-testid="filters-clear-all"]').trigger('click')
     await settle()

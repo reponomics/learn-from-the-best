@@ -1,17 +1,26 @@
 import { createApp } from 'vue'
-import PrimeVue from 'primevue/config'
 import App from './App.vue'
 import '@fontsource-variable/newsreader/standard.css'
 import '@fontsource-variable/newsreader/standard-italic.css'
-import '@fontsource/courier-prime/400.css'
-import '@fontsource/courier-prime/700.css'
 import './style.css'
+import 'element-plus/es/components/select/style/css'
+import 'element-plus/es/components/option-group/style/css'
+import 'element-plus/es/components/autocomplete/style/css'
+import 'element-plus/es/components/dialog/style/css'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/tabs/style/css'
+import 'element-plus/es/components/checkbox/style/css'
+import 'element-plus/es/components/radio-group/style/css'
+import 'element-plus/es/components/radio-button/style/css'
+import 'element-plus/es/components/date-picker/style/css'
+import 'element-plus/es/components/slider/style/css'
+import 'element-plus/es/components/switch/style/css'
+import 'element-plus/es/components/tooltip/style/css'
+import 'element-plus/es/components/input-number/style/css'
+import 'element-plus/es/components/tag/style/css'
+import 'element-plus/es/components/segmented/style/css'
+import 'element-plus/es/components/input/style/css'
+import './element-theme.css'
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- vue-tsc resolves this SFC import; ESLint's TS project service cannot.
-createApp(App).use(PrimeVue, {
-  unstyled: true,
-  pt: {
-    select: { overlay: { class: 'select-overlay' } },
-    dialog: { mask: { class: 'overlay-mask' } },
-  },
-}).mount('#app')
+createApp(App).mount('#app')

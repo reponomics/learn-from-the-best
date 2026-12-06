@@ -10,6 +10,7 @@
 !scripts/project_finder.py
 !scripts/project_dates.py
 !scripts/project_query.py
+!scripts/project_attribution.py
 !scripts/assessment_tracks.py
 !scripts/project_languages.py
 !scripts/web_assets.py
@@ -41,6 +42,10 @@ web/node_modules/
 !vite.config.*
 !data/
 !data/search.sqlite
+!data/search.refresh.json
+!data/capture/
+!data/capture/projects.json.gz
+!data/capture/acquisition.json
 
 !third_party/
 !third_party/CDLA-Permissive-2.0/
