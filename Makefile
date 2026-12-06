@@ -8,7 +8,7 @@ PIP ?= $(PYTHON) -m pip
 RUFF ?= $(PYTHON) -m ruff
 MYPY ?= $(PYTHON) -m mypy
 COVERAGE ?= $(PYTHON) -m coverage
-ACTIONLINT ?= actionlint
+ZIZMOR ?= zizmor
 FUZZ_TARGET ?= project_conditions
 FUZZ_SECONDS ?= 60
 FUZZ_OUTPUT ?= output/fuzz/$(FUZZ_TARGET)
@@ -49,7 +49,7 @@ FINDING_EXPORT_FLAGS = $(if $(filter true,$(AGGREGATE_ONLY)),--aggregate-only,)
 .PHONY: fetch check-count refresh refresh-index refresh-key smoke container-check deploy-image setup-catalog catalog-refresh catalog-check
 .PHONY: setup-python-dev setup-dev check lint typecheck coverage python-check python-lint python-typecheck python-typecheck-strict python-coverage frontend-check frontend-lint frontend-typecheck
 .PHONY: research-hurdles research-test findings-publish research-languages findings-refresh finding-requirements finding-languages finding-mappings finding-coupling finding-mentions
-.PHONY: workflow-lint setup-fuzz fuzz
+.PHONY: workflow-security setup-fuzz fuzz
 .PHONY: data-download capture-package
 
 help: ## List available targets
@@ -79,8 +79,8 @@ fuzz: ## Fuzz FUZZ_TARGET for FUZZ_SECONDS, retaining corpus and crash inputs un
 		-artifact_prefix="$(FUZZ_OUTPUT)/crashes/" >"$(FUZZ_OUTPUT)/run.log" 2>&1 || status=$$?; \
 	cat "$(FUZZ_OUTPUT)/run.log"; exit $$status
 
-workflow-lint: ## Check GitHub Actions workflows with an installed actionlint
-	$(ACTIONLINT) .github/workflows/*.yml
+workflow-security: ## Audit GitHub Actions security with an installed zizmor
+	$(ZIZMOR) --strict-collection .
 
 setup-dev: setup-python-dev frontend-install ## Install development dependencies and fetch the upstream criterion catalog
 	$(MAKE) catalog-refresh

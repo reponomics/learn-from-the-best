@@ -53,7 +53,7 @@ For frontend work, leave the Python server running and run `make frontend-dev` i
 
 ## Check changes
 
-Run `make check` for the Python and frontend quality checks. Use `make python-check`, `make frontend-check`, or `make research-test` while iterating on the corresponding parts of the project. Workflow changes can be checked with `make workflow-lint` if `actionlint` is installed. [Continuous integration](docs/CI.md) describes the checks and pull request workflow. [Findings](findings/README.md) documents the study runners and analysis-specific checks.
+Run `make check` for the Python and frontend quality checks. Use `make python-check`, `make frontend-check`, or `make research-test` while iterating on the corresponding parts of the project. Workflow changes can be checked with `make workflow-security` if `zizmor` is installed. [Continuous integration](docs/CI.md) describes the checks and pull request workflow. [Findings](findings/README.md) documents the study runners and analysis-specific checks.
 
 If a check cannot be run, explain why in the pull request.
 
