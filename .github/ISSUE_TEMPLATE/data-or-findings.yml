@@ -1,28 +1,26 @@
 name: Data or Findings problem
-description: Report an incorrect count, a misattributed response, or a questionable interpretation in a Finding
+description: Notify us of general calculation errors, unclear presentation of assessment data, or mistakes in one of the Findings
 body:
   - type: markdown
     attributes:
       value: |
-        Do not publish vulnerability details in this issue. Use [the private reporting instructions](https://github.com/reponomics/learn-from-the-best/security/policy).
-
         This project republishes assessment data from [bestpractices.dev](https://www.bestpractices.dev). If an assessment's own answers are wrong, the project's maintainers can correct them on bestpractices.dev. Use this form when our search results or Findings misrepresent the upstream data, or when a method or conclusion seems wrong.
   - type: input
     id: location
     attributes:
       label: Where did you see it?
-      description: A Finding name, a page URL, or the search query and filters you used.
+      description: A Finding name, a section, or the search query and filters you used.
     validations:
       required: true
   - type: textarea
     id: problem
     attributes:
       label: What looks wrong?
-      description: Describe the count, attribution, or interpretation you question, and what you expected.
+      description: Describe the calculation, attribution, or presentation you believe is in error, and what you expected.
     validations:
       required: true
   - type: textarea
     id: evidence
     attributes:
-      label: Supporting evidence
+      label: Supporting details
       description: Links to the bestpractices.dev assessment, criterion wording, or your own calculation, if available.

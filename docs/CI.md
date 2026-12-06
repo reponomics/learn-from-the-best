@@ -1,34 +1,17 @@
-# Continuous integration
+# CI policy
 
-Changes to `main` go through a pull request and a squash merge. The CI workflow checks Python 3.12 and 3.13 and Node.js 24. Follow [contributor development setup](../CONTRIBUTING.md), then run `make check` to run the application checks locally. `make workflow-lint` checks workflow syntax and expressions with an installed `actionlint`; its executable can be overridden with `ACTIONLINT`.
+## Least privilege
 
-## Checks and reports
+Workflows default to read-only GitHub permissions. Additional permissions are granted only to jobs that need them. OIDC authenticates Codecov uploads and Scorecard publication without stored upload tokens. Pull request checks receive no deployment credentials and do not execute contribution code through `pull_request_target`.
 
-| Check | When it runs | Result |
-| --- | --- | --- |
-| Application CI | Pushes, pull requests, and the refresh workflow | Lint, types, tests, coverage floors, frontend build, and workflow lint must pass. |
-| OSV Scanner | Pull requests; full scans on `main` pushes, merge queues, manual runs, and daily at 08:29 UTC | Pull requests fail on newly introduced known vulnerabilities. Full scans fail on any known vulnerability. Incomplete scans also fail. |
-| CodeQL | Pull requests, `main` pushes, manual runs, and Mondays at 05:17 UTC | Advanced configuration analyzes Python, JavaScript/TypeScript including Vue, and GitHub Actions using the `security-extended` query suite. Results appear in GitHub code scanning. |
-| Scorecard | `main` pushes, branch protection changes, manual runs on `main`, and Tuesdays at 09:41 UTC | Repository-practice findings are retained as a SARIF artifact and uploaded to code scanning when available. There is no aggregate-score threshold or external results publication. |
-| Fuzz testing | Pull requests and `main` pushes; longer campaigns on Sundays at 04:41 UTC and manual runs | Coverage-guided synthetic-input campaigns fail on crashes or invariant violations. See the [targets, reproduction commands, and corpus policy](../fuzz/README.md). |
-| Codecov | After successful CI for a pull request or a push to `main` | Separate Python and TypeScript coverage reports and informational coverage changes. Local coverage floors remain enforced by CI. |
+## Validation and reporting
 
-The OSV and CodeQL schedules also check for newly disclosed vulnerabilities or updated analysis rules when source code has not changed. Review findings individually; a successful scanner execution does not mean its report contains no findings. OSV explicitly gates on its vulnerability results, while CodeQL and Scorecard publish findings for review.
+Application checks enforce lint, types, tests, coverage floors, and frontend builds. OSV gates dependency vulnerabilities; CodeQL and zizmor report security findings for code-scanning enforcement. Fuzz tests fail on crashes or invariant violations. Scheduled scans reassess the repository between code changes. Scorecard results and Codecov comparisons are informational.
 
-## Service configuration
+## Dependency and exception policy
 
-GitHub code scanning is available for public repositories and for private repositories with GitHub Code Security enabled. For a private repository with that service enabled, set the Actions repository variable `CODE_SCANNING_ENABLED=true`. Without access, the CodeQL workflow reports that analysis did not run and its completion check fails; OSV and Scorecard still run and retain their reports without uploading to code scanning. Public repositories enable those analyses and uploads automatically. Use advanced CodeQL setup with the committed workflow; do not enable a competing default setup.
+External actions and reusable workflows are pinned to full commit SHAs. Dependabot checks daily with a seven-day cooldown for routine updates; security updates are exempt. Maintainers review dependency changes and CI results before merging, including nested actions when replacing reusable workflows.
 
-Install the [Codecov GitHub App](https://github.com/apps/codecov) for the repository and enable it in Codecov. Uploads authenticate with GitHub OIDC and do not require a stored Codecov upload token. The uploader consumes artifacts from the completed CI run in a separate job, with explicit commit association. It does not execute application code. Upload failures are reported as failures, while coverage changes are informational. The coverage workflow must be present on the default branch before GitHub can trigger it from a completed CI run.
+Scanner suppressions must document their scope, rationale, and conditions for review.
 
-Required status checks must correspond to jobs that actually run on pull requests. The application checks are named `Python 3.12 — lint, types, tests and coverage`, `Python 3.13 — lint, types, tests and coverage`, and `TypeScript and Vue — lint, types, tests, coverage and build`. The `quality / …` variants belong to the deployment workflow and must not be required for PR merging.
-
-For scanner status checks, select `CodeQL scan` and `OSV scan` from GitHub Actions. These stable completion checks fail if a required analysis fails, is cancelled, or is unexpectedly skipped. `CodeQL scan` requires all three language analyses; `OSV scan` requires the PR differential scan or the full scan, according to the triggering event. The individual analysis jobs are diagnostic details and do not need separate required status checks. Configure the ruleset's code-scanning requirement for `CodeQL` and `osv-scanner` to enforce alert severity; CodeQL's completion check verifies successful analysis, not the absence of alerts.
-
-Also require `Workflow lint`, `Fuzz project_conditions`, and `Fuzz origin_auth`, with GitHub Actions as the expected source. Scorecard and Codecov remain informational.
-
-## Permissions and maintenance
-
-Workflow defaults are read-only. Code-scanning jobs request `security-events: write` for SARIF uploads; the Codecov uploader requests `id-token: write` for OIDC. Repository metadata and artifact reads are limited to the jobs that need them. Pull request code is not executed through `pull_request_target`, and these checks do not receive deployment credentials.
-
-External actions and reusable workflows use full commit pins; the workflow linter image uses an immutable digest. Dependabot checks weekly for GitHub Actions, npm, and Python updates. Minor and patch version updates are grouped by ecosystem; major version updates remain separate. Security updates use separate groups per ecosystem. Maintainers review update PRs and their checks before squash merging. Preserve version comments when updating pins, and inspect nested actions when replacing reusable workflows. Scanner suppressions, if needed, should identify the advisory, applicability decision, and review condition rather than disabling the scan.
+See [maintenance](MAINTENANCE.md) for service configuration and required checks, and [Contributing](../CONTRIBUTING.md#check-changes) for local checks.

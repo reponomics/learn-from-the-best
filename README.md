@@ -1,5 +1,7 @@
 # Learn from the BEST
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/reponomics/learn-from-the-best/badge)](https://scorecard.dev/viewer/?uri=github.com/reponomics/learn-from-the-best)
+
 _This is an independent community project. Not affiliated with or endorsed by OpenSSF._
 
 Explore the Open Source Security Foundation's (OpenSSF) [Best Practices badge](https://www.bestpractices.dev) public data, from individual responses to patterns across projects.

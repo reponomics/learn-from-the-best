@@ -3,7 +3,10 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: '17 9 * * *'
+    cooldown:
+      default-days: 7
     groups:
       actions-minor-patch:
         applies-to: version-updates
@@ -15,7 +18,10 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: '17 9 * * *'
+    cooldown:
+      default-days: 7
     groups:
       npm-minor-patch:
         applies-to: version-updates
@@ -27,7 +33,10 @@ updates:
   - package-ecosystem: pip
     directory: /
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: '17 9 * * *'
+    cooldown:
+      default-days: 7
     groups:
       python-minor-patch:
         applies-to: version-updates

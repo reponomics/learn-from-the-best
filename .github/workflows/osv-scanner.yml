@@ -24,13 +24,13 @@ jobs:
     permissions:
       contents: read
       actions: read
-      # Required by the upstream reusable workflow; uploads remain conditional.
+      # Required by the upstream reusable workflow for SARIF uploads.
       security-events: write
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
     with:
       runs-on: ubuntu-24.04
       fail-on-vuln: true
-      upload-sarif: ${{ !github.event.repository.private || vars.CODE_SCANNING_ENABLED == 'true' }}
+      upload-sarif: true
 
   full:
     name: Scan all dependencies
@@ -43,7 +43,7 @@ jobs:
     with:
       runs-on: ubuntu-24.04
       fail-on-vuln: true
-      upload-sarif: ${{ !github.event.repository.private || vars.CODE_SCANNING_ENABLED == 'true' }}
+      upload-sarif: true
 
   complete:
     name: OSV scan

@@ -6,7 +6,7 @@ Both deployment workflows test the application, prepare its data, check the cont
 
 The workflows share one production concurrency group. Both accept deployments only from the default branch and use the `FLY_APP_NAME` and `FLY_API_TOKEN` repository secrets.
 
-See [continuous integration](CI.md) for application checks, security scanning, coverage reporting, and the pull request workflow.
+See [Maintenance](MAINTENANCE.md) for CI services and required checks.
 
 ## Generated criterion catalog
 
@@ -45,7 +45,7 @@ Before this workflow can be used, run the normal refresh workflow once with Find
 
 ## Local research data and image retention
 
-Contributors with Fly access can [download the hosted capture](../CONTRIBUTING.md#download-the-hosted-capture) into a fresh local directory. The download checks the decompressed capture against its recorded checksum and project count, and preserves the acquisition metadata. It uses a temporary, unstarted container to extract files; it does not execute the deployed application.
+Maintainers with Fly access can [download the hosted capture](MAINTENANCE.md#download-the-hosted-snapshot) into a fresh local directory. The download checks the decompressed capture against its recorded checksum and project count, and preserves the acquisition metadata. It uses a temporary, unstarted container to extract files; it does not execute the deployed application.
 
 Current captures remain available through the images used by the deployed Machines. Older registry images may retain earlier captures, databases, and Findings; this repository does not set a maximum age or automatically purge those images. This is private operational storage, separate from GitHub Actions artifacts. Both deployment workflows retain only operational metadata as Actions artifacts for 30 days, without captures, databases, or response-bearing Findings bundles.
 

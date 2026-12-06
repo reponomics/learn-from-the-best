@@ -1,5 +1,5 @@
 name: Bug report
-description: Report something in the application or tooling that does not work as expected
+description: Report a problem with the functionality of the web application or developer tooling
 body:
   - type: markdown
     attributes:
@@ -16,13 +16,8 @@ body:
     attributes:
       label: How can we see the problem?
       description: Share the steps, the search query or filters you used, a page URL, or the make target you ran.
-  - type: input
-    id: environment
-    attributes:
-      label: Where did it happen?
-      description: The public site, or a local checkout (give the commit and your OS, Python and Node versions if relevant).
   - type: textarea
     id: logs
     attributes:
       label: Screenshots or output
-      description: Add any evidence that would help us investigate. Check that it does not reveal credentials or private data.
+      description: Add any evidence that would help us investigate. Please do not share any credentials or private data.

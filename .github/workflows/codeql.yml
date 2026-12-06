@@ -17,24 +17,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  availability:
-    name: CodeQL availability notice
-    if: github.event.repository.private && vars.CODE_SCANNING_ENABLED != 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Explain code scanning availability
-        run: |
-          echo '::notice::CodeQL did not run. Private repositories require GitHub Code Security. After enabling it, set CODE_SCANNING_ENABLED=true; public repositories run automatically.'
-          echo 'CodeQL analysis is unavailable while this repository is private without GitHub Code Security. Enable the service and set CODE_SCANNING_ENABLED=true, or publish the repository to enable analysis automatically.' >> "$GITHUB_STEP_SUMMARY"
-
   analyze:
     name: Analyze ${{ matrix.label }}
-    if: github.event.repository.private == false || vars.CODE_SCANNING_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      actions: read # CodeQL reads workflow metadata to identify private-repository analyses.
+      actions: read # CodeQL reads workflow metadata.
       contents: read
       security-events: write
     strategy:
