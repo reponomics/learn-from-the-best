@@ -1,21 +1,16 @@
 name: Documentation correction
 description: Help us improve an explanation in the README, docs, or a Finding write-up
 body:
-  - type: markdown
-    attributes:
-      value: "Do not publish vulnerability details in this issue. Use [the private reporting instructions](https://github.com/reponomics/learn-from-the-best/security/policy)."
   - type: input
     id: location
     attributes:
-      label: Where were you looking?
-      description: Give a page URL, file path, or section title. For a missing topic, say where you looked for it.
-    validations:
-      required: true
+      label: Where did you encounter the problem?
+      description: For instance, a section name, a repo file path.
   - type: textarea
     id: problem
     attributes:
-      label: What prevented you from using the documentation?
-      description: Identify the inaccurate statement, missing explanation, broken link, or confusing passage.
+      label: Tell us about the issue you encountered.
+      description: For instance, an inaccurate piece of documentation, a missing explanation, broken links, or a confusing passage.
     validations:
       required: true
   - type: textarea

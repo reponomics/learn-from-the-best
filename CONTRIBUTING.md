@@ -1,8 +1,6 @@
 # Contributing
 
-Code, documentation, bug reports, data and Findings corrections, and ideas for new searches or research questions are welcome.
-
-These instructions prepare a local environment for developing and testing changes to the hosted application. Production operations are documented separately in [Deployment](docs/DEPLOYMENT.md).
+Thank you for taking the time to contribute to this project, and for reading this document. This project welcomes contributions of all sorts, including: code, documentation, bug reports, data and Findings corrections, and ideas for new searches or research questions.
 
 ## Before starting
 
@@ -10,11 +8,12 @@ These instructions prepare a local environment for developing and testing change
 - For a larger change, such as a new Finding or a change to search semantics, open an issue first so the approach can be discussed before you invest in it.
 - Report security vulnerabilities through the confidential route in [SECURITY.md](SECURITY.md), not in a public issue.
 - Follow the [Code of Conduct](CODE_OF_CONDUCT.md) in every project space.
-- Questions about using the site belong in [Discussions](https://github.com/reponomics/learn-from-the-best/discussions).
+- Contributions are made in accordance with the [Developer Certificate of Origin (DCO v1.1)](docs/DCO.txt), which asserts that you have the right to submit the contents of your contribution.
+- All commits must be cryptographically signed.
 
 ## Set up local data and run the application
 
-Use Python 3.12 or later and Node 24 with npm. From the repository root:
+Use Python 3.12 or later and Node 24 with npm. For the time being, development processes require you to download the full BadgeApp (bestpractices.dev) dataset, which is over 200MB. It takes about 15 minutes to retrieve the full dataset, as requests are spaced at least one second apart. The following commands handle installation of the projects development dependencies, and retrieval of the upstream dataset. From the repository root:
 
 ```sh
 make setup-dev
@@ -32,20 +31,6 @@ make refresh-index findings-refresh SNAPSHOT=path/to/projects.json
 ```
 
 Keep the matching `acquisition.json` alongside it, then run `make serve`. Local code changes do not require another acquisition; rebuild the index or Findings when their inputs or implementation change.
-
-### Download the hosted capture
-
-With access to the hosted app's private Fly registry, you can reuse its current capture instead of running `make fetch`. Install the Fly CLI and Docker, start Docker, and use an authenticated Fly session or supply `FLY_API_TOKEN` through your environment. After `make setup-dev`, run:
-
-```sh
-make data-download APP=YOUR_APP_NAME SNAPSHOT_DIR=data/raw/from-service
-make refresh-index findings-refresh SNAPSHOT=data/raw/from-service/projects.json
-make serve
-```
-
-The target authenticates Docker through the Fly CLI, pulls the deployed image, and extracts and validates its capture. It writes `projects.json` and the original `acquisition.json` into the requested directory. Choose a new directory for each download; existing destinations are never overwritten. Downloading the same deployed image gives the same capture, not newer upstream data. The transfer may be faster than downloading the records through the API, but a first pull also downloads the other image layers.
-
-The deployed image must contain a packaged capture for this download to work. Otherwise, use `make fetch` or an existing export. See [deployment operations](docs/DEPLOYMENT.md) for the GitHub workflows and image retention.
 
 ## Frontend development
 

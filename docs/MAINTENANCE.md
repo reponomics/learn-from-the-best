@@ -1,10 +1,10 @@
 # Maintenance
 
-Operational reference for maintainers. See [CI policy](CI.md) for security commitments and [Deployment](DEPLOYMENT.md) for releases, refreshes, credentials, and image retention.
+Operational reference for maintainers.
 
 ## Required checks
 
-The intended ruleset configuration requires these GitHub Actions checks:
+The ruleset configuration requires these GitHub Actions checks:
 
 - `Python 3.12 — lint, types, tests and coverage`
 - `Python 3.13 — lint, types, tests and coverage`

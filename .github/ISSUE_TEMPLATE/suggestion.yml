@@ -1,14 +1,11 @@
 name: Suggestion
 description: Propose a feature, a search capability, or a research question
 body:
-  - type: markdown
-    attributes:
-      value: "Do not publish vulnerability details in this issue. Use [the private reporting instructions](https://github.com/reponomics/learn-from-the-best/security/policy)."
   - type: textarea
     id: need
     attributes:
-      label: What benefit would this bring?
-      description: Describe the task, question, or difficulty that motivates your suggestion and who it would help.
+      label: Description
+      description: Describe the task, question, or difficulty that motivates your suggestion and how it would help.
     validations:
       required: true
   - type: textarea
