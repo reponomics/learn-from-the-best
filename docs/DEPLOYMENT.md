@@ -1,12 +1,28 @@
 # Deployment
 
-The hosted application runs on Fly behind Cloudflare. The refresh workflow tests the application, prepares its data, checks the container, deploys it, and verifies the public site. Application-only deployments can reuse the existing database, catalog, and Findings publication.
+This document describes maintainer operations for [best.reponomics.org](https://best.reponomics.org), hosted on Fly behind Cloudflare. Container images are operational artifacts for that service. For local contributor setup, see [Contributing](../CONTRIBUTING.md).
+
+Both deployment workflows test the application, prepare its data, check the container, deploy it, and verify the public site. Each image includes a database and its validation manifest, criterion catalog, Findings publication, and the matching raw capture compressed as `projects.json.gz` with its original `acquisition.json`. The capture is available through authenticated access to the private image; it is not served by the website or API.
+
+The workflows share one production concurrency group. Both accept deployments only from the default branch and use the `FLY_APP_NAME` and `FLY_API_TOKEN` repository secrets.
 
 See [continuous integration](CI.md) for application checks, security scanning, coverage reporting, and the pull request workflow.
 
+## Generated criterion catalog
+
+`catalog/` contains generated, Git-ignored inputs for criterion wording and search filters. Run `make setup-catalog` to install the generator dependencies, then `make catalog-refresh` to generate the files from the OpenSSF Best Practices badge repository’s `production` branch. Set `CATALOG_REVISION` to use a specific source commit. `make catalog-check` validates the generated files without network access.
+
+| File | Operational role |
+| --- | --- |
+| `criteria.json` | Criterion definitions, wording, aliases, categories, and display order used by the application and search index. |
+| `source.json` | Source revision and hashes used to validate the catalog and determine whether the search index can be reused. |
+| `LICENSE.txt` | Copied source license notice, included and validated with the catalog. |
+
+Deployment images include all three files. The workflow for deploying with captured data restores them from the deployed image. The separate [reviewed Findings catalog](../findings/catalog/README.md) fixes the definitions used by the analyses and is not changed by `make catalog-refresh`.
+
 ## Refresh controls
 
-The [refresh workflow](../.github/workflows/refresh.yml) runs daily at 07:23 UTC. By default, it refreshes the search database and recalculates Findings from the same capture.
+The [refresh workflow](../.github/workflows/refresh.yml) is scheduled daily at 07:23 UTC. By default, it refreshes the search database and recalculates Findings from the same capture.
 
 | Run | Findings selection |
 | --- | --- |
@@ -16,6 +32,22 @@ The [refresh workflow](../.github/workflows/refresh.yml) runs daily at 07:23 UTC
 Set the variable under **Settings → Secrets and variables → Actions → Variables**. It is an ordinary configuration variable, not a secret. Set it to `false` to suspend scheduled Findings recalculation while keeping daily data refreshes; delete it or set it to `true` to resume.
 
 A data-only refresh restores the current Findings publication from the deployed image and retains its retrieval and analysis dates. The first deployment must recalculate Findings because there is no publication to restore. A requested recalculation that fails stops deployment; it does not silently fall back to older Findings.
+
+## Deploy application or Findings changes using captured data
+
+Run **Deploy using captured data** from GitHub Actions after merging changes to the default branch. Leave **Recalculate Findings from the deployed capture** unchecked for application changes that should retain the current Findings; check it to run all study implementations from the selected code against the deployed capture.
+
+The workflow identifies the immutable image used by the service Machines and retrieves its capture, database, validation manifest, and catalog. All service Machines must agree on that image. When retaining Findings, it copies the selected publication from the same image. It validates the restored files before building and smoke-testing the new image. A compatible search index is reused; changes to index inputs rebuild it from the restored capture. No assessments are downloaded from the OpenSSF Best Practices badge API.
+
+Reusing a capture preserves its original retrieval interval. Recalculating Findings records a new analysis time against that interval; merely redeploying does not change either date. Retrieval and analysis failures stop deployment and leave the existing site running.
+
+Before this workflow can be used, run the normal refresh workflow once with Findings recalculation enabled to deploy an image containing the compressed capture and database manifest. Older images without those files produce an actionable error; the reuse workflow does not silently download a replacement capture. Adding a study requires registering its runner and publication validation in the analysis pipeline before selecting recalculation.
+
+## Local research data and image retention
+
+Contributors with Fly access can [download the hosted capture](../CONTRIBUTING.md#download-the-hosted-capture) into a fresh local directory. The download checks the decompressed capture against its recorded checksum and project count, and preserves the acquisition metadata. It uses a temporary, unstarted container to extract files; it does not execute the deployed application.
+
+Current captures remain available through the images used by the deployed Machines. Older registry images may retain earlier captures, databases, and Findings; this repository does not set a maximum age or automatically purge those images. This is private operational storage, separate from GitHub Actions artifacts. Both deployment workflows retain only operational metadata as Actions artifacts for 30 days, without captures, databases, or response-bearing Findings bundles.
 
 ## Availability
 
@@ -46,5 +78,7 @@ For a manual deployment, run the same checks against its matching local artifact
 ```sh
 make smoke BASE_URL=https://PUBLIC_HOSTNAME ORIGIN_URL=https://FLY_APP_NAME.fly.dev
 ```
+
+Local image builds require `SNAPSHOT` to identify the capture used by `DATABASE`. `make container-build` validates and compresses that capture before Docker copies it into the image; it refuses mismatched data. Application deployments normally use the GitHub workflow above.
 
 The smoke check does not need the origin secret. Local container checks omit `ORIGIN_URL` and do not require Cloudflare. The repository's deployment credentials are the GitHub Actions secrets `FLY_APP_NAME` and `FLY_API_TOKEN`; the origin secret stays in Cloudflare and Fly.

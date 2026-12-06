@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { handleTabNavigation } from '../tab-keyboard'
 import { computed, nextTick, ref, watch } from 'vue'
+import { ElButton, ElCheckbox, ElDatePicker, ElRadioButton, ElRadioGroup, ElTabs, ElTabPane } from 'element-plus'
 import ProgressFilter from './ProgressFilter.vue'
 import LookupField from './LookupField.vue'
 import CategoryFilter from './CategoryFilter.vue'
+import SelectionChip from './SelectionChip.vue'
 import { filterGroups } from '../filter-groups'
 import { categoryLabel, rangeLabel } from '../search'
 import type { Filters, Suggestion, SeriesSelection } from '../types'
@@ -17,7 +20,6 @@ watch(() => [props.filters.criteria.length, props.filters.languages.length, prop
   await nextTick()
   root.value?.querySelector<HTMLElement>('.selection-row > .picked:last-of-type')?.scrollIntoView?.({ block: 'nearest', inline: 'end' })
 })
-const tablist = ref<HTMLElement>()
 const terms = ref({ criterion: '', language: '', project: '' })
 const commonLanguages = ['C', 'C++', 'Go', 'Java', 'JavaScript', 'Python', 'Rust', 'TypeScript']
 const series = [
@@ -63,14 +65,6 @@ function clearGroup(index: number) {
   const values: Partial<Filters>[] = [{ metalLevel: 'all', baselineLevel: 'all' }, { metal: null, baseline: null, baselineAnswered: '' }, { criteria: [], categories: [] }, { languages: [] }, { projects: [] }, { dateField: 'updated_at', dateFrom: '', dateTo: '' }]
   patch(values[index])
 }
-async function move(event: KeyboardEvent) {
-  const moves: Record<string, number> = { ArrowRight: (active.value + 1) % groups.length, ArrowLeft: (active.value + groups.length - 1) % groups.length, Home: 0, End: groups.length - 1 }
-  const next = moves[event.key]
-  if (next === undefined) return
-  event.preventDefault(); active.value = next
-  await nextTick()
-  tablist.value?.querySelectorAll<HTMLButtonElement>('[role=tab]')[next]?.focus()
-}
 function choose(option: Suggestion) {
   if (option.criterion) {
     const criterion = option.criterion
@@ -97,131 +91,313 @@ function language(label: string) {
 </script>
 <template>
   <div ref="root" class="inline-filters" data-testid="filters">
-    <div class="filter-heading">
-      <span class="groups-label">Narrow by</span>
-      <div ref="tablist" class="filter-tabs" role="tablist" data-testid="filter-tabs" aria-label="Narrow by" @keydown="move">
-        <button v-for="(group, index) in groups" :id="`filter-tab-${index}`" :key="group" :data-testid="`filter-${groupIds[index]}-tab`" type="button" role="tab" :aria-selected="active === index" :tabindex="active === index ? 0 : -1" :aria-controls="`filter-panel-${index}`" :aria-label="groupValues[index] ? `${group}, set: ${groupValues[index]}` : group" :data-set="Boolean(groupValues[index])" @click="active = index">{{ group }}<span v-if="groupValues[index]" class="set-dot" aria-hidden="true">●</span></button>
-      </div>
+    <div class="filter-toolbar">
+      <slot name="controls" />
       <div class="filter-actions">
-        <span class="group-action"><button v-if="groupValues[active]" type="button" :data-testid="`filter-${groupIds[active]}-clear`" class="text-button" :aria-label="`Clear ${groups[active]?.toLowerCase()}`" @click="clearGroup(active)">Clear</button></span>
-        <span class="all-action"><button v-if="groupValues.some(Boolean) || filters.conditions.length" type="button" data-testid="filters-clear-all" class="text-button" @click="emit('clear-filters')">Clear all</button></span>
+        <span class="group-action"><ElButton
+            v-if="groupValues[active]"
+            :data-testid="`filter-${groupIds[active]}-clear`"
+            text
+            class="text-button"
+            :aria-label="`Clear ${groups[active]?.toLowerCase()}`"
+            :title="`Clear ${groups[active]?.toLowerCase()}`"
+            @click="clearGroup(active)"><span class="action-label">Clear</span><svg class="action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path
+                d="m5 5 10 10M15 5 5 15"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              /></svg></ElButton></span>
+        <span class="all-action"><ElButton
+            v-if="groupValues.some(Boolean) || filters.conditions.length"
+            data-testid="filters-clear-all"
+            text
+            class="text-button"
+            aria-label="Clear all filters"
+            title="Clear all filters"
+            @click="emit('clear-filters')"><span class="action-label">Clear all</span><svg class="action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path
+                d="M4 7a6 6 0 1 1 0 6M4 3v4h4"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              /></svg></ElButton></span>
       </div>
     </div>
-    <section v-for="(group, index) in groups" v-show="active === index" :id="`filter-panel-${index}`" :key="group" role="tabpanel" :aria-labelledby="`filter-tab-${index}`" tabindex="0" class="filter-panel">
-      <template v-if="active === index">
-      <template v-if="index === 0">
-        <div v-if="matching" class="scope-note">Badge series and criterion filters apply to responses. Clear the project query to filter responses.</div>
-        <div v-else class="series-fields">
-          <div v-for="item in series" :key="item.id" class="series-row">
-            <button type="button" class="series-choice" :data-testid="`filter-series-${item.id}`" :aria-label="`${filters[item.key] === 'all' ? 'Uncheck' : 'Check'} all ${item.label} levels`" @click="patch({ [item.key]: filters[item.key] === 'all' ? 'none' : 'all' })">{{ item.label }}</button>
-            <div class="radio-row" role="group" :aria-label="`${item.label} criteria level`">
-              <label v-for="level in item.levels" :key="level.value"><input type="checkbox" :data-testid="`filter-${item.id}-level-${level.value}`" :checked="selected(filters[item.key], level.value)" @change="toggleLevel(item, level.value, ($event.target as HTMLInputElement).checked)"><span>{{ level.label }}</span></label>
+    <div class="filter-content">
+      <span class="filter-icon" title="Narrow by"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path
+            d="M3 4h14l-5.5 6.5V16l-3-1.5v-4L3 4Z"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+          /></svg></span>
+      <ElTabs
+        role="group"
+        @keydown.capture="handleTabNavigation"
+        v-model="active"
+        class="filter-tabs"
+        data-testid="filter-tabs"
+        aria-label="Narrow by"
+      >
+        <ElTabPane v-for="(group, index) in groups" :key="group" :name="index">
+          <template #label><span :data-testid="`filter-${groupIds[index]}-tab`" :data-set="Boolean(groupValues[index])">{{ group
+              }}<span v-if="groupValues[index]" class="filter-set-description">, set: {{ groupValues[index] }}</span><span v-if="groupValues[index]" class="set-dot" aria-hidden="true">●</span></span></template>
+          <section v-if="active === index" class="filter-panel">
+            <template v-if="index === 0">
+              <div v-if="matching" class="scope-note">
+                Badge series and criterion filters apply to responses. Clear the project query to filter responses.
+              </div>
+              <div v-else class="series-fields">
+                <div v-for="item in series" :key="item.id" class="series-row">
+                  <ElButton
+                    text
+                    class="series-choice"
+                    :data-testid="`filter-series-${item.id}`"
+                    :aria-label="`${filters[item.key] === 'all' ? 'Uncheck' : 'Check'} all ${item.label} levels`"
+                    @click="patch({ [item.key]: filters[item.key] === 'all' ? 'none' : 'all' })">{{ item.label }}</ElButton>
+                  <div class="radio-row" role="group" :aria-label="`${item.label} criteria level`">
+                    <ElCheckbox
+                      v-for="level in item.levels"
+                      :key="level.value"
+                      :data-testid="`filter-${item.id}-level-${level.value}`"
+                      :model-value="selected(filters[item.key], level.value)"
+                      @update:model-value="toggleLevel(item, level.value, Boolean($event))">{{ level.label }}</ElCheckbox>
+                  </div>
+                </div>
+              </div>
+            </template>
+            <div v-else-if="index === 1" class="score-rows">
+              <ProgressFilter
+                data-testid="filter-metal-progress"
+                :model-value="filters.metal"
+                label="Metal"
+                gold
+                @update:model-value="patch({ metal: $event })"
+              />
+              <ProgressFilter
+                data-testid="filter-baseline-progress"
+                :model-value="filters.baseline"
+                label="Baseline"
+                @update:model-value="patch({ baseline: $event })"
+              />
             </div>
-          </div>
-        </div>
-      </template>
-      <div v-else-if="index === 1" class="score-rows">
-        <ProgressFilter data-testid="filter-metal-progress" :model-value="filters.metal" label="Metal" gold @update:model-value="patch({ metal: $event })" />
-        <ProgressFilter data-testid="filter-baseline-progress" :model-value="filters.baseline" label="Baseline" @update:model-value="patch({ baseline: $event })" />
-      </div>
-      <div v-else-if="index === 2" class="lookup-panel">
-        <p v-if="matching" class="control-note">Criterion filters apply to responses. Clear the project query to choose a criterion.</p>
-        <template v-else>
-          <div class="criterion-fields">
-            <CategoryFilter :model-value="filters.categories" @update:model-value="patch({ categories: $event })" />
-            <LookupField :categories="filters.categories" id="filter-criterion" v-model="terms.criterion" target="criteria" label="Find a criterion by name or wording" @choose="choose" />
-          </div>
-          <div v-if="filters.categories.length || filters.criteria.length" class="selection-row" aria-label="Selected categories and criteria">
-            <span v-for="category in filters.categories" :key="category" class="picked" data-testid="filter-selection"><span>{{ categoryLabel(category) }}</span><button type="button" :data-testid="`filter-category-remove-${category}`" :aria-label="`Remove category ${categoryLabel(category)}`" @click="patch({ categories: filters.categories.filter(value => value !== category) })">×</button></span>
-            <span v-for="item in filters.criteria" :key="item.id" class="picked" data-testid="filter-selection"><span>{{ item.id }}</span><button type="button" :data-testid="`filter-criterion-remove-${item.id}`" :aria-label="`Remove criterion ${item.id}`" @click="patch({ criteria: filters.criteria.filter(value => value.id !== item.id) })">×</button></span>
-          </div>
-        </template>
-      </div>
-      <div v-else-if="index === 3" class="lookup-panel">
-        <LookupField id="filter-language" v-model="terms.language" target="languages" label="Find a language" @choose="choose" />
-        <div class="selection-row language-chips" data-testid="filter-language-shortcuts" aria-label="Selected and common languages">
-          <span v-for="item in filters.languages" :key="item.id" class="picked" data-testid="filter-selection"><span>{{ item.label }}</span><button type="button" :data-testid="`filter-language-remove-${item.id}`" :aria-label="`Remove language ${item.label}`" @click="patch({ languages: filters.languages.filter(value => value.id !== item.id) })">×</button></span>
-          <button v-for="item in commonLanguages.filter(label => !filters.languages.some(value => value.id === label.toLowerCase()))" :key="item" :data-testid="`filter-language-${item.toLowerCase()}`" type="button" aria-pressed="false" @click="language(item)">{{ item }}</button>
-        </div>
-      </div>
-      <div v-else-if="index === 4" class="lookup-panel">
-        <LookupField id="filter-project" v-model="terms.project" target="projects" label="Find a project" @choose="choose" />
-        <div v-if="filters.projects.length" class="selection-row" aria-label="Selected projects">
-          <span v-for="item in filters.projects" :key="item.id" class="picked" data-testid="filter-selection"><span>{{ item.name || `Project ${item.id}` }}</span><button type="button" :data-testid="`filter-project-remove-${item.id}`" :aria-label="`Remove project ${item.name || `Project ${item.id}`}`" @click="patch({ projects: filters.projects.filter(value => value.id !== item.id) })">×</button></span>
-        </div>
-      </div>
-      <div v-else-if="index === 5" class="date-panel">
-        <fieldset aria-label="Date to filter"><div class="radio-row"><label v-for="option in [{label:'Last updated',value:'updated_at'},{label:'Created',value:'created_at'}]" :key="option.value"><input type="radio" :data-testid="`filter-date-field-${option.value}`" name="date-field" :checked="filters.dateField === option.value" @change="patch({ dateField: option.value as Filters['dateField'] })"><span>{{ option.label }}</span></label></div></fieldset>
-        <div class="date-fields"><label>On or after<input type="date" data-testid="filter-date-from" :value="filters.dateFrom" @input="patch({ dateFrom: ($event.target as HTMLInputElement).value })"></label><label>On or before<input type="date" data-testid="filter-date-to" :value="filters.dateTo" @input="patch({ dateTo: ($event.target as HTMLInputElement).value })"></label></div>
-        <p class="control-note">Both dates included, in UTC.</p>
-      </div>
-      </template>
-    </section>
+            <div v-else-if="index === 2" class="lookup-panel">
+              <p v-if="matching" class="control-note">
+                Criterion filters apply to responses. Clear the project query to choose a criterion.
+              </p>
+              <template v-else>
+                <div class="criterion-fields">
+                  <CategoryFilter
+                    :model-value="filters.categories"
+                    @update:model-value="patch({ categories: $event })"
+                  />
+                  <LookupField
+                    :categories="filters.categories"
+                    id="filter-criterion"
+                    v-model="terms.criterion"
+                    target="criteria"
+                    label="Find a criterion by name or wording"
+                    @choose="choose"
+                  />
+                </div>
+                <div
+                  v-if="filters.categories.length || filters.criteria.length"
+                  class="selection-row"
+                  aria-label="Selected categories and criteria"
+                >
+                  <SelectionChip
+                    v-for="category in filters.categories"
+                    :key="category"
+                    class="picked"
+                    data-testid="filter-selection"
+                    :label="categoryLabel(category)"
+                    :remove-test-id="`filter-category-remove-${category}`"
+                    :remove-label="`Remove category ${categoryLabel(category)}`"
+                    @remove="patch({ categories: filters.categories.filter((value) => value !== category) })"
+                  />
+                  <SelectionChip
+                    v-for="item in filters.criteria"
+                    :key="item.id"
+                    class="picked"
+                    data-testid="filter-selection"
+                    :label="item.id"
+                    :remove-test-id="`filter-criterion-remove-${item.id}`"
+                    :remove-label="`Remove criterion ${item.id}`"
+                    @remove="patch({ criteria: filters.criteria.filter((value) => value.id !== item.id) })"
+                  />
+                </div>
+              </template>
+            </div>
+            <div v-else-if="index === 3" class="lookup-panel">
+              <LookupField
+                id="filter-language"
+                v-model="terms.language"
+                target="languages"
+                label="Find a language"
+                @choose="choose"
+              />
+              <div
+                class="selection-row language-chips"
+                data-testid="filter-language-shortcuts"
+                aria-label="Selected and common languages"
+              >
+                <SelectionChip
+                  v-for="item in filters.languages"
+                  :key="item.id"
+                  class="picked"
+                  data-testid="filter-selection"
+                  :label="item.label"
+                  :remove-test-id="`filter-language-remove-${item.id}`"
+                  :remove-label="`Remove language ${item.label}`"
+                  @remove="patch({ languages: filters.languages.filter((value) => value.id !== item.id) })"
+                />
+                <ElButton
+                  v-for="item in commonLanguages.filter(
+                    (label) => !filters.languages.some((value) => value.id === label.toLowerCase()),
+                  )"
+                  :key="item"
+                  :data-testid="`filter-language-${item.toLowerCase()}`"
+                  aria-pressed="false"
+                  @click="language(item)">{{ item }}</ElButton>
+              </div>
+            </div>
+            <div v-else-if="index === 4" class="lookup-panel">
+              <LookupField
+                id="filter-project"
+                v-model="terms.project"
+                target="projects"
+                label="Find a project"
+                @choose="choose"
+              />
+              <div v-if="filters.projects.length" class="selection-row" aria-label="Selected projects">
+                <SelectionChip
+                  v-for="item in filters.projects"
+                  :key="item.id"
+                  class="picked"
+                  data-testid="filter-selection"
+                  :label="item.name || `Project ${item.id}`"
+                  :remove-test-id="`filter-project-remove-${item.id}`"
+                  :remove-label="`Remove project ${item.name || `Project ${item.id}`}`"
+                  @remove="patch({ projects: filters.projects.filter((value) => value.id !== item.id) })"
+                />
+              </div>
+            </div>
+            <div v-else-if="index === 5" class="date-panel">
+              <ElRadioGroup
+                :model-value="filters.dateField"
+                aria-label="Date to filter"
+                @update:model-value="patch({ dateField: $event as Filters['dateField'] })"
+              >
+                <ElRadioButton value="updated_at" data-testid="filter-date-field-updated_at">Last updated</ElRadioButton>
+                <ElRadioButton value="created_at" data-testid="filter-date-field-created_at">Created</ElRadioButton>
+              </ElRadioGroup>
+              <div class="date-fields">
+                <ElDatePicker
+                  id="filter-date-from"
+                  data-testid="filter-date-from"
+                  :model-value="filters.dateFrom"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  format="YYYY-MM-DD"
+                  placeholder="On or after"
+                  aria-label="On or after"
+                  @update:model-value="patch({ dateFrom: $event || '' })"
+                />
+                <ElDatePicker
+                  id="filter-date-to"
+                  data-testid="filter-date-to"
+                  :model-value="filters.dateTo"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  format="YYYY-MM-DD"
+                  placeholder="On or before"
+                  aria-label="On or before"
+                  @update:model-value="patch({ dateTo: $event || '' })"
+                />
+              </div>
+            </div>
+          </section>
+        </ElTabPane>
+      </ElTabs>
+    </div>
   </div>
 </template>
 <style scoped>
-.inline-filters { --filter-label-width: 88px; --filter-row-gap: var(--space-3); --filter-panel-height: calc(3 * var(--space-7)); margin-top: var(--space-4); font: var(--type-control); }
-.filter-heading { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; grid-template-areas: "label tabs actions"; align-items: center; gap: var(--space-4); border-bottom: 1px solid var(--rr-line); }
-.groups-label { grid-area: label; font-weight: var(--weight-strong); white-space: nowrap; }
-.filter-tabs { grid-area: tabs; display: flex; gap: var(--space-2); min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.filter-tabs button { flex: none; padding: var(--space-2) var(--space-2) var(--space-2) 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--rr-muted); white-space: nowrap; }
-.filter-tabs button[aria-selected=true] { color: var(--rr-ink); border-bottom-color: var(--rr-rule); font-weight: var(--weight-strong); }
-.filter-tabs button { position: relative; }
-.set-dot { position: absolute; right: 0; color: var(--rr-accent); font-size: 10px; vertical-align: 2px; }
+.inline-filters { --filter-label-width: 88px; --filter-row-gap: var(--space-3); --filter-panel-height: 144px; margin-top: var(--space-2); font: var(--type-control); }
+.filter-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 32px; margin-bottom: var(--space-4); }
+.filter-content { position: relative; }
+.filter-icon { position: absolute; left: 0; top: 13px; display: flex; color: var(--rr-muted); }
+.filter-icon svg { width: 18px; height: 18px; }
+.filter-tabs { min-width: 0; }
+.filter-tabs :deep(.el-tabs__header) { margin: 0 0 0 30px; }
+.filter-tabs :deep(.el-tabs__item) { height: 44px; padding-inline: 14px; font-weight: 400; color: var(--rr-muted); }
+.filter-tabs :deep(.el-tabs__item:hover) { color: var(--rr-accent); background: var(--el-color-primary-light-9); }
+.filter-tabs :deep(.el-tabs__item.is-active) { color: var(--rr-ink); font-weight: var(--weight-strong); }
+.filter-tabs :deep(.el-tabs__active-bar) { height: 2px; background: var(--rr-accent); }
+.filter-tabs :deep(.el-tabs__nav-wrap::after) { height: 1px; background: var(--rr-line); }
+.filter-tabs :deep(.el-tabs__item span[data-testid]) { display: inline-flex; align-items: center; gap: 5px; }
+.filter-set-description { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.set-dot { color: var(--rr-accent); font-size: 8px; }
 .text-button { padding: 0; border: 0; background: none; color: var(--rr-accent); font: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.filter-actions { grid-area: actions; display: flex; align-items: center; min-height: 1lh; gap: var(--space-3); white-space: nowrap; }
+.filter-actions { margin-left: auto; display: flex; align-items: center; min-height: 1lh; gap: var(--space-3); white-space: nowrap; }
 .group-action { width: 5ch; min-height: 1lh; }
 .all-action { width: 9ch; min-height: 1lh; }
-/* Center within a shared height, balancing the card's 16px bottom inset above. */
-.filter-panel { display: grid; align-content: center; height: var(--filter-panel-height); padding: var(--space-4) 0 0; outline-offset: 3px; }
-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-legend { padding: 0; margin-bottom: var(--space-1); font-weight: var(--weight-strong); }
+/* Reserve the same space for every filter; chips scroll horizontally. */
+.filter-panel { display: grid; align-content: start; height: var(--filter-panel-height); padding: var(--space-3) var(--space-1) var(--space-1); outline-offset: 3px; }
 .radio-row { display: flex; gap: var(--space-2) var(--space-4); flex-wrap: wrap; }
-.radio-row label, .check { display: inline-flex; gap: var(--space-2); align-items: center; cursor: pointer; }
-input[type=radio], input[type=checkbox] { margin: 0; accent-color: var(--rr-accent); width: 16px; height: 16px; flex: none; }
-input + span { padding-inline: var(--space-1); }
-input:checked + span { background: var(--rr-mark); box-shadow: 0 0 0 var(--space-half) var(--rr-mark); border-radius: 2px; }
-label:has(input:disabled) { color: var(--rr-muted); cursor: default; }
-.series-fields, .score-rows, .lookup-panel, .date-panel { display: grid; gap: var(--space-3); }
+.radio-row :deep(.el-checkbox) { margin-right: 0; height: 32px; }
+.series-fields, .score-rows, .lookup-panel, .date-panel { display: grid; gap: var(--space-2); }
 .series-row { display: grid; grid-template-columns: var(--filter-label-width) minmax(0, 1fr); align-items: start; gap: var(--filter-row-gap); }
 .series-row .radio-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 22rem; }
-.series-choice { justify-self: start; padding: 0; border: 0; background: none; color: var(--rr-ink); font: var(--type-label); }
+.series-choice.el-button { justify-self: start; padding: 0; border: 0; background: none; color: var(--rr-ink); font: var(--type-label); }
 .series-choice:hover { text-decoration: underline; text-underline-offset: 3px; }
 .control-note, .scope-note { margin: 0; font: var(--type-helper); color: var(--rr-muted); }
 .scope-note { max-width: 550px; }
 .lookup-panel { min-width: 0; gap: var(--space-2); }
 .criterion-fields { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); align-items: start; gap: var(--space-2); }
 .selection-row { display: flex; gap: var(--space-2); min-width: 0; align-items: center; overflow-x: auto; padding: var(--space-1); scrollbar-width: thin; }
-.language-chips > button { flex: none; padding: var(--space-half) var(--space-2); font: inherit; border: 1px solid var(--rr-line-strong); background: var(--rr-surface); border-radius: 2px; }
-.picked { display: inline-flex; justify-self: start; align-items: baseline; gap: var(--space-2); padding: var(--space-half) var(--space-1) var(--space-half) var(--space-2); background: var(--rr-mark); border: 1px solid var(--rr-line-strong); border-radius: 2px; flex: none; max-width: 100%; white-space: nowrap; }
-.picked > span { overflow: hidden; text-overflow: ellipsis; }
-.picked button { flex: none; border: 0; padding: 0 var(--space-1); background: none; color: var(--rr-muted); font: inherit; }
+.language-chips > .el-button { margin-left: 0; height: 30px; flex: none; padding: var(--space-half) var(--space-2); font: inherit; border: 1px solid var(--rr-line-strong); background: var(--rr-surface); border-radius: 6px; }
 .date-panel { gap: var(--space-2); }
 .date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 440px; gap: var(--space-4); }
-.date-fields label { display: grid; gap: var(--space-1); min-width: 0; }
-.date-fields input { font: inherit; padding: var(--space-1) var(--space-2); min-width: 0; width: 100%; background: var(--rr-sunk); border: 1px solid var(--rr-line-strong); }
-@media (max-width: 850px) {
-  .filter-heading { grid-template-columns: minmax(0, 1fr) max-content; grid-template-areas: "label actions" "tabs tabs"; gap: var(--space-2) var(--space-4); }
+.date-fields :deep(.el-date-editor) { width: 100%; min-width: 0; }
+.action-icon { display: none; }
+@media (max-width: 760px) {
+  .action-label { display: none; }
+  .action-icon { display: block; width: 18px; height: 18px; }
+  .filter-actions > span { width: 40px; }
+  .filter-actions .el-button { width: 40px; height: 32px; padding: 0; text-decoration: none; }
+  .filter-actions { gap: 0; }
 }
 @media (max-width: 640px) {
+  .filter-panel { align-content: start; }
   .criterion-fields { grid-template-columns: minmax(0, 1fr); }
-  .inline-filters { --filter-row-gap: var(--space-2); --filter-panel-height: calc(4 * var(--space-7)); }
+  .inline-filters { --filter-row-gap: var(--space-2); --filter-panel-height: 144px; }
   .date-fields { gap: var(--space-2); }
   .radio-row { gap: var(--space-2) var(--space-4); }
   .series-row { align-items: center; }
   .series-row .radio-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); }
-  .series-row .radio-row label { display: grid; justify-items: start; gap: var(--space-1); white-space: nowrap; font: var(--type-caption); }
-  .series-row input:checked + span { box-shadow: none; }
+  .series-row :deep(.el-checkbox__label) { padding-left: 5px; font-size: 13px; }
+}
+@media (max-width: 480px) {
+  .inline-filters { --filter-panel-height: 184px; }
 }
 @media (max-width: 360px) {
-  .inline-filters { --filter-panel-height: calc(4 * var(--space-7) + var(--space-6)); }
   .date-fields { grid-template-columns: minmax(0, 1fr); }
   .series-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
-  .series-row .radio-row label { display: inline-flex; }
-  .series-row .radio-row label, .series-choice { font: var(--type-caption); }
+  .series-choice { font: var(--type-caption); }
   .series-choice { font-weight: var(--weight-strong); }
 }
 @media (pointer: coarse) {
+  .inline-filters { --filter-panel-height: 144px; }
   .filter-actions > span { min-height: 44px; }
+  .radio-row :deep(.el-checkbox), .language-chips > .el-button { min-height: 44px; }
+}
+@media (pointer: coarse) and (max-width: 480px) {
+  .inline-filters { --filter-panel-height: 184px; }
+}
+@media (pointer: coarse) and (max-width: 360px) {
+  .inline-filters { --filter-panel-height: 216px; }
 }
 </style>

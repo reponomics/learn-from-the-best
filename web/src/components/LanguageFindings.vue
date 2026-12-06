@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import './finding-layout.css'
+import { ElButton, ElInput } from 'element-plus'
+import FindingSelect from './FindingSelect.vue'
 import { FINDING_TABLE_LIMITS } from '../finding-display'
 import DataProvenance from './DataProvenance.vue'
 import LanguageChart from './LanguageChart.vue'
@@ -50,34 +53,34 @@ function download() {
     </header>
 
     <div class="language-controls">
-      <label>Group projects by<select v-model="grouping" class="grouping-control" data-testid="grouping-control"><option value="highest">Highest badge held</option><option value="cumulative">At least this badge</option></select></label>
-      <label>Languages to compare<select v-model="goldOnly" class="language-scope" data-testid="language-scope"><option :value="true">Represented in Gold</option><option :value="false">All badge holders</option></select></label>
-      <label>Find a language<input v-model="query" type="search" placeholder="e.g. Python" class="language-query" data-testid="language-query"></label>
+      <label>Group projects by<FindingSelect v-model="grouping" class="grouping-control" data-testid="grouping-control" id="grouping-control" label="Group projects by" :options="[{ value: 'highest', label: 'Highest badge held' }, { value: 'cumulative', label: 'At least this badge' }]" /></label>
+      <label>Languages to compare<FindingSelect v-model="goldOnly" class="language-scope" data-testid="language-scope" id="language-scope" label="Languages to compare" :options="[{ value: true, label: 'Represented in Gold' }, { value: false, label: 'All badge holders' }]" /></label>
+      <label>Find a language<ElInput aria-label="Find a language" v-model="query" type="search" placeholder="e.g. Python" class="language-query" data-testid="language-query" /></label>
     </div>
 
     <p v-if="busy" class="language-status" role="status">Reading the language analysis…</p>
-    <div v-if="error" role="alert" class="message language-status">{{ error }} <button data-testid="language-retry" type="button" @click="state.loadSummary">Retry language analysis</button></div>
+    <div v-if="error" role="alert" class="message language-status">{{ error }} <ElButton data-testid="language-retry" native-type="button" @click="state.loadSummary">Retry language analysis</ElButton></div>
     <template v-if="result">
-      <div class="language-summary"><p><strong>{{ result.cohorts.gold.projects.toLocaleString() }} Gold projects</strong>, of which {{ result.cohorts.gold.reported.toLocaleString() }} have a language entry.<span>{{ result.cohorts.gold.labels }} distinct recorded labels, including build formats and annotated names.</span></p><button type="button" class="export-languages" data-testid="export-languages" :disabled="!rows.length" @click="download">Download table</button></div>
+      <div class="language-summary"><p><strong>{{ result.cohorts.gold.projects.toLocaleString() }} Gold projects</strong>, of which {{ result.cohorts.gold.reported.toLocaleString() }} have a language entry.<span>{{ result.cohorts.gold.labels }} distinct recorded labels, including build formats and annotated names.</span></p><ElButton native-type="button" class="export-languages" data-testid="export-languages" :disabled="!rows.length" @click="download">Download table</ElButton></div>
       <LanguageChart v-if="rows.length" :rows="rows" :cohorts="result.cohorts" :grouping="grouping" :sort="sort" :direction="direction" @sort="toggleSort" />
       <p class="grouping-note" data-testid="grouping-note">{{ grouping === 'highest' ? 'Each project appears in one badge group: its highest recorded badge.' : 'Badge groups overlap: Silver and Gold projects also count toward Passing; Gold projects also count toward Silver.' }}</p>
       <p class="table-guide">Each cell shows projects, share of the badge group, and rank. Select a badge heading to rank by that group; select a count to inspect its assessments.</p>
 
       <table v-if="rows.length" class="language-table" data-testid="language-table">
         <caption>{{ goldOnly ? 'Labels represented in Gold' : 'Labels across all badge holders' }}<span v-if="query.trim()"> matching “{{ query.trim() }}”</span>. {{ rows.length }} {{ rows.length === 1 ? 'label' : 'labels' }}<span v-if="visible.length < rows.length">; showing the first {{ visible.length }}</span>.</caption>
-        <thead><tr><th scope="col">Language</th><th v-for="level in languageLevels" :key="level.value" :data-testid="`language-sort-${level.value}`" scope="col" :aria-sort="ariaSort(level.value)"><button type="button" :class="{ 'active-sort': sort === level.value }" :aria-label="sortAction(level.value, `${level.label} projects`)" @click="toggleSort(level.value)">{{ level.label }}<span v-if="sort === level.value" aria-hidden="true"> {{ sortArrow }}</span></button><span class="cohort-size">{{ result.cohorts[level.value].projects.toLocaleString() }} projects</span></th></tr></thead>
+        <thead><tr><th scope="col">Language</th><th v-for="level in languageLevels" :key="level.value" :data-testid="`language-sort-${level.value}`" scope="col" :aria-sort="ariaSort(level.value)"><ElButton native-type="button" :class="{ 'active-sort': sort === level.value }" :aria-label="sortAction(level.value, `${level.label} projects`)" @click="toggleSort(level.value)">{{ level.label }}<span v-if="sort === level.value" aria-hidden="true"> {{ sortArrow }}</span></ElButton><span class="cohort-size">{{ result.cohorts[level.value].projects.toLocaleString() }} projects</span></th></tr></thead>
         <tbody><tr data-testid="language-row" v-for="row in visible" :key="row.id" :class="{ 'selected-language': selected?.id === row.id }">
           <th data-testid="language-label" scope="row">{{ row.label }}</th>
           <td v-for="level in languageLevels" :key="level.value" :data-testid="`language-cell-${level.value}`">
-            <button v-if="row.levels[level.value].projects" type="button" class="language-count" :data-testid="`language-inspect-${row.id}-${level.value}`" :aria-label="`Inspect ${row.levels[level.value].projects} ${level.label} projects reporting ${row.label}`" @click="inspect({ id: row.id, label: row.label, level: level.value })">{{ row.levels[level.value].projects.toLocaleString() }}</button><span v-else class="zero-count">0</span>
+            <ElButton link v-if="row.levels[level.value].projects" native-type="button" class="language-count" :data-testid="`language-inspect-${row.id}-${level.value}`" :aria-label="`Inspect ${row.levels[level.value].projects} ${level.label} projects reporting ${row.label}`" @click="inspect({ id: row.id, label: row.label, level: level.value })">{{ row.levels[level.value].projects.toLocaleString() }}</ElButton><span v-else class="zero-count">0</span>
             <span class="language-share" data-testid="language-share">{{ row.levels[level.value].percent === null ? '—' : `${row.levels[level.value].percent?.toFixed(1)}%` }}</span>
             <span class="share-bar" aria-hidden="true"><i :style="{ width: `${row.levels[level.value].percent || 0}%` }" /></span>
             <span class="language-rank">{{ row.levels[level.value].rank === null ? 'Unranked' : `Rank ${row.levels[level.value].rank}` }}</span>
           </td>
         </tr></tbody>
       </table>
-      <div v-else class="language-empty" data-testid="language-empty"><h3>No language labels match.</h3><p>Try another spelling or include languages from all badge holders.</p><button type="button" @click="query = ''; goldOnly = false">Show all badge-holder languages</button></div>
-      <div v-if="rows.length > FINDING_TABLE_LIMITS.languages" class="all-languages"><button data-testid="language-show-all" type="button" @click="showAll = !showAll">{{ showAll ? `Show first ${FINDING_TABLE_LIMITS.languages}` : `Show all ${rows.length} labels` }}</button></div>
+      <div v-else class="language-empty" data-testid="language-empty"><h3>No language labels match.</h3><p>Try another spelling or include languages from all badge holders.</p><ElButton native-type="button" @click="query = ''; goldOnly = false">Show all badge-holder languages</ElButton></div>
+      <div v-if="rows.length > FINDING_TABLE_LIMITS.languages" class="all-languages"><ElButton data-testid="language-show-all" native-type="button" @click="showAll = !showAll">{{ showAll ? `Show first ${FINDING_TABLE_LIMITS.languages}` : `Show all ${rows.length} labels` }}</ElButton></div>
       <p class="table-note" data-testid="table-note">A project counts once for each language it lists. Shares use every project in the badge group, including missing language entries, and can sum to more than 100%. Equal counts share a rank; ranks cover all labels, even when this table is filtered.</p>
 
       <div v-if="selected" ref="evidence" tabindex="-1"><LanguageEvidence :selected="selected" :grouping="grouping" :projects="projects" :busy="evidenceBusy" :error="evidenceError" :total="evidenceTotal" :has-more="hasMore" @close="closeEvidence" @more="state.more" @retry="state.retryEvidence" /></div>
@@ -85,7 +88,7 @@ function download() {
       <AnimatedDisclosure class="language-method" data-testid="language-method" label="How to read this analysis">
         <p>Language entries are free text. Comma-separated labels are counted once per project, with case differences and a small set of aliases combined (for example, JS and JavaScript). “CII estimate” annotations are retained in the evidence but removed from language labels. Other qualifiers, combined names, punctuation, and unfamiliar labels remain as recorded.</p>
         <p>Labels include build files and formats such as Dockerfile and Makefile. “C/C++”, “Java (backend)”, and “-(None)” remain separate labels; they are not silently reinterpreted as individual languages or missing data. Blank entries are unknown; a lone “-” means no implementation language.</p>
-        <table class="coverage-table" data-testid="coverage-table"><caption>Language-entry coverage. Select a missing-data count to inspect those assessments.</caption><thead><tr><th scope="col">Badge</th><th scope="col">Reported</th><th scope="col">Unknown</th><th scope="col">None</th></tr></thead><tbody><tr v-for="level in languageLevels" :key="level.value"><th scope="row">{{ level.label }}</th><td>{{ result.cohorts[level.value].reported.toLocaleString() }}</td><td><button :data-testid="`language-unknown-${level.value}`" v-if="result.cohorts[level.value].unknown" type="button" :aria-label="`Inspect ${result.cohorts[level.value].unknown} ${level.label} projects with unknown language`" @click="inspect({ id: '@unknown', label: 'Unknown language', level: level.value })">{{ result.cohorts[level.value].unknown.toLocaleString() }}</button><span v-else>0</span></td><td><button :data-testid="`language-none-${level.value}`" v-if="result.cohorts[level.value].none" type="button" :aria-label="`Inspect ${result.cohorts[level.value].none} ${level.label} projects reporting no implementation language`" @click="inspect({ id: '@none', label: 'No implementation language', level: level.value })">{{ result.cohorts[level.value].none.toLocaleString() }}</button><span v-else>0</span></td></tr></tbody></table>
+        <table class="coverage-table" data-testid="coverage-table"><caption>Language-entry coverage. Select a missing-data count to inspect those assessments.</caption><thead><tr><th scope="col">Badge</th><th scope="col">Reported</th><th scope="col">Unknown</th><th scope="col">None</th></tr></thead><tbody><tr v-for="level in languageLevels" :key="level.value"><th scope="row">{{ level.label }}</th><td>{{ result.cohorts[level.value].reported.toLocaleString() }}</td><td><ElButton link :data-testid="`language-unknown-${level.value}`" v-if="result.cohorts[level.value].unknown" native-type="button" :aria-label="`Inspect ${result.cohorts[level.value].unknown} ${level.label} projects with unknown language`" @click="inspect({ id: '@unknown', label: 'Unknown language', level: level.value })">{{ result.cohorts[level.value].unknown.toLocaleString() }}</ElButton><span v-else>0</span></td><td><ElButton link :data-testid="`language-none-${level.value}`" v-if="result.cohorts[level.value].none" native-type="button" :aria-label="`Inspect ${result.cohorts[level.value].none} ${level.label} projects reporting no implementation language`" @click="inspect({ id: '@none', label: 'No implementation language', level: level.value })">{{ result.cohorts[level.value].none.toLocaleString() }}</ElButton><span v-else>0</span></td></tr></tbody></table>
         <p>Badge groups use the recorded Metal tier. In-progress assessments are excluded.</p>
         <p class="source-count">{{ result.snapshot.projects.toLocaleString() }} assessments in the source export.</p>
       </AnimatedDisclosure>
@@ -93,7 +96,6 @@ function download() {
   </div>
 </template>
 
-<style scoped src="./finding-layout.css"></style>
 <style scoped>
 .language-findings { padding: var(--space-5) var(--space-5) var(--space-4); background: var(--rr-surface); box-shadow: var(--rr-shadow); border-radius: 0 0 4px 4px; }
 .language-introduction { margin-bottom: var(--space-5); }
@@ -101,7 +103,6 @@ h2 { margin: 0 0 var(--space-2); font: var(--type-title); }
 .language-introduction p { margin: 0; max-width: 55ch; color: var(--rr-muted); }
 .language-controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-4); padding: var(--space-4) 0 var(--space-5); border-top: 1px solid var(--rr-line); border-bottom: 1px solid var(--rr-line-strong); }
 .language-controls label { display: flex; flex-direction: column; gap: var(--space-2); font: var(--type-control); min-width: 0; }
-.language-controls select, .language-controls input { width: 100%; padding: var(--space-2); height: 41px; }
 .language-summary { display: flex; align-items: start; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-5); }
 .language-summary p { margin: 0; }
 .language-summary span { display: block; color: var(--rr-muted); }

@@ -4,18 +4,18 @@ Which mechanically unsatisfied conditions occur most often among assessments clo
 
 ## Scoring
 
-Use the level-specific definitions in the [reviewed catalog](../catalog/README.md). Shared criterion IDs can have different rules at different levels. A different catalog revision requires review of the scoring implementation.
+The analysis reconstructs scoring in BadgeApp, the software behind the OpenSSF Best Practices badge website, using the level-specific definitions in the [reviewed catalog](../catalog/README.md). Shared criterion IDs can have different rules at different levels. A different catalog revision requires review of the scoring implementation.
 
 | Recorded answer | Condition for scoring credit |
 | --- | --- |
-| Met | Any required URL and justification pass upstream's mechanical tests. |
+| Met | Any required URL and justification pass BadgeApp’s mechanical tests. |
 | Unmet, MUST | Never sufficient. |
 | Unmet, SHOULD | A qualifying justification is present. |
 | Unmet, SUGGESTED | Sufficient without a justification. |
 | N/A | Any required justification is present. |
 | `?` or absent | Unsatisfied and classified as unanswered. |
 
-A qualifying justification is at least five characters, is non-null, and does not start with literal `// `. Whitespace is not stripped. URL recognition uses case-sensitive `https?://[^/. ]+\.[^ ]` and also rejects that prefix. Upstream input validation handles whether N/A is permitted; scoring does not recheck it. Unexpected statuses fail the analysis. See the pinned [upstream scoring rules](https://github.com/ossf/best-practices-badge/blob/32447ea1c63d44c6b8bb749779979d5781d5a773/app/models/project.rb#L1831).
+A qualifying justification is at least five characters, is non-null, and does not start with literal `// `. Whitespace is not stripped. URL recognition uses case-sensitive `https?://[^/. ]+\.[^ ]` and also rejects that prefix. BadgeApp input validation handles whether N/A is permitted; scoring does not recheck it. Unexpected statuses fail the analysis. See the pinned [upstream scoring rules](https://github.com/ossf/best-practices-badge/blob/32447ea1c63d44c6b8bb749779979d5781d5a773/app/models/project.rb#L1831).
 
 For `s` sufficient conditions among `n` active criteria, the score is zero when `s=0`, 100 when `s=n`, and otherwise `min(round_half_up(100*s/n), 99)`. Preserve recorded prerequisite answers when reconstructing scores. Cohort eligibility separately requires every previous level's recorded score to equal 100; attainment timestamps are not used as evidence of current attainment.
 

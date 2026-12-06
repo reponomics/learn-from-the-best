@@ -27,6 +27,7 @@ TRACK_REPORT ?= benchmarks/tracks.json
 SNAPSHOT_DIR ?= data/raw/daily
 REFRESH_REPORT ?= data/refresh-report.json
 COUNT_REPORT ?= $(dir $(SNAPSHOT))count-check.json
+DATA_RESTORE_REPORT ?= $(SNAPSHOT_DIR).restore.json
 FORCE_REBUILD ?= false
 CONTAINER_NAME ?= best-practices-data-check
 REGISTRY_IMAGE ?=
@@ -49,18 +50,19 @@ FINDING_EXPORT_FLAGS = $(if $(filter true,$(AGGREGATE_ONLY)),--aggregate-only,)
 .PHONY: setup-python-dev setup-dev check lint typecheck coverage python-check python-lint python-typecheck python-typecheck-strict python-coverage frontend-check frontend-lint frontend-typecheck
 .PHONY: research-hurdles research-test findings-publish research-languages findings-refresh finding-requirements finding-languages finding-mappings finding-coupling finding-mentions
 .PHONY: workflow-lint setup-fuzz fuzz
+.PHONY: data-download capture-package
 
 help: ## List available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "%-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-setup: ## Create a standard-library-only Python environment
+setup: ## Create venv without installing project dependencies
 	$(PYTHON_BOOTSTRAP) -m venv venv
 
-setup-catalog: setup ## Install the pinned criterion catalog generator dependency
+setup-catalog: setup ## Create venv and install pinned criterion catalog dependencies
 	$(PIP) install --require-hashes -r requirements-catalog.txt
 	$(PIP) check
 
-setup-python-dev: setup ## Install pinned Python quality tools and verify dependency consistency
+setup-python-dev: setup ## Create venv and install pinned Python development dependencies
 	$(PIP) install --require-hashes -r requirements-dev.txt
 	$(PIP) check
 
@@ -77,10 +79,10 @@ fuzz: ## Fuzz FUZZ_TARGET for FUZZ_SECONDS, retaining corpus and crash inputs un
 		-artifact_prefix="$(FUZZ_OUTPUT)/crashes/" >"$(FUZZ_OUTPUT)/run.log" 2>&1 || status=$$?; \
 	cat "$(FUZZ_OUTPUT)/run.log"; exit $$status
 
-workflow-lint: ## Validate GitHub Actions workflow syntax and expressions
+workflow-lint: ## Check GitHub Actions workflows with an installed actionlint
 	$(ACTIONLINT) .github/workflows/*.yml
 
-setup-dev: setup-python-dev frontend-install ## Install the Python and frontend development environments
+setup-dev: setup-python-dev frontend-install ## Install development dependencies and fetch the upstream criterion catalog
 	$(MAKE) catalog-refresh
 
 check: python-check frontend-check ## Run the same Python and TypeScript quality gates as CI
@@ -89,7 +91,7 @@ lint: python-lint frontend-lint ## Lint Python, Vue and TypeScript
 
 typecheck: python-typecheck frontend-typecheck ## Run mypy and strict Vue/TypeScript checking
 
-coverage: python-coverage frontend-test ## Test both languages and enforce their measured coverage floors
+coverage: python-coverage frontend-test ## Run Python and frontend tests with coverage reports and thresholds
 
 python-check: python-lint python-typecheck python-coverage ## Run Python lint, types, tests and coverage
 
@@ -99,7 +101,7 @@ python-lint: ## Check Python correctness and imports with Ruff
 python-typecheck: ## Check every Python application module with the configured mypy policy
 	$(MYPY)
 
-python-typecheck-strict: ## Assess remaining strict mypy debt (diagnostic; may fail)
+python-typecheck-strict: ## Run additional strict mypy checks (diagnostic; may fail)
 	$(MYPY) --strict
 
 python-coverage: catalog-check frontend-build ## Run Python tests with branch coverage and retain reports before enforcing the floor
@@ -112,35 +114,35 @@ python-coverage: catalog-check frontend-build ## Run Python tests with branch co
 	$(COVERAGE) report || status=$$?; \
 	exit $$status
 
-build: catalog-check ## Stream the snapshot into SQLite and build a trigram index
+build: catalog-check ## Create a new base SQLite text index from SNAPSHOT; use refresh-index for a complete search database
 	$(PYTHON) scripts/build_index.py --snapshot "$(SNAPSHOT)" --database "$(DATABASE)"
 
-fetch: ## Download projects into a new SNAPSHOT_DIR and reconcile the public count
+fetch: ## Download upstream projects into a fresh SNAPSHOT_DIR and check the public count
 	$(PYTHON) scripts/download_projects.py "$(SNAPSHOT_DIR)"
 	$(MAKE) check-count SNAPSHOT="$(SNAPSHOT_DIR)/projects.json"
 
-check-count: ## Compare an existing export with the public count and reconcile feed drift
+check-count: ## Check SNAPSHOT against the live public count and activity feed; does not modify the capture
 	$(PYTHON) scripts/check_project_count.py --snapshot "$(SNAPSHOT)" --report "$(COUNT_REPORT)"
 
-catalog-refresh: ## Fetch production criterion wording and generate the deployment catalog
+catalog-refresh: ## Fetch upstream criterion sources and regenerate the local catalog (optional CATALOG_REVISION)
 	$(PYTHON) scripts/refresh_catalog.py $(if $(CATALOG_REVISION),--revision "$(CATALOG_REVISION)",)
 
 catalog-check: ## Validate the generated catalog offline (run catalog-refresh if missing)
 	@$(PYTHON) scripts/refresh_catalog.py --check >/dev/null
 
-refresh: catalog-refresh ## Refresh criteria, then validate or rebuild indexes from a completed acquisition
+refresh: catalog-refresh ## Fetch the criterion catalog, then refresh search indexes from existing SNAPSHOT
 	$(MAKE) refresh-index
 
-refresh-index: catalog-check ## Validate or rebuild search indexes without changing Findings
+refresh-index: catalog-check ## Reuse or rebuild the complete search database from existing SNAPSHOT; leaves Findings unchanged
 	$(PYTHON) scripts/refresh_data.py --snapshot "$(SNAPSHOT)" --database "$(DATABASE)" --report "$(REFRESH_REPORT)" $(if $(filter true,$(FORCE_REBUILD)),--force,)
 
 refresh-key: catalog-check ## Print the cache identity of the acquired data, catalog and current indexer
 	@$(PYTHON) scripts/refresh_data.py --snapshot "$(SNAPSHOT)" --print-cache-key
 
-index-criteria: ## Add the criterion lookup index to an existing prototype database
+index-criteria: ## Add the criterion lookup index to an existing DATABASE
 	$(PYTHON) -c 'import sqlite3, sys; from pathlib import Path; c = sqlite3.connect(Path(sys.argv[1]).resolve().as_uri() + "?mode=rw", uri=True); c.execute("CREATE INDEX IF NOT EXISTS justifications_criterion ON justifications(criterion, id)"); c.commit(); c.close()' "$(DATABASE)"
 
-index-projects: ## Add project lookup and recorded criterion statuses from the snapshot
+index-projects: ## Add project lookup, criterion statuses and attribution to DATABASE from matching SNAPSHOT
 	$(PYTHON) scripts/index_project_details.py --database "$(DATABASE)" --snapshot "$(SNAPSHOT)"
 
 index-tiered: ## Add project tiered percentages from the matching snapshot
@@ -152,7 +154,7 @@ index-dates: ## Add assessment record creation and update dates from the matchin
 index-tracks: ## Add Baseline progress and participation from the matching snapshot
 	$(PYTHON) scripts/index_tracks.py --database "$(DATABASE)" --snapshot "$(SNAPSHOT)"
 
-index-languages: ## Index recorded BadgeApp languages from the matching snapshot
+index-languages: ## Add recorded implementation languages to DATABASE from matching SNAPSHOT
 	$(PYTHON) scripts/index_languages.py --database "$(DATABASE)" --snapshot "$(SNAPSHOT)"
 
 index-statuses: ## Index every recorded criterion status for cross-criterion project queries
@@ -175,7 +177,7 @@ research-missing-urls: ## Find Met explanations missing required URLs across Met
 	$(PYTHON) scripts/analyze_missing_urls.py --snapshot "$(SNAPSHOT)" --catalog-dir "$(FINDINGS_CATALOG_DIR)" --output-dir "$(MISSING_URL_REPORT_DIR)"
 
 .PHONY: finding-missing-urls
-finding-missing-urls: ## Generate aggregate-only missing-URL findings for public reporting
+finding-missing-urls: ## Generate aggregate missing-URL study outputs without changing published Findings
 	$(PYTHON) findings/missing-urls/run.py --snapshot "$(SNAPSHOT)" --catalog-dir "$(FINDINGS_CATALOG_DIR)" --output-dir "$(FINDING_REPORT_DIR)/missing-urls"
 
 research-languages: ## Reproduce language rankings, evidence, CSV and summary from SNAPSHOT
@@ -197,10 +199,18 @@ finding-mentions: ## Run project mention rankings independently without changing
 	$(PYTHON) findings/mentions/run.py --snapshot "$(SNAPSHOT)" --catalog-dir "$(FINDINGS_CATALOG_DIR)" --output-dir "$(FINDING_REPORT_DIR)/mentions" $(FINDING_EXPORT_FLAGS)
 
 .PHONY: findings-restore
-findings-restore: ## Copy the deployed Findings into a fresh publication directory for a search-only deployment
+findings-restore: ## Restore deployed Findings into a fresh FINDINGS_DIR (requires APP, Fly access and Docker)
 	$(PYTHON) scripts/restore_findings.py --app "$(APP)" --published-dir "$(FINDINGS_DIR)" --fly "$(FLY)" --docker "$(DOCKER)"
 
-findings-refresh: ## Run all studies and atomically refresh the UI's Findings generation
+data-download: ## Extract the deployed capture into a fresh SNAPSHOT_DIR (requires APP, Fly access and Docker)
+	@test -n "$(APP)" || (echo 'Set APP to the hosted application name.'; exit 1)
+	$(FLY) auth docker
+	$(PYTHON) scripts/restore_data.py --app "$(APP)" --snapshot-dir "$(SNAPSHOT_DIR)" --report "$(DATA_RESTORE_REPORT)" --fly "$(FLY)" --docker "$(DOCKER)"
+
+capture-package: ## Validate SNAPSHOT against DATABASE and package the compressed capture in data/capture
+	$(PYTHON) scripts/capture_archive.py --snapshot "$(SNAPSHOT)" --database "$(DATABASE)" --output-dir data/capture
+
+findings-refresh: ## Run all studies from existing SNAPSHOT and atomically select the new local Findings generation
 	$(PYTHON) scripts/refresh_findings.py --snapshot "$(SNAPSHOT)" --catalog-dir "$(FINDINGS_CATALOG_DIR)" --published-dir "$(FINDINGS_DIR)"
 
 research-test: ## Verify research scoring rules, cohorts and deterministic artifacts
@@ -214,7 +224,7 @@ research-test: ## Verify research scoring rules, cohorts and deterministic artif
 	$(PYTHON) -m unittest discover -s tests -p 'test_analyze_missing_urls.py' -v
 	$(PYTHON) -m unittest discover -s tests -p 'test_missing_url_findings.py' -v
 
-findings-publish: ## Package one requirements analysis without changing the UI's selected generation
+findings-publish: ## Package existing requirements results into FINDINGS_BUNDLE; does not select a UI generation
 	$(PYTHON) scripts/publish_findings.py --results "$(HURDLE_REPORT_DIR)/results.json" --snapshot "$(SNAPSHOT)" --output "$(FINDINGS_BUNDLE)"
 
 benchmark-http: ## Run a finite HTTP workload against a service you control
@@ -237,41 +247,41 @@ frontend-build: ## Type-check and compile the browser application
 frontend-test: ## Test the frontend and enforce its coverage thresholds
 	$(NPM) run test:coverage
 
-frontend-dev: ## Run Vite with live reload; start the Python API separately
+frontend-dev: ## Run Vite with live reload; start the Python API separately on port 8765
 	$(NPM) run dev
 
-test: catalog-check frontend-build ## Verify literal matching, Unicode semantics and cursor pagination
+test: catalog-check frontend-build ## Run the full Python test suite without coverage (also builds the frontend)
 	$(PYTHON) -m unittest discover -s tests -v
 
-serve: catalog-check frontend-build ## Open the local search prototype at http://127.0.0.1:8765
+serve: catalog-check frontend-build ## Build the frontend and run the development server on 127.0.0.1:PORT (default 8765)
 	$(PYTHON) scripts/serve.py --database "$(DATABASE)" --port "$(PORT)"
 
-setup-service: ## Install the pinned hosted HTTP server into venv
+setup-service: ## Install pinned Waitress into the existing venv; does not start a server
 	$(PIP) install -r requirements-service.txt
 
-service: catalog-check frontend-build ## Serve through Waitress (local port; listens on all interfaces)
+service: catalog-check frontend-build ## Build the frontend and run Waitress on 0.0.0.0:PORT (default 8765; requires setup-service)
 	DATABASE="$(DATABASE)" PORT="$(PORT)" $(PYTHON) scripts/service.py
 
-container-build: catalog-check ## Build the Linux amd64 deployment image with the search snapshot and catalog
+container-build: catalog-check capture-package ## Build Linux amd64 IMAGE with the application, database, Findings, catalog and compressed capture
 	$(DOCKER) build --platform linux/amd64 -t "$(IMAGE)" .
 
-container-run: ## Test a read-only container with 512 MiB RAM and one CPU
+container-run: ## Run existing IMAGE at 127.0.0.1:8080, read-only with 512 MiB RAM and one CPU
 	$(DOCKER) run --rm --platform linux/amd64 --name best-practices-data-check --read-only --tmpfs /tmp:size=16m --memory=512m --memory-swap=512m --cpus=1 -p 127.0.0.1:8080:8080 "$(IMAGE)"
 
-smoke: ## Verify HTTP assets, dataset, Findings generation and search against local artifacts
+smoke: ## Check an already-running service at BASE_URL against local data and Findings
 	$(PYTHON) scripts/smoke_service.py --base-url "$(BASE_URL)" --database "$(DATABASE)" $(if $(ORIGIN_URL),--origin-url "$(ORIGIN_URL)",)
 
-container-check: ## Start the built image, smoke-test it, then remove the test container
+container-check: ## Start existing IMAGE at 127.0.0.1:8080, run smoke checks, then remove the container
 	@set -eu; \
 	$(DOCKER) run -d --platform linux/amd64 --name "$(CONTAINER_NAME)" --read-only --tmpfs /tmp:size=16m --memory=512m --memory-swap=512m --cpus=1 -p 127.0.0.1:8080:8080 "$(IMAGE)"; \
 	trap '$(DOCKER) logs "$(CONTAINER_NAME)"; $(DOCKER) rm -f "$(CONTAINER_NAME)"' EXIT; \
 	$(MAKE) smoke BASE_URL=http://127.0.0.1:8080
 
-deploy: ## Deploy the application to an existing Fly app: make deploy APP=name
+deploy: catalog-check capture-package ## Build locally and deploy to an existing Fly APP using local data and Findings
 	@test -n "$(APP)" || (echo 'Set APP to the dedicated Fly application name.'; exit 1)
 	$(FLY) deploy --app "$(APP)" --local-only --ha=true
 
-deploy-image: ## Push and deploy the already-tested IMAGE to an existing Fly APP
+deploy-image: ## Push IMAGE as REGISTRY_IMAGE and deploy to Fly APP; run container-check first
 	@test -n "$(APP)" -a -n "$(REGISTRY_IMAGE)" || (echo 'Set APP and REGISTRY_IMAGE.'; exit 1)
 	$(FLY) auth docker
 	$(DOCKER) tag "$(IMAGE)" "$(REGISTRY_IMAGE)"
@@ -279,5 +289,5 @@ deploy-image: ## Push and deploy the already-tested IMAGE to an existing Fly APP
 	$(FLY) deploy --app "$(APP)" --image "$(REGISTRY_IMAGE)" --ha=true --yes --wait-timeout 5m
 
 .PHONY: index-catalog
-index-catalog: catalog-check ## Transactionally update relational criterion definitions and categories
+index-catalog: catalog-check ## Update criterion definitions and categories in DATABASE from the local catalog
 	$(PYTHON) scripts/criterion_catalog.py --database "$(DATABASE)"

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ElButton } from 'element-plus'
+import FindingSelect from './FindingSelect.vue'
 import AssessmentLink from './AssessmentLink.vue'
 import { confidenceLabel } from '../mapping-findings'
 import type { MappingFilter, MappingOutcome, MappingPair, MappingProject } from '../mapping-findings-types'
@@ -9,10 +11,10 @@ const outcomes: Record<string, string> = { agree: 'Agreement', disagree: 'Discre
 
 <template>
   <section class="mapping-evidence" data-testid="mapping-evidence" aria-labelledby="mapping-evidence-heading" :aria-busy="busy">
-    <div class="evidence-controls"><h4 id="mapping-evidence-heading">Assessment evidence</h4><label>Inspect<select data-testid="mapping-evidence-filter" :value="filter.outcome" @change="emit('filter', { outcome: ($event.target as HTMLSelectElement).value as MappingOutcome })"><option value="disagree">Discrepancies</option><option value="agree">Agreements</option><option value="missing_target">Metal unanswered</option><option value="all">All answer combinations</option></select></label></div>
-    <p v-if="filter.source_status" class="matrix-filter" data-testid="matrix-filter">Selected cell: Baseline {{ filter.source_status }} / Metal {{ filter.target_status }}. <button type="button" data-testid="mapping-clear-cell" @click="emit('filter', { outcome: 'all' })">Clear cell filter</button></p>
+    <div class="evidence-controls"><h4 id="mapping-evidence-heading">Assessment evidence</h4><label>Inspect<FindingSelect data-testid="mapping-evidence-filter" :model-value="filter.outcome" @update:model-value="emit('filter', { outcome: $event as MappingOutcome })" id="mapping-evidence-filter" label="Inspect" :options="[{ value: 'disagree', label: 'Discrepancies' }, { value: 'agree', label: 'Agreements' }, { value: 'missing_target', label: 'Metal unanswered' }, { value: 'all', label: 'All answer combinations' }]" /></label></div>
+    <p v-if="filter.source_status" class="matrix-filter" data-testid="matrix-filter">Selected cell: Baseline {{ filter.source_status }} / Metal {{ filter.target_status }}. <ElButton native-type="button" data-testid="mapping-clear-cell" @click="emit('filter', { outcome: 'all' })">Clear cell filter</ElButton></p>
     <p v-if="busy && !projects.length" role="status">Opening the assessments…</p>
-    <div v-if="error" class="message" role="alert">{{ error }} <button type="button" data-testid="mapping-evidence-retry" @click="emit('retry')">Retry evidence</button></div>
+    <div v-if="error" class="message" role="alert">{{ error }} <ElButton native-type="button" data-testid="mapping-evidence-retry" @click="emit('retry')">Retry evidence</ElButton></div>
     <p v-if="!busy && !error" class="evidence-status" data-testid="evidence-status" role="status">{{ total.toLocaleString() }} {{ total === 1 ? 'assessment' : 'assessments' }}<span v-if="total > projects.length">; showing {{ projects.length.toLocaleString() }}</span></p>
     <p v-if="!busy && !error && !projects.length">No assessments match this selection.</p>
     <ol class="mapping-evidence-list"><li v-for="project in projects" :key="project.id" class="mapping-evidence-entry" data-testid="mapping-evidence-entry">
@@ -23,7 +25,7 @@ const outcomes: Record<string, string> = { agree: 'Agreement', disagree: 'Discre
         <section><h6>Metal <strong>{{ project.target.status === '?' ? 'Unanswered' : project.target.status }}</strong></h6><p class="criterion-reference">{{ pair.target.label }}</p><p class="answer-text" data-testid="answer-text">{{ project.target.text || 'No explanation recorded.' }}</p><AssessmentLink :project-id="project.id" :criterion="pair.target.id" :level="pair.target.levels[0]" class="assessment-link" data-testid="assessment-link">View response ↗</AssessmentLink></section>
       </div>
     </li></ol>
-    <div v-if="hasMore" class="evidence-more"><button type="button" :disabled="busy" data-testid="mapping-evidence-more" @click="emit('more')">{{ busy ? 'Loading assessments…' : 'Load more assessments' }}</button></div>
+    <div v-if="hasMore" class="evidence-more"><ElButton native-type="button" :disabled="busy" data-testid="mapping-evidence-more" @click="emit('more')">{{ busy ? 'Loading assessments…' : 'Load more assessments' }}</ElButton></div>
   </section>
 </template>
 

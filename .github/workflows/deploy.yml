@@ -1,0 +1,118 @@
+name: Deploy using captured data
+
+on:
+  workflow_dispatch:
+    inputs:
+      refresh_findings:
+        description: Recalculate Findings from the deployed capture
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Share the production lock with the scheduled data refresh.
+concurrency:
+  group: weekly-data-production
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: quality
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      APP: ${{ secrets.FLY_APP_NAME }}
+      SNAPSHOT_DIR: data/raw/reused
+      SNAPSHOT: data/raw/reused/projects.json
+      DATABASE: data/search.sqlite
+      IMAGE: best-practices-data:ci
+      REFRESH_FINDINGS: ${{ inputs.refresh_findings }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check deployment configuration
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          test -n "$APP" || { echo 'Set the FLY_APP_NAME repository secret.'; exit 1; }
+          test -n "$FLY_API_TOKEN" || { echo 'Set the FLY_API_TOKEN repository secret.'; exit 1; }
+          [[ "$APP" =~ ^[a-z0-9][a-z0-9-]*[a-z0-9]$ ]] || { echo 'Invalid Fly app name.'; exit 1; }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: make setup-catalog
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+        with:
+          version: '0.5.25'
+      - name: Restore data from the deployed image
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          flyctl auth docker
+          args=(--app "$APP" --snapshot-dir "$SNAPSHOT_DIR" --database "$DATABASE"
+                --catalog-dir data/restored/catalog --report data/restore-report.json --fly flyctl)
+          if [[ "$REFRESH_FINDINGS" != 'true' ]]; then
+            args+=(--published-dir analysis/published)
+          fi
+          venv/bin/python scripts/restore_data.py "${args[@]}"
+          cp data/restored/catalog/criteria.json data/restored/catalog/source.json data/restored/catalog/LICENSE.txt catalog/
+      - name: Validate or rebuild search indexes from the restored capture
+        run: make refresh-index
+      - name: Recalculate Findings from the restored capture
+        if: inputs.refresh_findings
+        run: make findings-refresh
+      - name: Build the deployment image
+        run: make container-build
+      - name: Verify the image with production resource limits
+        run: make container-check
+      - name: Deploy the tested image
+        id: deploy
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          REGISTRY_IMAGE: registry.fly.io/${{ secrets.FLY_APP_NAME }}:current
+        run: make deploy-image FLY=flyctl
+      - name: Verify the deployed dataset and application
+        id: verify
+        run: make smoke BASE_URL="https://best.reponomics.org" ORIGIN_URL="https://${APP}.fly.dev"
+      - name: Record deployment provenance
+        if: always()
+        env:
+          DEPLOY_RESULT: ${{ steps.deploy.outcome }}
+          VERIFY_RESULT: ${{ steps.verify.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          provenance = {'deployment': os.environ['DEPLOY_RESULT'], 'verification': os.environ['VERIFY_RESULT']}
+          for key, filename in [('restore', 'data/restore-report.json'), ('index', 'data/refresh-report.json')]:
+              path = Path(filename)
+              if path.exists():
+                  data = json.loads(path.read_text())
+                  provenance[key] = data if key == 'restore' else {'dataset': data['dataset'], 'rebuilt': data['rebuilt']}
+          publication = Path('analysis/published/current.json')
+          if publication.exists():
+              manifest = json.loads(publication.read_text())
+              provenance['findings'] = {key: manifest[key] for key in ('generation', 'snapshot', 'analysis')}
+          provenance['findings_recalculation_requested'] = os.environ['REFRESH_FINDINGS'] == 'true'
+          Path('data').mkdir(exist_ok=True)
+          text = json.dumps(provenance, indent=2)
+          Path('data/deploy-provenance.json').write_text(text + '\n')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write('## Deployment using captured data\n\n```json\n' + text + '\n```\n')
+          PY
+      - name: Retain operational metadata without assessment data
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deploy-provenance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: data/deploy-provenance.json
+          if-no-files-found: ignore
+          retention-days: 30

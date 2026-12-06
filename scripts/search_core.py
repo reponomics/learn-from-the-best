@@ -18,6 +18,7 @@ from assessment_tracks import (
 )
 from criterion_catalog import category_predicate, filter_category_rows, initialized_catalog_schema, validate_category
 from criterion_text import display_metadata
+from project_attribution import ATTRIBUTION_SCHEMA, attribute_rows
 from project_dates import DATE_SCHEMA, date_metadata, date_predicate, project_in_dates, validate_date_filter
 from project_languages import (
     LANGUAGE_SCHEMA,
@@ -45,6 +46,7 @@ SCHEMA += TRACK_SCHEMA
 SCHEMA += DATE_SCHEMA
 SCHEMA += STATUS_SCHEMA
 SCHEMA += LANGUAGE_SCHEMA
+SCHEMA += ATTRIBUTION_SCHEMA
 INDEX_SCHEMA = """
 CREATE VIRTUAL TABLE substrings USING fts5(
     search_text, content='justifications', content_rowid='id',
@@ -188,8 +190,8 @@ def search(connection, query: str, limit: int = 30, after: int = 0, indexed=True
         rows = assessment_page(connection, sql, parameters, after, limit)
     else:
         rows = connection.execute(sql, [*parameters, after, limit + 1]).fetchall()
+    visible = attribute_rows(connection, rows[:limit])
     elapsed = (time.perf_counter() - started) * 1000
-    visible = rows[:limit]
     return {
         "query": query, "criterion": criterion, "normalized_query": query.casefold(), "strategy": strategy,
         "query_ms": elapsed, "rows": [decorate_response(row) for row in visible],
@@ -412,7 +414,7 @@ def search_project(connection, query, limit, after, criterion, project_id, inclu
         project["implementation_languages"] = project_language_metadata(connection, project_id)
     rows = project_rows(connection, query, criterion, project_id, include_empty, tiered_range, date_filter, track, level, baseline_range, baseline_answered, language, series_levels=series_levels, category=category) if project else []
     rows.sort(key=project_sort_key)
-    visible = [decorate_project_row(row, project) for row in rows[after:after + limit]]
+    visible = attribute_rows(connection, [decorate_project_row(row, project) for row in rows[after:after + limit]])
     return {"query": query, "criterion": criterion, "normalized_query": query.casefold(),
             "strategy": "project", "order": "badge_criterion", "project": project,
             "project_id": project_id, "include_empty": include_empty,

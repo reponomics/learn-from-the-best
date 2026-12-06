@@ -1,6 +1,6 @@
 # Baseline-to-Metal mappings
 
-Where do recorded answers agree with or differ from upstream's directional criterion mappings? The study compares proposed target statuses with recorded target statuses. An Unmet SHOULD answer is compared as Unmet even when it earns scoring credit.
+Where do recorded answers agree with or differ from the OpenSSF Best Practices badge project’s directional criterion mappings? The study compares proposed target statuses with recorded target statuses. An Unmet SHOULD answer is compared as Unmet even when it earns scoring credit.
 
 ## Inputs and rules
 

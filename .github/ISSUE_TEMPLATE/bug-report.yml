@@ -1,0 +1,28 @@
+name: Bug report
+description: Report something in the application or tooling that does not work as expected
+body:
+  - type: markdown
+    attributes:
+      value: "Do not publish vulnerability details in this issue. Use [the private reporting instructions](https://github.com/reponomics/learn-from-the-best/security/policy)."
+  - type: textarea
+    id: problem
+    attributes:
+      label: Current and expected behavior
+      description: Tell us what happens now and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we see the problem?
+      description: Share the steps, the search query or filters you used, a page URL, or the make target you ran.
+  - type: input
+    id: environment
+    attributes:
+      label: Where did it happen?
+      description: The public site, or a local checkout (give the commit and your OS, Python and Node versions if relevant).
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots or output
+      description: Add any evidence that would help us investigate. Check that it does not reveal credentials or private data.

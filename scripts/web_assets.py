@@ -23,7 +23,7 @@ CONTENT_TYPES = {
 
 
 def content_policy() -> str:
-    """PrimeVue generates styles at runtime; scripts remain same-origin only."""
+    """UI components use inline positioning styles; scripts remain same-origin only."""
     return "; ".join([
         "default-src 'none'", "script-src 'self'",
         "style-src 'self' 'unsafe-inline'", "connect-src 'self'",

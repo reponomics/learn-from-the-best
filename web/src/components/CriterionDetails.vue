@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ElButton } from 'element-plus'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AnimatedDisclosure from './AnimatedDisclosure.vue'
 
@@ -55,7 +56,7 @@ onBeforeUnmount(() => controller?.abort())
     <div class="criterion-body">
       <slot />
       <p v-if="loading" role="status">Loading criterion…</p>
-      <p v-else-if="error" role="alert">{{ error }} <button type="button" data-testid="criterion-retry" @click="loadCriterion">Retry</button></p>
+      <p v-else-if="error" role="alert">{{ error }} <ElButton link type="primary" data-testid="criterion-retry" @click="loadCriterion">Retry</ElButton></p>
       <p v-else-if="loaded && !displayedVariants.length">Reference wording is unavailable for this criterion. It may have been retired.</p>
       <section data-testid="criterion-variant" v-for="variant in displayedVariants" :key="variant.level">
         <h4>{{ variant.level.replace('baseline-', 'Baseline ') }}</h4>
@@ -73,7 +74,7 @@ onBeforeUnmount(() => controller?.abort())
 .criterion-details { min-width: 0; margin-top: var(--space-1); display: flow-root; }
 .criterion-id { min-width: 0; }
 .read-label { font: var(--type-helper); color: var(--rr-accent); }
-.criterion-body { background: #f4eee0; border: 1px solid var(--rr-line); padding: var(--space-3); margin: var(--space-2) 0 var(--space-4); font: var(--type-body); }
+.criterion-body { background: var(--rr-sunk); border: 1px solid var(--rr-line); padding: var(--space-3); margin: var(--space-2) 0 var(--space-4); font: var(--type-body); }
 .criterion-body p { margin: 0 0 var(--space-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .reference-prose { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
 .reference-prose :deep(p), .reference-prose :deep(ul), .reference-prose :deep(ol) { margin: var(--space-2) 0; }
@@ -84,6 +85,5 @@ onBeforeUnmount(() => controller?.abort())
 h4 { margin: var(--space-3) 0 var(--space-1); font: var(--type-label); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--rr-accent); }
 .criterion-body > :last-child, .criterion-body section:last-child > :last-child { margin-bottom: 0; }
 section:first-of-type h4 { margin-top: 0; }
-button { padding: var(--space-1) var(--space-2); }
 
 </style>

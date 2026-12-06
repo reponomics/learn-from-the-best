@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import './finding-layout.css'
+import { ElButton, ElSegmented } from 'element-plus'
+import FindingSelect from './FindingSelect.vue'
 import { FINDING_TABLE_LIMITS } from '../finding-display'
 import { FINDING_EVIDENCE_ENABLED } from '../finding-features'
 import DataProvenance from './DataProvenance.vue'
@@ -59,50 +62,44 @@ function download() {
     </header>
 
     <div class="findings-controls">
-      <fieldset class="level-controls"><legend>Next badge</legend><div class="level-choices">
-        <label v-for="level in levels" :key="level.value" :class="{ chosen: selection.level === level.value }"><input type="radio" name="finding-level" :value="level.value" :checked="selection.level === level.value" @change="state.selectCohort({ ...selection, level: level.value })">{{ level.label }}</label>
-      </div></fieldset>
+      <fieldset class="level-controls"><legend>Next badge</legend>
+        <ElSegmented class="level-choices" aria-label="Next badge" :model-value="selection.level" :options="levels" @update:model-value="state.selectCohort({ ...selection, level: $event as FindingLevel })" />
+      </fieldset>
       <label class="mode-control">Compare by
-        <select data-testid="findings-mode" :value="selection.mode" @change="changeMode(($event.target as HTMLSelectElement).value as FindingMode)">
-          <option value="remaining">Conditions remaining</option><option value="percentage">Completion percentage</option>
-        </select>
+        <FindingSelect data-testid="findings-mode" :model-value="selection.mode" @update:model-value="changeMode($event as FindingMode)" id="findings-mode" label="Compare by" :options="[{ value: 'remaining', label: 'Conditions remaining' }, { value: 'percentage', label: 'Completion percentage' }]" />
       </label>
       <label class="threshold-control">{{ selection.mode === 'remaining' ? 'How close?' : 'Completion band' }}
-        <select data-testid="findings-threshold" v-if="selection.mode === 'remaining'" :value="selection.value" @change="state.selectCohort({ ...selection, value: Number(($event.target as HTMLSelectElement).value) })">
-          <option :value="1">Exactly one</option><option :value="3">One to three</option><option :value="5">One to five</option>
-        </select>
-        <select data-testid="findings-threshold" v-else :value="selection.value" @change="state.selectCohort({ ...selection, value: Number(($event.target as HTMLSelectElement).value) })">
-          <option :value="90">90–99%</option><option :value="95">95–99%</option><option :value="98">98–99%</option>
-        </select>
+        <FindingSelect data-testid="findings-threshold" v-if="selection.mode === 'remaining'" :model-value="selection.value" @update:model-value="state.selectCohort({ ...selection, value: Number($event) })" id="findings-threshold" label="Completion threshold" :options="[{ value: 1, label: 'Exactly one' }, { value: 3, label: 'One to three' }, { value: 5, label: 'One to five' }]" />
+        <FindingSelect data-testid="findings-threshold" v-else :model-value="selection.value" @update:model-value="state.selectCohort({ ...selection, value: Number($event) })" id="findings-threshold" label="Completion band" :options="[{ value: 90, label: '90–99%' }, { value: 95, label: '95–99%' }, { value: 98, label: '98–99%' }]" />
       </label>
     </div>
 
     <p v-if="busy" class="findings-status" role="status">Reading the analysis…</p>
-    <div v-if="error" class="message findings-error" role="alert">{{ error }} <button data-testid="findings-retry" type="button" @click="state.loadSummary">Retry findings</button></div>
+    <div v-if="error" class="message findings-error" role="alert">{{ error }} <ElButton data-testid="findings-retry" native-type="button" @click="state.loadSummary">Retry findings</ElButton></div>
     <template v-if="result">
       <div class="cohort-summary">
         <p><strong>{{ result.cohort.denominator.toLocaleString() }} {{ result.cohort.denominator === 1 ? 'project' : 'projects' }}</strong> with {{ cohortLabel(result.cohort) }}<span class="cohort-note">Prior badge levels are complete. Recorded scores have been checked against the scoring rules.</span></p>
-        <button type="button" class="export-button" data-testid="findings-export" @click="download">Download table</button>
+        <ElButton native-type="button" class="export-button" data-testid="findings-export" @click="download">Download table</ElButton>
       </div>
 
       <div v-if="!result.cohort.denominator" class="findings-empty" data-testid="findings-empty">
         <h3>No projects in this cohort.</h3>
         <p v-if="selection.level === 'gold' && selection.mode === 'percentage' && selection.value === 98">Gold has {{ result.cohort.criteria_count }} conditions. One remaining condition gives a score of 96%, so the 98–99% band is empty.</p>
         <p v-else>Try allowing more remaining conditions or choosing another badge.</p>
-        <button data-testid="findings-reset" type="button" @click="state.selectCohort({ ...selection, mode: 'remaining', value: 1 })">Compare exactly one remaining</button>
+        <ElButton data-testid="findings-reset" native-type="button" @click="state.selectCohort({ ...selection, mode: 'remaining', value: 1 })">Compare exactly one remaining</ElButton>
       </div>
       <template v-else>
         <RequirementChart :rows="sorted" :denominator="result.cohort.denominator" :sort="sort" :direction="direction" @sort="toggleSort" />
         <table class="findings-table" data-testid="findings-table">
           <caption>Remaining requirements for {{ levels.find(level => level.value === selection.level)?.label }}.<template v-if="FINDING_EVIDENCE_ENABLED"> Select a count to inspect the assessments.</template></caption>
-          <thead><tr><th scope="col">Requirement</th><th data-testid="findings-sort-projects" scope="col" :aria-sort="ariaSort('projects')"><button data-testid="findings-sort-projects-button" type="button" :class="{ 'active-sort': sort === 'projects' }" :aria-label="sortAction('projects', 'projects')" @click="toggleSort('projects')">Projects<span v-if="sort === 'projects'" aria-hidden="true"> {{ sortArrow }}</span></button></th><th data-testid="findings-sort-sole" scope="col" :aria-sort="ariaSort('sole_remaining')"><button data-testid="findings-sort-sole-button" type="button" :class="{ 'active-sort': sort === 'sole_remaining' }" :aria-label="sortAction('sole_remaining', 'only condition')" @click="toggleSort('sole_remaining')">Only condition<span v-if="sort === 'sole_remaining'" aria-hidden="true"> {{ sortArrow }}</span></button></th></tr></thead>
+          <thead><tr><th scope="col">Requirement</th><th data-testid="findings-sort-projects" scope="col" :aria-sort="ariaSort('projects')"><ElButton link data-testid="findings-sort-projects-button" native-type="button" :class="{ 'active-sort': sort === 'projects' }" :aria-label="sortAction('projects', 'projects')" @click="toggleSort('projects')">Projects<span v-if="sort === 'projects'" aria-hidden="true"> {{ sortArrow }}</span></ElButton></th><th data-testid="findings-sort-sole" scope="col" :aria-sort="ariaSort('sole_remaining')"><ElButton link data-testid="findings-sort-sole-button" native-type="button" :class="{ 'active-sort': sort === 'sole_remaining' }" :aria-label="sortAction('sole_remaining', 'only condition')" @click="toggleSort('sole_remaining')">Only condition<span v-if="sort === 'sole_remaining'" aria-hidden="true"> {{ sortArrow }}</span></ElButton></th></tr></thead>
           <tbody><tr data-testid="findings-row" v-for="row in visibleRows" :key="row.criterion" :class="{ 'selected-requirement': selected?.criterion === row.criterion }">
-            <th scope="row"><button v-if="FINDING_EVIDENCE_ENABLED" type="button" class="requirement-name" data-testid="requirement-name" @click="inspect(row)">{{ criterionLabel(row.criterion) }}</button><span v-else class="requirement-name" data-testid="requirement-name">{{ criterionLabel(row.criterion) }}</span><CriterionDetails class="finding-wording" data-testid="findings-wording" :criterion="row.criterion" :level="selection.level" /></th>
-            <td><button v-if="FINDING_EVIDENCE_ENABLED" type="button" class="count-link" data-testid="findings-inspect-projects" :aria-label="`Inspect ${row.projects} ${row.projects === 1 ? 'project' : 'projects'} for ${criterionLabel(row.criterion)}`" @click="inspect(row)">{{ row.projects.toLocaleString() }}</button><span v-else class="aggregate-count">{{ row.projects.toLocaleString() }}</span><span class="cohort-share">{{ row.percent_of_cohort?.toFixed(1) }}%</span><span class="share-bar" aria-hidden="true"><i :style="{ width: `${row.percent_of_cohort || 0}%` }" /></span></td>
-            <td><button v-if="FINDING_EVIDENCE_ENABLED && row.sole_remaining" type="button" class="count-link sole-count" data-testid="findings-inspect-sole" :aria-label="`Inspect ${row.sole_remaining} ${row.sole_remaining === 1 ? 'project' : 'projects'} with only ${criterionLabel(row.criterion)} remaining`" @click="inspect(row, true)">{{ row.sole_remaining.toLocaleString() }}</button><span v-else :class="row.sole_remaining ? 'aggregate-count' : 'zero-count'">{{ row.sole_remaining.toLocaleString() }}</span></td>
+            <th scope="row"><ElButton link v-if="FINDING_EVIDENCE_ENABLED" native-type="button" class="requirement-name" data-testid="requirement-name" @click="inspect(row)">{{ criterionLabel(row.criterion) }}</ElButton><span v-else class="requirement-name" data-testid="requirement-name">{{ criterionLabel(row.criterion) }}</span><CriterionDetails class="finding-wording" data-testid="findings-wording" :criterion="row.criterion" :level="selection.level" /></th>
+            <td><ElButton link v-if="FINDING_EVIDENCE_ENABLED" native-type="button" class="count-link" data-testid="findings-inspect-projects" :aria-label="`Inspect ${row.projects} ${row.projects === 1 ? 'project' : 'projects'} for ${criterionLabel(row.criterion)}`" @click="inspect(row)">{{ row.projects.toLocaleString() }}</ElButton><span v-else class="aggregate-count">{{ row.projects.toLocaleString() }}</span><span class="cohort-share">{{ row.percent_of_cohort?.toFixed(1) }}%</span><span class="share-bar" aria-hidden="true"><i :style="{ width: `${row.percent_of_cohort || 0}%` }" /></span></td>
+            <td><ElButton link v-if="FINDING_EVIDENCE_ENABLED && row.sole_remaining" native-type="button" class="count-link sole-count" data-testid="findings-inspect-sole" :aria-label="`Inspect ${row.sole_remaining} ${row.sole_remaining === 1 ? 'project' : 'projects'} with only ${criterionLabel(row.criterion)} remaining`" @click="inspect(row, true)">{{ row.sole_remaining.toLocaleString() }}</ElButton><span v-else :class="row.sole_remaining ? 'aggregate-count' : 'zero-count'">{{ row.sole_remaining.toLocaleString() }}</span></td>
           </tr></tbody>
         </table>
-        <div v-if="rows.length > FINDING_TABLE_LIMITS.requirements" class="all-requirements"><button data-testid="findings-show-all" type="button" @click="showAll = !showAll">{{ showAll ? `Show first ${FINDING_TABLE_LIMITS.requirements}` : `Show all ${rows.length} requirements` }}</button></div>
+        <div v-if="rows.length > FINDING_TABLE_LIMITS.requirements" class="all-requirements"><ElButton data-testid="findings-show-all" native-type="button" @click="showAll = !showAll">{{ showAll ? `Show first ${FINDING_TABLE_LIMITS.requirements}` : `Show all ${rows.length} requirements` }}</ElButton></div>
         <p class="table-note">A project can have more than one remaining condition. “Only condition” counts projects with no other condition left at this level.</p>
       </template>
 
@@ -116,7 +113,6 @@ function download() {
   </div>
 </template>
 
-<style scoped src="./finding-layout.css"></style>
 <style scoped>
 .findings-view { padding: var(--space-5) var(--space-5) var(--space-4); background: var(--rr-surface); box-shadow: var(--rr-shadow); border-radius: 0 0 4px 4px; }
 .findings-introduction { margin-bottom: var(--space-5); }
@@ -125,15 +121,9 @@ function download() {
 .findings-controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-4); padding: var(--space-4) 0 var(--space-5); border-top: 1px solid var(--rr-line); border-bottom: 1px solid var(--rr-line-strong); }
 .findings-controls label, legend { font: var(--type-control); }
 .mode-control, .threshold-control { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.findings-controls select { width: 100%; padding: var(--space-2); height: 41px; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 legend { padding: 0; margin-bottom: var(--space-2); }
-.level-choices { display: flex; min-height: 41px; border: 1px solid var(--rr-line-strong); border-radius: 2px; }
-.level-choices label { position: relative; display: flex; flex: 1; justify-content: center; align-items: center; cursor: pointer; padding: var(--space-1); }
-.level-choices label + label { border-left: 1px solid var(--rr-line); }
-.level-choices .chosen { background: var(--rr-sunk); color: var(--rr-accent); box-shadow: inset 0 -2px var(--rr-accent); }
-.level-choices input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.level-choices label:focus-within { outline: 2px solid #1d4f91; outline-offset: 3px; z-index: 1; }
+.level-choices { width: 100%; min-height: 38px; }
 .cohort-summary { display: flex; align-items: start; justify-content: space-between; gap: var(--space-5); margin: var(--space-5) 0 var(--space-4); }
 .cohort-summary p { margin: 0; }
 .cohort-summary strong { font-weight: var(--weight-strong); }

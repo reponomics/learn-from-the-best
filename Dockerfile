@@ -14,8 +14,10 @@ COPY requirements-service.txt ./
 RUN pip install --no-cache-dir --require-hashes -r requirements-service.txt \
     && mkdir -p -m 755 /app/data /app/catalog /app/third_party/CDLA-Permissive-2.0
 # The immutable database is a separate layer so code-only deploys can reuse it.
-COPY --chmod=444 data/search.sqlite ./data/search.sqlite
-COPY scripts/search_core.py scripts/criterion_text.py scripts/criterion_catalog.py scripts/retired_criteria.py scripts/serve.py scripts/service.py scripts/project_finder.py scripts/project_dates.py scripts/project_query.py scripts/assessment_tracks.py scripts/project_languages.py scripts/web_assets.py scripts/dataset_metadata.py scripts/provenance.py scripts/findings.py scripts/language_findings.py scripts/mapping_findings.py scripts/findings_store.py scripts/coupling_findings.py scripts/mention_findings.py scripts/missing_url_findings.py ./scripts/
+COPY --chmod=444 data/search.sqlite data/search.refresh.json ./data/
+# Compressed source capture is available to authenticated image consumers, not HTTP routes.
+COPY --chmod=444 data/capture/projects.json.gz data/capture/acquisition.json ./data/capture/
+COPY scripts/search_core.py scripts/criterion_text.py scripts/criterion_catalog.py scripts/retired_criteria.py scripts/serve.py scripts/service.py scripts/project_finder.py scripts/project_dates.py scripts/project_query.py scripts/project_attribution.py scripts/assessment_tracks.py scripts/project_languages.py scripts/web_assets.py scripts/dataset_metadata.py scripts/provenance.py scripts/findings.py scripts/language_findings.py scripts/mapping_findings.py scripts/findings_store.py scripts/coupling_findings.py scripts/mention_findings.py scripts/missing_url_findings.py ./scripts/
 # Published Findings directories must remain traversable by the runtime user.
 COPY analysis/published/ ./analysis/published/
 RUN find /app/analysis/published -type d -exec chmod 555 {} + \

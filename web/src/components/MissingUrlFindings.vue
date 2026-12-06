@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import './finding-layout.css'
+import './research-study.css'
+import { ElButton, ElCheckbox } from 'element-plus'
+import FindingSelect from './FindingSelect.vue'
 import DataProvenance from './DataProvenance.vue'
 import AnimatedDisclosure from './AnimatedDisclosure.vue'
 import CriterionDetails from './CriterionDetails.vue'
@@ -24,9 +28,9 @@ function download() {
       <DataProvenance v-if="result" :timing="result.snapshot" />
     </header>
     <p v-if="busy" role="status">Reading the URL analysis…</p>
-    <div v-if="error" role="alert" class="message">{{ error }} <button type="button" data-testid="url-retry" @click="load">Retry analysis</button></div>
+    <div v-if="error" role="alert" class="message">{{ error }} <ElButton native-type="button" data-testid="url-retry" @click="load">Retry analysis</ElButton></div>
     <template v-if="result">
-      <label class="url-level" data-testid="url-level">Next badge<select data-testid="url-level-select" v-model="level"><option value="all">All levels</option><option v-for="item in languageLevels" :key="item.value" :value="item.value">{{ item.label }}</option></select></label>
+      <label class="url-level" data-testid="url-level">Next badge<FindingSelect id="url-level-select" label="Next badge" data-testid="url-level-select" v-model="level" :options="[{ value: 'all', label: 'All levels' }, ...languageLevels]" /></label>
       <p class="url-summary" data-testid="url-summary"><strong>{{ totals.assessments.toLocaleString() }}</strong> assessments have <strong>{{ totals.responses.toLocaleString() }}</strong> responses missing required URLs. For <strong>{{ totals.only.toLocaleString() }}</strong> assessments, these are the only remaining conditions.</p>
       <MissingUrlChart :levels="levels" />
       <table class="research-table url-levels" data-testid="url-levels">
@@ -40,8 +44,8 @@ function download() {
         <p v-else>No assessments at this level have only URL conditions remaining.</p>
       </section>
       <section class="url-ranking" aria-labelledby="url-ranking-heading">
-        <div class="url-ranking-heading"><h3 id="url-ranking-heading">Affected criteria</h3><button type="button" class="url-export" data-testid="url-export" @click="download">Download CSV</button></div>
-        <label class="url-only" data-testid="url-only"><input data-testid="url-only-toggle" v-model="only" type="checkbox">Only remaining conditions</label>
+        <div class="url-ranking-heading"><h3 id="url-ranking-heading">Affected criteria</h3><ElButton native-type="button" class="url-export" data-testid="url-export" @click="download">Download CSV</ElButton></div>
+        <ElCheckbox class="url-only" data-testid="url-only-toggle" v-model="only">Only remaining conditions</ElCheckbox>
         <p v-if="only" class="research-note">Counts assessments whose remaining conditions all lack required URLs.</p>
         <table v-if="rows.length" class="research-table url-criteria" data-testid="url-criteria"><caption>{{ only ? 'Criteria in assessments with only URL conditions remaining' : 'Criteria with missing required URLs' }}</caption><thead><tr><th scope="col">Criterion</th><th scope="col">Badge</th><th scope="col">Assessments</th></tr></thead><tbody><tr data-testid="url-criterion-row" :data-criterion="row.criterion" v-for="row in rows" :key="`${row.level}-${row.criterion}`"><th scope="row">{{ criterionLabel(row.criterion) }}<CriterionDetails :criterion="row.criterion" :level="row.level" /></th><td>{{ levelLabel(row.level) }}</td><td data-testid="url-criterion-count">{{ count(row).toLocaleString() }}</td></tr></tbody></table>
         <p v-else class="url-empty" data-testid="url-empty" role="status">No criteria match this selection.</p>
@@ -54,13 +58,11 @@ function download() {
   </div>
 </template>
 
-<style scoped src="./finding-layout.css"></style>
-<style scoped src="./research-study.css"></style>
 <style scoped>
 h2 { margin: 0 0 var(--space-2); font: var(--type-title); }
 .url-introduction p { margin: 0; color: var(--rr-muted); }
 .url-level { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-5) 0; font: var(--type-control); }
-.url-level select { padding: var(--space-2); font: inherit; }
+.url-level .finding-select { width: min(16rem, 100%); }
 .url-summary { max-width: 70ch; }
 .url-levels th:first-child { width: 20%; }
 .url-levels td, .url-levels th:not(:first-child), .url-criteria td:last-child, .url-criteria th:last-child, .url-distribution td { text-align: right; }
@@ -73,7 +75,6 @@ h3 { margin: 0; font: var(--type-heading); }
 .url-ranking-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--space-3); }
 .url-export { padding: var(--space-1) var(--space-2); font: var(--type-caption); }
 .url-only { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font: var(--type-control); cursor: pointer; }
-.url-only input { width: 17px; height: 17px; margin: 0; }
 .url-criteria th:first-child { width: 60%; }
 @media (max-width: 500px) { .url-levels th, .url-levels td { font-size: .7rem; } .url-criteria th:first-child { width: 52%; } }
 </style>

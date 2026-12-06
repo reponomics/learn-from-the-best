@@ -1,35 +1,41 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { handleTabNavigation } from '../tab-keyboard'
+import { ElTabPane, ElTabs } from 'element-plus'
 
-const props = defineProps<{ modelValue: 'responses' | 'findings' }>()
+defineProps<{ modelValue: 'responses' | 'findings' }>()
 const emit = defineEmits<{ 'update:modelValue': ['responses' | 'findings'] }>()
 const tabs = [{ id: 'responses', label: 'Responses' }, { id: 'findings', label: 'Findings' }] as const
-const root = ref<HTMLElement>()
-async function move(event: KeyboardEvent) {
-  const current = tabs.findIndex(tab => tab.id === props.modelValue)
-  const moves: Record<string, number> = { ArrowLeft: 1 - current, ArrowRight: 1 - current, Home: 0, End: 1 }
-  const index = moves[event.key]
-  if (index === undefined) return
-  event.preventDefault()
-  emit('update:modelValue', tabs[index].id)
-  await nextTick()
-  root.value?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[index]?.focus()
-}
 </script>
 
 <template>
-  <div ref="root" data-testid="workspace-tabs" role="tablist" aria-label="Workspace views" class="workspace-tabs" @keydown="move">
-    <button v-for="tab in tabs" :id="`view-${tab.id}`" :data-testid="`view-${tab.id}`" :key="tab.id" type="button" role="tab"
-      :aria-controls="`panel-${tab.id}`" :aria-selected="modelValue === tab.id"
-      :tabindex="modelValue === tab.id ? 0 : -1" @click="emit('update:modelValue', tab.id)">{{ tab.label }}</button>
+  <div class="workspace" data-testid="workspace-tabs">
+    <div class="workspace-actions"><slot name="actions" /></div>
+    <ElTabs role="group" @keydown.capture="handleTabNavigation" :model-value="modelValue" class="workspace-tabs" aria-label="Workspace views" @update:model-value="emit('update:modelValue', $event as 'responses' | 'findings')">
+      <ElTabPane v-for="tab in tabs" :key="tab.id" :name="tab.id">
+        <template #label><span class="workspace-tab-label" :data-testid="`view-${tab.id}`">{{ tab.label }}</span></template>
+        <slot :name="tab.id" />
+      </ElTabPane>
+    </ElTabs>
   </div>
 </template>
 
 <style scoped>
-.workspace-tabs { display: flex; align-items: stretch; gap: var(--space-1); border-bottom: 3px solid var(--rr-rule); }
-button { position: relative; min-width: 9rem; padding: var(--space-3) var(--space-5); border: 1px solid var(--rr-line-strong); border-bottom: 0; border-radius: 5px 5px 0 0; background: transparent; color: var(--rr-muted); }
-button[aria-selected=true] { background: var(--rr-surface); color: var(--rr-ink); font-weight: var(--weight-strong); }
-button[aria-selected=true]::after { content: ''; position: absolute; bottom: -3px; left: 0; right: 0; height: 3px; background: var(--rr-surface); }
-button:focus-visible { z-index: 1; }
-@media (max-width: 500px) { button { flex: 1; min-width: 0; } }
+.workspace { position: relative; min-width: 0; }
+.workspace-actions { position: absolute; right: 0; top: 0; z-index: 1; height: 44px; display: flex; align-items: center; border: 1px solid var(--rr-line-strong); border-bottom: 0; border-radius: var(--card-radius) var(--card-radius) 0 0; }
+.workspace-tabs :deep(> .el-tabs__header) { margin: 0; padding-right: 140px; border-bottom: 2px solid var(--rr-accent); }
+.workspace-tabs :deep(> .el-tabs__header .el-tabs__nav) { gap: var(--space-1); }
+.workspace-tabs :deep(> .el-tabs__header .el-tabs__nav-wrap),
+.workspace-tabs :deep(> .el-tabs__header .el-tabs__nav-scroll) { overflow: visible; }
+.workspace-tabs.el-tabs--top :deep(> .el-tabs__header .el-tabs__item.is-top) { position: relative; height: 44px; font: var(--type-control); padding-inline: var(--space-5); color: var(--rr-muted); border: 1px solid var(--rr-line-strong); border-bottom: 0; border-radius: var(--card-radius) var(--card-radius) 0 0; }
+.workspace-tabs.el-tabs--top :deep(> .el-tabs__header .el-tabs__item.is-top:hover) { color: var(--rr-accent); background: var(--el-color-primary-light-9); }
+.workspace-tabs.el-tabs--top :deep(> .el-tabs__header .el-tabs__item.is-top.is-active) { color: var(--rr-accent); background: var(--rr-surface); font-weight: var(--weight-strong); }
+/* The selected tab opens directly onto the card, across the shared top rule. */
+.workspace-tabs :deep(> .el-tabs__header .el-tabs__item.is-active)::after { content: ''; position: absolute; inset: auto 0 -2px; height: 2px; background: var(--rr-surface); z-index: 1; }
+.workspace-tabs :deep(> .el-tabs__header .el-tabs__nav-wrap::after),
+.workspace-tabs :deep(> .el-tabs__header .el-tabs__active-bar) { display: none; }
+.workspace-tab-label { display: flex; align-items: center; height: 100%; }
+@media (max-width: 500px) {
+  .workspace-tabs.el-tabs--top :deep(> .el-tabs__header .el-tabs__item.is-top) { padding-inline: var(--space-2); }
+  .workspace-tabs :deep(> .el-tabs__header) { padding-right: 104px; }
+}
 </style>

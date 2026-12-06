@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { ElOption, ElOptionGroup, ElSelect } from 'element-plus'
 import CategoryFilter from './CategoryFilter.vue'
 
 const categories = [
@@ -7,50 +8,64 @@ const categories = [
   { id: 'baseline:Access Control', label: 'Access Control', track: 'baseline' },
 ]
 function respond(data: unknown = { categories }) { return { ok: true, json: async () => data } }
-afterEach(() => vi.unstubAllGlobals())
+let wrappers: ReturnType<typeof mount>[] = []
+beforeEach(() => { wrappers = [] })
+afterEach(() => {
+  wrappers.forEach(wrapper => wrapper.unmount())
+  document.body.innerHTML = ''
+  vi.unstubAllGlobals()
+})
+function render(modelValue: string[] = []) {
+  const wrapper = mount(CategoryFilter, { attachTo: document.body, props: { modelValue } })
+  wrappers.push(wrapper)
+  return wrapper
+}
 
 describe('criterion categories', () => {
-  it('loads catalog categories, groups both series and selects a union', async () => {
+  it('loads grouped categories and adds or removes selections without losing the others', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond()))
-    const wrapper = mount(CategoryFilter, { props: { modelValue: [] } })
-    expect(wrapper.get('[data-testid="filter-category"]').attributes('disabled')).toBeDefined()
+    const wrapper = render()
+    const select = wrapper.getComponent(ElSelect)
+    expect(select.props('disabled')).toBe(true)
     await flushPromises()
     expect(fetch).toHaveBeenCalledWith('/api/categories', expect.objectContaining({ signal: expect.any(AbortSignal) }))
-    expect(wrapper.findAll('optgroup').map(group => group.attributes('label'))).toEqual(['Metal', 'Baseline'])
-    await wrapper.get('[data-testid="filter-category"]').setValue('metal:Basics')
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['metal:Basics']])
-    await wrapper.setProps({ modelValue: ['metal:Basics'] })
-    expect(wrapper.get('option[value="metal:Basics"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-testid="filter-category"]').element).toHaveProperty('value', '')
-    await wrapper.get('[data-testid="filter-category"]').setValue('baseline:Access Control')
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['metal:Basics', 'baseline:Access Control']])
-    await wrapper.setProps({ modelValue: ['metal:Basics', 'baseline:Access Control'] })
-    const count = wrapper.emitted('update:modelValue')?.length
-    await wrapper.get('[data-testid="filter-category"]').setValue('')
-    expect(wrapper.emitted('update:modelValue')).toHaveLength(count!)
-    wrapper.unmount()
+    expect(wrapper.findAllComponents(ElOptionGroup).map(group => group.props('label'))).toEqual(['Metal', 'Baseline'])
+    expect(select.get('[role="combobox"]').attributes('aria-label')).toBe('Category')
+    await select.get('[role="combobox"]').trigger('keydown', { key: 'ArrowDown', code: 'ArrowDown' })
+    await flushPromises()
+    async function choose(id: string) {
+      const option = wrapper.findAllComponents(ElOption).find(option => option.props('value') === id)!
+      await option.trigger('click')
+      const selection = wrapper.emitted('update:modelValue')!.at(-1)![0] as string[]
+      await wrapper.setProps({ modelValue: selection })
+      return selection
+    }
+    expect(await choose(categories[0]!.id)).toEqual([categories[0]!.id])
+    expect(await choose(categories[1]!.id)).toEqual(categories.map(category => category.id))
+    expect(await choose(categories[0]!.id)).toEqual([categories[1]!.id])
+    expect(await choose(categories[1]!.id)).toEqual([])
   })
 
   it('shows a recoverable load failure and retries without discarding selected categories', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('Catalog unavailable')).mockResolvedValueOnce(respond()))
-    const wrapper = mount(CategoryFilter, { props: { modelValue: ['metal:Basics'] } })
+    const wrapper = render([categories[0]!.id])
     await flushPromises()
     expect(wrapper.get('[role=alert]').text()).toContain('Catalog unavailable')
-    expect(wrapper.get('[data-testid="filter-category"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.getComponent(ElSelect).props('disabled')).toBe(true)
     await wrapper.get('[data-testid="categories-retry"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[role=alert]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="filter-category"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.getComponent(ElSelect).props('disabled')).toBe(false)
     expect(wrapper.props('modelValue')).toEqual(['metal:Basics'])
-    wrapper.unmount()
   })
 
   it('cancels pending loading when the tab is closed', async () => {
     let reject!: (error: Error) => void
     vi.stubGlobal('fetch', vi.fn(() => new Promise((_resolve, fail) => { reject = fail })))
-    const wrapper = mount(CategoryFilter, { props: { modelValue: [] } })
+    const wrapper = render()
     const signal = vi.mocked(fetch).mock.calls[0]![1]?.signal
     wrapper.unmount()
+    wrappers = []
     expect(signal?.aborted).toBe(true)
     reject(new Error('Aborted'))
     await flushPromises()
@@ -58,9 +73,8 @@ describe('criterion categories', () => {
 
   it('accepts an empty category catalog', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond({})))
-    const wrapper = mount(CategoryFilter, { props: { modelValue: [] } })
+    const wrapper = render()
     await flushPromises()
-    expect(wrapper.findAll('option')).toHaveLength(1)
-    wrapper.unmount()
+    expect(wrapper.findAllComponents(ElOption)).toHaveLength(0)
   })
 })

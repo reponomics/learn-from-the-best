@@ -5,9 +5,10 @@ export type SeriesSelection<T extends string = MetalLevel | BaselineLevel> = 'al
 export type Range = [number, number]
 export interface Criterion { id: string; description?: string; track?: string; level?: string }
 export interface Language { id: string; label: string; count?: number }
-export interface Project { id: number; name: string | null; repo_url?: string | null; evidence?: Answer[] }
+export interface Project { id: number; name: string | null; repo_url?: string | null; project_entry_attribution?: string | null; evidence?: Answer[] }
 export interface Answer {
   id?: number | null; project_id: number; project_name: string | null; repo_url?: string | null;
+  project_entry_attribution?: string | null;
   criterion: string; text: string; status: string | number | null; status_label?: string;
   track: string; track_label?: string; level?: string; level_label?: string; also_levels?: string[]; category?: string;
 }

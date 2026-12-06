@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { ElButton, ElCheckbox } from 'element-plus'
 import { criterionLabel, reasonLabel } from '../findings'
 import type { FindingLevel, FindingProject, FindingRow } from '../findings-types'
+import FindingSelect from './FindingSelect.vue'
 import AssessmentLink from './AssessmentLink.vue'
 defineProps<{
   row: FindingRow; level: FindingLevel; projects: FindingProject[]; busy: boolean; error: string;
@@ -15,20 +17,17 @@ const emit = defineEmits<{
   <section class="finding-evidence" data-testid="finding-evidence" aria-labelledby="finding-evidence-heading" :aria-busy="busy">
     <header class="evidence-heading">
       <div><h3 id="finding-evidence-heading">{{ criterionLabel(row.criterion) }}</h3></div>
-      <button type="button" class="quiet-button" data-testid="evidence-close" @click="emit('close')">Close evidence</button>
+      <ElButton native-type="button" class="quiet-button" data-testid="evidence-close" @click="emit('close')">Close evidence</ElButton>
     </header>
     <p class="criterion-wording">{{ row.description }}</p>
     <div class="evidence-filters">
       <label>Reason
-        <select data-testid="evidence-reason" :value="reason" @change="emit('filter', { reason: ($event.target as HTMLSelectElement).value, sole })">
-          <option value="">All reasons</option>
-          <option v-for="(count, key) in row.reasons" :key="key" :value="key">{{ reasonLabel(key) }} ({{ count }})</option>
-        </select>
+        <FindingSelect id="evidence-reason" label="Reason" data-testid="evidence-reason" :model-value="reason" :options="[{ value: '', label: 'All reasons' }, ...Object.entries(row.reasons).map(([value, count]) => ({ value, label: `${reasonLabel(value)} (${count})` }))]" @update:model-value="emit('filter', { reason: $event, sole })" />
       </label>
-      <label class="sole-filter"><input data-testid="evidence-sole" type="checkbox" :checked="sole" @change="emit('filter', { reason, sole: ($event.target as HTMLInputElement).checked })">Only remaining condition</label>
+      <ElCheckbox class="sole-filter" data-testid="evidence-sole" :model-value="sole" @update:model-value="emit('filter', { reason, sole: Boolean($event) })">Only remaining condition</ElCheckbox>
     </div>
     <p v-if="busy && !projects.length" role="status" class="evidence-status" data-testid="evidence-status">Opening the assessments…</p>
-    <div v-if="error" role="alert" class="message">{{ error }} <button type="button" data-testid="evidence-retry" @click="emit('retry')">Retry evidence</button></div>
+    <div v-if="error" role="alert" class="message">{{ error }} <ElButton native-type="button" data-testid="evidence-retry" @click="emit('retry')">Retry evidence</ElButton></div>
     <p v-if="!busy && !error" class="evidence-status" data-testid="evidence-status" role="status">{{ total.toLocaleString() }} {{ total === 1 ? 'assessment' : 'assessments' }}<span v-if="total > projects.length">; showing {{ projects.length.toLocaleString() }}</span></p>
     <p v-if="!busy && !error && !projects.length" class="evidence-empty" data-testid="evidence-empty">No assessments match these evidence filters. Try all reasons or include projects with other remaining conditions.</p>
     <ol class="evidence-list">
@@ -44,7 +43,7 @@ const emit = defineEmits<{
         <AssessmentLink :project-id="project.id" :criterion="row.criterion" :level="level" class="assessment-link" data-testid="evidence-response-link">View response ↗</AssessmentLink>
       </li>
     </ol>
-    <div v-if="hasMore" class="evidence-more"><button type="button" :disabled="busy" data-testid="evidence-more" @click="emit('more')">{{ busy ? 'Loading assessments…' : 'Load more assessments' }}</button></div>
+    <div v-if="hasMore" class="evidence-more"><ElButton native-type="button" :disabled="busy" data-testid="evidence-more" @click="emit('more')">{{ busy ? 'Loading assessments…' : 'Load more assessments' }}</ElButton></div>
   </section>
 </template>
 
@@ -56,9 +55,8 @@ h3 { margin: 0; font: var(--type-title); }
 .criterion-wording { max-width: 70ch; margin: var(--space-4) 0; }
 .evidence-filters { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); align-items: center; padding: var(--space-3) 0; border-block: 1px solid var(--rr-line); }
 .evidence-filters label { display: flex; gap: var(--space-2); align-items: center; font: var(--type-control); }
-.evidence-filters select { padding: var(--space-1); max-width: 100%; }
+.evidence-filters .finding-select { width: min(22rem, 100%); }
 .sole-filter { cursor: pointer; }
-.sole-filter input { margin: 0; width: 17px; height: 17px; }
 .evidence-status { margin: var(--space-4) 0; color: var(--rr-muted); }
 .evidence-list { list-style: none; padding: 0; margin: 0; }
 .evidence-entry { border-bottom: 1px solid var(--rr-line); padding: var(--space-5) 0; }
@@ -77,6 +75,6 @@ h4 a { color: var(--rr-ink); }
   .evidence-heading { flex-wrap: wrap; }
   .evidence-filters { align-items: start; }
   .evidence-filters label:first-child { flex-direction: column; align-items: start; width: 100%; }
-  .evidence-filters select { width: 100%; }
+  .evidence-filters .finding-select { width: 100%; }
 }
 </style>

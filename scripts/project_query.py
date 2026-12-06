@@ -6,6 +6,7 @@ from urllib.parse import parse_qs
 
 from assessment_tracks import baseline_predicate
 from criterion_text import display_metadata
+from project_attribution import attribute_rows
 from project_dates import date_predicate, validate_date_filter
 from project_languages import language_predicate
 
@@ -172,7 +173,8 @@ def condition_evidence(connection, project_id, condition):
 
 
 def project_evidence(connection, project, conditions):
-    return {**dict(project), "evidence": [condition_evidence(connection, project["id"], condition)
+    return {**dict(project), "evidence": [{**condition_evidence(connection, project["id"], condition),
+                                            "project_entry_attribution": project["project_entry_attribution"]}
                                          for condition in conditions]}
 
 
@@ -191,7 +193,8 @@ def project_search(connection, conditions, after=0, limit=10, project_id=None,
     rows = connection.execute(f"""SELECT p.id,p.name,p.repo_url FROM projects p
         WHERE {where} AND p.id > ? ORDER BY p.id LIMIT ?""",
         [*parameters, after, limit + 1]).fetchall()
-    projects = [project_evidence(connection, row, conditions) for row in rows[:limit]]
+    projects = [project_evidence(connection, row, conditions)
+                for row in attribute_rows(connection, rows[:limit], id_key="id")]
     return {"projects": projects, "has_more": len(rows) > limit,
             "next_after": projects[-1]["id"] if projects else after,
             "query_ms": (time.perf_counter() - started) * 1000}

@@ -1,6 +1,6 @@
 # Continuous integration
 
-Changes to `main` go through a pull request and a squash merge. The CI workflow checks Python 3.12 and 3.13 and Node.js 24. Run `make setup-dev` followed by `make check` to run the application checks locally. `make workflow-lint` checks workflow syntax and expressions with an installed `actionlint`; its executable can be overridden with `ACTIONLINT`.
+Changes to `main` go through a pull request and a squash merge. The CI workflow checks Python 3.12 and 3.13 and Node.js 24. Follow [contributor development setup](../CONTRIBUTING.md), then run `make check` to run the application checks locally. `make workflow-lint` checks workflow syntax and expressions with an installed `actionlint`; its executable can be overridden with `ACTIONLINT`.
 
 ## Checks and reports
 

@@ -1,5 +1,7 @@
 # Response search
 
+BadgeApp is the OpenSSF Best Practices badge assessment software running at [bestpractices.dev](https://www.bestpractices.dev).
+
 A "response," here, generally refers to the text that is entered by a bestpractices.dev user into the "justification" field that typically accompanies a criterion in the assessment UI. For criteria that have a non-"?" value, it is also used to refer to the assessment's "status," especially when the justification is absent. More broadly, it can easily be read as: "whatever the user has submitted for this criterion, if they have submitted anything."
 
 ## Search and filters
@@ -12,7 +14,7 @@ The search field matches response text when the "Justifications" toggle is enabl
 
 **Languages** selects exact membership in BadgeApp's recorded `implementation_languages` field; "C" does not match "C++." One-character searches such as "C" and "R" are acceptable. The index preserves the original field, splits comma-separated entries, normalizes capitalization and a small explicit alias set, and retains CII-estimate annotations. Ambiguous entries remain literal choices. Missing or blank values and an explicit `-` remain separate **Unknown language** and **No implementation language** choices.
 
-Reponses are presented on separate cards, which provide quick access to the full response text, the full criterion wording, and links to the response itself as found on bestpractices.dev. Because the application serves data from a dated snapshot, updated daily, it's always possible that the response is stale relative to the upstream source at the time it is access. Daily refreshes reduce the likelihood of this.
+Responses are presented on separate cards with the full response text, criterion wording, and links to the assessment on bestpractices.dev. Cards with justification text include the author credit supplied by the BadgeApp API. The interface shows when the data was retrieved; the live assessment may have changed since then.
 
 ## API
 

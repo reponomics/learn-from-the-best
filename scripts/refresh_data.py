@@ -18,7 +18,7 @@ from search_core import INDEX_SCHEMA, SCHEMA
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT_TABLES = (
     "project_assessments", "project_progress", "baseline_progress",
-    "project_dates", "project_language_records",
+    "project_dates", "project_language_records", "project_attributions",
 )
 
 

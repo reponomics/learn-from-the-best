@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and discussion
+    url: https://github.com/reponomics/learn-from-the-best/discussions/categories/q-a
+    about: Ask how to use the search or how to read a Finding.

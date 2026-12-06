@@ -106,6 +106,7 @@ class SearchApplication:
     def health_response(self, _query_string):
         with closing(self.connection()) as connection:
             connection.execute("SELECT id FROM justifications LIMIT 1").fetchone()
+            connection.execute("SELECT project_entry_attribution FROM project_attributions LIMIT 1").fetchone()
             connection.execute("SELECT rowid FROM substrings LIMIT 1").fetchone()
             connection.execute("SELECT project_id FROM criterion_statuses LIMIT 1").fetchone()
             connection.execute("SELECT project_id FROM baseline_progress LIMIT 1").fetchone()
