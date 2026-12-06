@@ -45,7 +45,7 @@ make serve
 
 The target authenticates Docker through the Fly CLI, pulls the deployed image, and extracts and validates its capture. It writes `projects.json` and the original `acquisition.json` into the requested directory. Choose a new directory for each download; existing destinations are never overwritten. Downloading the same deployed image gives the same capture, not newer upstream data. The transfer may be faster than downloading the records through the API, but a first pull also downloads the other image layers.
 
-Images deployed before capture packaging was introduced cannot supply this download. Until the normal refresh workflow has deployed a capture-bearing image, use `make fetch` or an existing export. See [deployment operations](docs/DEPLOYMENT.md) for the GitHub workflows and image retention.
+The deployed image must contain a packaged capture for this download to work. Otherwise, use `make fetch` or an existing export. See [deployment operations](docs/DEPLOYMENT.md) for the GitHub workflows and image retention.
 
 ## Frontend development
 
@@ -53,9 +53,17 @@ For frontend work, leave the Python server running and run `make frontend-dev` i
 
 ## Check changes
 
-Run `make check` for the Python and frontend quality checks. Use `make python-check`, `make frontend-check`, or `make research-test` while iterating on the corresponding parts of the project. Workflow changes can be checked with `make workflow-security` if `zizmor` is installed. [Continuous integration](docs/CI.md) describes the checks and pull request workflow. [Findings](findings/README.md) documents the study runners and analysis-specific checks.
+Run `make check` for the Python and frontend quality checks. Use `make python-check`, `make frontend-check`, or `make research-test` while iterating on the corresponding parts of the project. [Findings](findings/README.md) documents the study runners and analysis-specific checks.
 
 If a check cannot be run, explain why in the pull request.
+
+### Optional checks for GitHub Actions changes
+
+This section applies to contributions that change workflows, local actions, Dependabot configuration, or scripts executed by Actions in ways that affect permissions, credentials, or handling of untrusted input. It is not part of the routine checks for application or documentation changes.
+
+With `zizmor` installed, run `make workflow-security` to audit the workflow configuration. Use the version pinned in [the zizmor workflow](.github/workflows/zizmor.yml) to match CI; the executable can be overridden with `ZIZMOR`. Local runs fail on findings. Runs without a GitHub token perform offline audits only, while CI enables online audits and uploads results to GitHub code scanning.
+
+The audit examines workflow configuration; changes to scripts called by workflows also need their relevant tests. [CI maintenance](docs/CI.md) documents the service configuration, permissions, and ruleset enforcement for maintainers.
 
 ## Open a pull request
 
