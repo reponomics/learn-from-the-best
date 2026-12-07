@@ -20,6 +20,18 @@ Links from a finding can open Responses with an exact project group and its crit
 
 Responses are presented on separate cards with the full response text, criterion wording, and links to the assessment on bestpractices.dev. Cards with justification text include the author credit supplied by the BadgeApp API. The interface shows when the data was retrieved; the live assessment may have changed since then.
 
+## Experimental search links
+
+Add `?share=1` before the URL's `#` to enable search sharing. As valid search text and filters change, the Responses fragment updates automatically; **Copy search link** copies the current search once its results have loaded. Opening the link restores the filters and queries the database currently connected to the app. Pagination and expanded cards are not saved.
+
+For example, this fragment selects the Passing `test_policy` criterion, searches for the literal text `automated tests`, and restricts Metal progress to an inclusive 100–199:
+
+```text
+/?share=1#responses?search=1&q=automated+tests&metal_level=passing&baseline_level=all&criterion=test_policy&gteq=100&lteq=199
+```
+
+The feature and link format are experimental. Links carry the current API filter parameters in the fragment; they are readable and editable, not private. Invalid or oversized shared searches show an error instead of running a partially restored search. Findings visibility is unchanged.
+
 ## API
 
 Response routes are `/api/search` and `/api/count`.

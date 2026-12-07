@@ -3,7 +3,7 @@ import { request } from './api'
 import { projectResults, searchParams, validate } from './search'
 import type { Answer, Project, Page, Selection } from './types'
 
-export function useSearch(selection: Ref<Selection>) {
+export function useSearch(selection: Ref<Selection>, enabled: Ref<boolean> = ref(true)) {
   const rows = ref<Answer[]>([]), projects = ref<Project[]>([])
   const busy = ref(false), total = ref<number | null>(null), error = ref(''), countError = ref(false)
   const projectsTotal = ref<number | null>(null)
@@ -43,8 +43,14 @@ export function useSearch(selection: Ref<Selection>) {
       if (token === generation) { error.value = (e as Error).message; failed.value = { snapshot, after } }
     } finally { if (token === generation) busy.value = false }
   }
-  watch(selection, value => {
+  function clearResults() {
+    rows.value = []; projects.value = []; displayed.value = null
+    total.value = null; projectsTotal.value = null; countError.value = false
+    hasMore.value = false; pending.value = false; error.value = ''
+  }
+  watch([selection, enabled], ([value, allowed]) => {
     cancel(); busy.value = false; pending.value = true
+    if (!allowed) { clearResults(); return }
     const snapshot = JSON.parse(JSON.stringify(value)) as Selection
     const problem = validate(snapshot)
     error.value = problem

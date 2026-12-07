@@ -6,6 +6,20 @@ const vlc = { id: 234, name: 'VLC', repo_url: 'https://example.test/vlc' }
 const criterion = { id: 'build_reproducible' }
 
 describe('explorer transitions', () => {
+  it('restores a complete shared selection without UI transition handlers clearing its scope', () => {
+    const e = useExplorer()
+    e.find('projects'); e.changeInput('unfinished lookup')
+    const filters = { ...defaults(), criteria: [{ id: 'build_reproducible' }], metalLevel: ['gold'] as ['gold'], metal: [200, 300] as [number, number] }
+    e.restore({ query: 'reproducible builds', filters })
+    expect(e.selection.value).toEqual({ query: 'reproducible builds', filters })
+    expect(e.input.value).toBe('reproducible builds')
+    expect(e.target.value).toBe('responses')
+    e.restore({ query: '', filters: { ...defaults(), conditions: [{ criterion: 'license', status: 'Met' }] } })
+    expect(e.target.value).toBe('projects')
+    expect(e.input.value).toBe('')
+    expect(e.filters.value.conditions).toHaveLength(1)
+  })
+
   it('opens current responses for a language and highest badge without unrelated constraints', () => {
     const e = useExplorer()
     e.changeInput('old text'); e.filterProject(vlc)
