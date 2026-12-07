@@ -62,4 +62,5 @@ tbody th { font-weight: var(--weight-regular); }
 .comparison-counts dd { margin: 0; font: var(--type-control); }
 .detail-note { color: var(--rr-muted); font: var(--type-helper); margin: var(--space-3) 0; }
 @media (max-width: 600px) { .detail-heading { flex-wrap: wrap; } .criterion-comparison { grid-template-columns: 1fr; gap: var(--space-4); } .mapping-matrix { font-size: .875rem; } .mapping-matrix th, .mapping-matrix td { padding: var(--space-2) var(--space-1); } .mapping-matrix thead th { font-size: .75rem; } }
+:is(.mapping-matrix, .comparison-counts) :is(th, td, button, span, strong, small, dd) { font-variant-numeric: tabular-nums; }
 </style>

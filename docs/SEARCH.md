@@ -12,6 +12,10 @@ The search field matches response text when the "Justifications" toggle is enabl
 
 **Justifications:** The "Justifications" toggle, below the search field, determines whether the result set should include all responses that match the other filters, or only those that have non-empty justification bodies. The search input is enabled only when the "Justifications" toggle is enabled.
 
+**Answer status** filters the recorded answer: Met, Unmet, N/A, `?` (unanswered), or No status. Multiple choices match any selected status. This works independently of badge scores and the Justifications toggle; choose All responses to include answers without text.
+
+Links from a finding can open Responses with an exact project group and its criterion already selected. The group appears above the filter tabs and can be removed without clearing the other filters. Group links preserve their published cohort on reload; further refinements are retained when switching tabs within the session.
+
 **Languages** selects exact membership in BadgeApp's recorded `implementation_languages` field; "C" does not match "C++." One-character searches such as "C" and "R" are acceptable. The index preserves the original field, splits comma-separated entries, normalizes capitalization and a small explicit alias set, and retains CII-estimate annotations. Ambiguous entries remain literal choices. Missing or blank values and an explicit `-` remain separate **Unknown language** and **No implementation language** choices.
 
 Responses are presented on separate cards with the full response text, criterion wording, and links to the assessment on bestpractices.dev. Cards with justification text include the author credit supplied by the BadgeApp API. The interface shows when the data was retrieved; the live assessment may have changed since then.
@@ -21,6 +25,10 @@ Responses are presented on separate cards with the full response text, criterion
 Response routes are `/api/search` and `/api/count`.
 
 The response search/count APIs accept repeated `project=<positive ID>` and `criterion=<identifier>` parameters, matching any value within each facet. `include_empty=1` includes recorded criteria without justification alongside populated responses, even without a project filter. A nonempty API `q` still requires matching text; the UI clears `q` when enabling this option. Pagination uses opaque `next_after` values: row-ID cursors for ordinary global browsing, offsets for singleton project browsing and justification-optional browsing. Singleton projects use badge order; justification-optional browsing across projects uses project ID and criterion ID order.
+
+Repeated `status` parameters select any of `Met`, `Unmet`, `N/A`, `?`, or `No status`. The filter applies consistently to populated and empty responses, counts, and pages. Numeric BadgeApp enum values are normalized to these names; the index builder's legacy `None` string is treated as No status.
+
+An exact requirements group uses `response_group=requirements`, `group_level=passing|silver|gold`, `group_remaining=1|3|5`, `group_criterion=<identifier>`, and `group_generation=<published generation>`. All five fields are required together. The server selects project IDs from the published group whose failures include the selected criterion, then intersects ordinary response filters. An empty group returns zero matches. The finding and response archive must have the same source snapshot; a missing or replaced publication cannot silently broaden the search.
 
 All response/project search and count routes also accept repeated `language` parameters (matching any selected language), using the normalized key returned by `/api/languages?q=` (for example, `python`, `c`, or URL-encoded `c++`). Special keys `@unknown` and `@none` select missing language information and explicitly no implementation language respectively. Omit the parameter to remove the filter. Suggestions return `{languages: [{id, label, count}], total, has_more}`, capped at eight; empty input shows popular choices. Exact membership combines with all other project filters and is included in both count-cache keys. Selected project responses expose `project.implementation_languages` with the original `raw` field, `state`, `annotations`, and ordered normalized `languages`.
 

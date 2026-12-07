@@ -47,6 +47,8 @@ class CriterionFormattingTests(unittest.TestCase):
                 'criterion_id': 'test', 'aliases': ['TEST'], 'level': 'passing',
                 'description': 'Read <a href="https://example.org">the docs</a>.',
                 'details': '<ul><li>Run <tt>make test</tt>.</li></ul>',
+                'requirement': 'SHOULD', 'na_allowed': True, 'na_justification_required': False,
+                'met_justification_required': True, 'met_url_required': False,
             }]}))
             (root / 'source.json').write_text('{}')
             criteria, _ = load_criteria(root)
@@ -55,6 +57,11 @@ class CriterionFormattingTests(unittest.TestCase):
         self.assertEqual(variant['description'], 'Read the docs (https://example.org).')
         self.assertEqual(variant['description_html'], 'Read <a href="https://example.org">the docs</a>.')
         self.assertEqual(variant['details_html'], '<ul><li>Run <code>make test</code>.</li></ul>')
+        self.assertEqual(variant['requirement'], 'SHOULD')
+        self.assertIs(variant['na_allowed'], True)
+        self.assertIs(variant['na_justification_required'], False)
+        self.assertIs(variant['met_justification_required'], True)
+        self.assertIs(variant['met_url_required'], False)
 
 
 if __name__ == '__main__':

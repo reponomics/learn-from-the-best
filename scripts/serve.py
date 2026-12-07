@@ -30,6 +30,8 @@ from project_dates import date_metadata, parse_date_filter
 from project_finder import load_project_options, suggest_projects
 from project_languages import load_language_options, parse_language_filter, suggest_languages
 from project_query import parse_conditions, project_count, project_search, validate_project_selection
+from response_groups import resolve_response_group
+from response_statuses import parse_response_statuses
 from search_core import (
     connect_database,
     count_summary,
@@ -99,6 +101,7 @@ def parse_search(query_string: str) -> tuple[str, int, str | tuple[str, ...] | N
     parse_track_filters(query_string)
     parse_language_filter(query_string)
     parse_category_filter(query_string)
+    parse_response_statuses(query_string)
     validate_project_query(query, criterion)
     if query and not 3 <= len(query) <= 200:
         raise ValueError("Enter between 3 and 200 characters, or leave search text empty to browse.")
@@ -328,10 +331,12 @@ class SearchHandler(BaseHTTPRequestHandler):
             track_filters = parse_track_filters(query_string)
             track_filters["language"] = parse_language_filter(query_string)
             track_filters["category"] = parse_category_filter(query_string)
+            track_filters["statuses"] = parse_response_statuses(query_string)
         except ValueError as error:
             self.respond_json(400, {"error": str(error)})
             return
         try:
+            track_filters["project_group"] = resolve_response_group(query_string, self.server.findings, self.server.dataset_metadata.get("snapshot_sha256"))
             with closing(connect_database(self.server.database)) as connection:
                 deadline = time.monotonic() + 5
                 connection.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
@@ -340,6 +345,12 @@ class SearchHandler(BaseHTTPRequestHandler):
                 else:
                     result = search(connection, query, limit=30, after=after, criterion=criterion,
                                     project_id=project_id, include_empty=include_empty, tiered_range=tiered_range, date_filter=date_filter, **track_filters)
+        except ValueError as error:
+            self.respond_json(400, {"error": str(error)})
+            return
+        except FindingsUnavailable as error:
+            self.respond_json(503, {"error": str(error)})
+            return
         except sqlite3.Error:
             self.respond_json(503, {"error": "Search could not complete. Try a more specific substring."})
             return

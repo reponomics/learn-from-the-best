@@ -1,3 +1,5 @@
+import type { ResponseGroup } from './response-selection'
+export type RecordedStatus = 'Met' | 'Unmet' | 'N/A' | '?' | 'No status'
 export type Track = 'all' | 'metal' | 'baseline'
 export type MetalLevel = 'passing' | 'silver' | 'gold'
 export type BaselineLevel = 'baseline-1' | 'baseline-2' | 'baseline-3'
@@ -14,7 +16,7 @@ export interface Answer {
 }
 export interface Condition { criterion: string; status?: string; text?: string }
 export interface Filters {
-  projects: Project[]; criteria: Criterion[]; categories: string[]; languages: Language[];
+  projects: Project[]; criteria: Criterion[]; categories: string[]; languages: Language[]; statuses: RecordedStatus[]; responseGroup: ResponseGroup | null;
   metalLevel: SeriesSelection<MetalLevel>; baselineLevel: SeriesSelection<BaselineLevel>; metal: Range | null; baseline: Range | null;
   baselineAnswered: '' | '0' | '1'; dateField: 'updated_at' | 'created_at'; dateFrom: string; dateTo: string;
   includeEmpty: boolean; conditions: Condition[]; projectsOnly: boolean;

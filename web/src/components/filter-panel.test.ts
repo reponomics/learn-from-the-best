@@ -350,3 +350,54 @@ it('applies and clears categories within Criterion while retaining other filters
   expect(wrapper.emitted('update:filters')?.at(-1)?.[0]).toMatchObject({ categories: [], criteria: [], languages: filters.languages })
   wrapper.unmount()
 })
+
+describe('answer status filters', () => {
+  it('combines selected statuses and clears them without changing justification mode or other facets', async () => {
+    const wrapper = render({ ...defaults(), criteria: [{ id: 'test' }], metal: [100, 199] })
+    await tab(wrapper, 'status')
+    expect(wrapper.text()).toContain('All answer statuses')
+    expect(wrapper.text()).toContain('To include answers without text, switch to All responses.')
+    await wrapper.get('[data-testid="filter-status-unmet"] input').setValue(true)
+    await wrapper.setProps({ filters: wrapper.emitted('update:filters')!.at(-1)![0] as Filters })
+    await wrapper.get('[data-testid="filter-status-unknown"] input').setValue(true)
+    await wrapper.setProps({ filters: wrapper.emitted('update:filters')!.at(-1)![0] as Filters })
+    expect(wrapper.props('filters')).toMatchObject({ statuses: ['Unmet', '?'], includeEmpty: false, criteria: [{ id: 'test' }], metal: [100, 199] })
+    expect(wrapper.get('[data-testid="filter-status-tab"]').text()).toContain('set: Unmet, ?')
+    expect(wrapper.text()).toContain('Match any selected status.')
+    await wrapper.get('[data-testid="filter-status-unmet"] input').setValue(false)
+    await wrapper.setProps({ filters: wrapper.emitted('update:filters')!.at(-1)![0] as Filters })
+    expect(wrapper.props('filters').statuses).toEqual(['?'])
+    await wrapper.get('[data-testid="filter-status-clear"]').trigger('click')
+    expect(wrapper.emitted('update:filters')!.at(-1)![0]).toMatchObject({ statuses: [], criteria: [{ id: 'test' }], metal: [100, 199], includeEmpty: false })
+    wrapper.unmount()
+  })
+
+  it('retains All responses and exposes every recorded status with a clear label', async () => {
+    const wrapper = render({ ...defaults(), includeEmpty: true, statuses: ['Met', 'N/A', 'No status'] })
+    await tab(wrapper, 'status')
+    expect(wrapper.get('[role="group"][aria-label="Answer status"]').text()).toContain('? (unanswered)')
+    expect(wrapper.get('[data-testid="filter-status-none"]').text()).toContain('No status recorded')
+    expect(wrapper.find('.status-empty-note').exists()).toBe(false)
+    await wrapper.get('[data-testid="filter-status-na"] input').setValue(false)
+    expect(wrapper.emitted('update:filters')!.at(-1)![0]).toMatchObject({ statuses: ['Met', 'No status'], includeEmpty: true })
+    wrapper.unmount()
+  })
+
+  it('keeps answer statuses out of project-condition matching', async () => {
+    const wrapper = render({ ...defaults(), conditions: [{ criterion: 'test', status: 'Met' }] })
+    await tab(wrapper, 'status')
+    expect(wrapper.text()).toContain('Answer status filters apply to responses')
+    expect(wrapper.find('[data-testid="filter-status-met"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+it('shows and removes the project group independently of the response criterion and answer status', async () => {
+  const responseGroup = { study: 'requirements', level: 'silver', remaining: 1, criterion: 'access_continuity', generation: 'a'.repeat(64) } as const
+  const filters = { ...defaults(), responseGroup, criteria: [{ id: 'access_continuity' }], statuses: ['Unmet'] as ['Unmet'], includeEmpty: true }
+  const wrapper = render(filters)
+  expect(wrapper.get('[data-testid="response-group-context"]').text()).toContain('Silver · 1 left · access_continuity')
+  await wrapper.get('[data-testid="filter-response-group-remove"]').trigger('click')
+  expect(wrapper.emitted('update:filters')!.at(-1)![0]).toEqual({ ...filters, responseGroup: null })
+  wrapper.unmount()
+})

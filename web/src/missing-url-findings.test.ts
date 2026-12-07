@@ -6,7 +6,7 @@ import { missingUrlCsv, useMissingUrlFindings, type MissingUrlResult } from './m
 
 function result(): MissingUrlResult {
   return {
-    snapshot: { sha256: 'hidden-snapshot-hash', generation: 'one', acquisition_started_at: '2026-12-01T04:02:11Z', acquisition_completed_at: '2026-12-01T04:18:33Z', analysis_completed_at: '2026-12-03T20:30:00Z' },
+    snapshot: { sha256: 'hidden-snapshot-hash', generation: 'hidden-generation-value', acquisition_started_at: '2026-12-01T04:02:11Z', acquisition_completed_at: '2026-12-01T04:18:33Z', analysis_completed_at: '2026-12-03T20:30:00Z' },
     levels: [
       { level: 'passing', eligible_assessments: 9298, score_mismatch_excluded: 1, verified_assessments: 9297, matching_assessments: 547, matching_responses: 770, justification_qualified_responses: 671, justification_qualified_assessments: 458, assessments_with_only_qualified_url_conditions: 19, only_url_responses: 58, only_url_condition_count_distribution: { 1: 8, 2: 4, 3: 1, 4: 1, 5: 1, 6: 1, 8: 3 } },
       { level: 'silver', eligible_assessments: 4838, score_mismatch_excluded: 0, verified_assessments: 4838, matching_assessments: 104, matching_responses: 181, justification_qualified_responses: 181, justification_qualified_assessments: 104, assessments_with_only_qualified_url_conditions: 8, only_url_responses: 29, only_url_condition_count_distribution: { 1: 4, 3: 1, 4: 2, 14: 1 } },
@@ -25,63 +25,114 @@ const wrappers: VueWrapper[] = []
 function start() { const wrapper = mount(MissingUrlFindings); wrappers.push(wrapper); return wrapper }
 afterEach(() => { wrappers.splice(0).forEach(wrapper => wrapper.unmount()); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
-describe('missing URL findings', () => {
-  it('shows only aggregate qualified counts, per-level comparisons, completion counts and dates', async () => {
+describe('missing URL finding', () => {
+  it('leads with the completion subset and a per-assessment badge figure', async () => {
     const fetch = vi.fn().mockResolvedValue(response(result())); vi.stubGlobal('fetch', fetch)
     const wrapper = start()
-    expect(wrapper.get('[role="status"]').text()).toBe('Reading the URL analysis…')
+    expect(wrapper.find('[data-testid="missing-url-story"]').exists()).toBe(true)
+    expect(wrapper.get('h2').text()).toBe('A link away')
+    expect(wrapper.get('[role="status"]').text()).toBe('Reading the URL finding…')
     await flushPromises()
     expect(fetch.mock.calls[0]![0]).toBe('/api/missing-url-findings')
-    expect(wrapper.get('[data-testid="url-summary"]').text()).toContain('797 assessments have 1,299 responses')
-    expect(wrapper.get('[data-testid="url-summary"]').text()).toContain('27 assessments')
-    expect(wrapper.findAll('[data-testid="url-level-row"]')).toHaveLength(result().levels.length)
-    expect(wrapper.get('[data-testid="url-level-row"]').text()).toContain('9,297')
-    expect(wrapper.get('[data-testid="url-distribution-row"]').text()).toBe('112')
-    expect(wrapper.get('[data-testid="url-criterion-row"]').text()).toContain('316')
-    const chart = wrapper.get('[data-testid="missing-url-chart"]')
-    expect(chart.text()).toContain('0% — 100%')
-    expect(chart.text()).toContain('58.0%')
-    expect(chart.text()).toContain('235 / 405')
-    const widths = chart.findAll('[data-testid="chart-bar"]').map(bar => Number.parseFloat((bar.element as HTMLElement).style.width))
-    expect(widths[0]).toBeCloseTo(458 / 9297 * 100, 4)
-    expect(widths[1]).toBeCloseTo(104 / 4838 * 100, 4)
-    expect(widths[2]).toBeCloseTo(235 / 405 * 100, 4)
-    expect(wrapper.text()).not.toContain('hidden-snapshot-hash')
-    expect(wrapper.findAll('a')).toHaveLength(0)
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(wrapper.get('[data-testid="url-summary"]').text()).toMatch(/\b27\b/)
+    expect(wrapper.get('[data-testid="url-single"]').text()).toMatch(/\b12\b/)
+    const checks = wrapper.get('[data-testid="url-checks"]')
+    for (const label of ['Met', 'Explanation', 'Required URL', '100%', 'Complete score']) expect(checks.text()).toContain(label)
+    expect(checks.find('[aria-label="URL missing"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-testid="url-badge-row"]')).toHaveLength(3)
+    for (const [level, label, count] of [['passing', 'Passing', 19], ['silver', 'Silver', 8], ['gold', 'Gold', 0]] as const) {
+      const row = wrapper.get(`[data-testid="url-badge-row"][data-level="${level}"]`)
+      expect(row.text()).toContain(label)
+      expect(row.get('strong').text()).toBe(String(count))
+      expect(row.findAll('[data-testid="url-assessment-dot"]')).toHaveLength(count)
+      expect(row.find('[data-testid="url-badge-bar"]').exists()).toBe(false)
+    }
     expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 20:30 UTC')
+    expect(wrapper.text()).not.toContain('hidden-snapshot-hash')
+    expect(wrapper.text()).not.toContain('hidden-generation-value')
+    expect(wrapper.find('a[href="#responses"]').exists()).toBe(true)
+    for (const selector of ['url-export', 'url-only-toggle', 'missing-url-chart', 'url-distribution', 'url-levels']) {
+      expect(wrapper.find(`[data-testid="${selector}"]`).exists()).toBe(false)
+    }
   })
 
-  it('filters badge populations locally and ranks only-remaining conditions with a Gold empty state', async () => {
+  it('keeps the global observation fixed while exploring only-URL criteria by badge', async () => {
     const fetch = vi.fn().mockResolvedValue(response(result())); vi.stubGlobal('fetch', fetch)
     const wrapper = start(); await flushPromises()
-    await wrapper.getComponent('[data-testid="url-level-select"]').setValue('silver')
-    expect(wrapper.findAll('[data-testid="url-level-row"]')).toHaveLength(1)
-    expect(wrapper.get('[data-testid="url-summary"]').text()).toContain('104 assessments have 181 responses')
-    expect(wrapper.findAll('[data-testid="missing-url-chart"] [data-testid="chart-row"]')).toHaveLength(1)
-    expect(wrapper.get('[data-testid="missing-url-chart"]').text()).toContain('104 / 4,838')
-    expect(wrapper.get('[data-testid="missing-url-chart"]').text()).not.toContain('235 / 405')
-    expect(wrapper.findAll('[data-testid="url-criterion-row"]')).toHaveLength(result().rankings.filter(row => row.level === 'silver').length)
-    await wrapper.getComponent('[data-testid="url-only-toggle"]').setValue(true)
-    expect(wrapper.get('[data-testid="url-criterion-count"]').text()).toBe('7')
-    await wrapper.getComponent('[data-testid="url-level-select"]').setValue('gold')
-    expect(wrapper.get('[data-testid="url-summary"]').text()).toContain('235 assessments have 447 responses')
-    expect(wrapper.get('[data-testid="url-completion"]').text()).toContain('No assessments at this level')
-    expect(wrapper.get('[data-testid="url-empty"]').text()).toBe('No criteria match this selection.')
     await wrapper.getComponent('[data-testid="url-level-select"]').setValue('all')
-    expect(wrapper.findAll('[data-testid="url-criterion-row"]')).toHaveLength(result().rankings.filter(row => row.only_url_assessments > 0).length)
+    expect(wrapper.get('[data-testid="url-ranking-caption"]').text()).toMatch(/\b27\b/)
+    expect(wrapper.findAll('[data-testid="url-criterion-count"]').map(cell => cell.text())).toEqual(['12', '7', '3'])
+    await wrapper.getComponent('[data-testid="url-level-select"]').setValue('silver')
+    expect(wrapper.get('[data-testid="url-ranking-caption"]').text()).toMatch(/\b8\b/)
+    expect(wrapper.findAll('[data-testid="url-criterion-count"]').map(cell => cell.text())).toEqual(['7', '3'])
+    expect(wrapper.get('[data-testid="url-summary"]').text()).toMatch(/\b27\b/)
+    expect(wrapper.get('[data-testid="url-single"]').text()).toMatch(/\b12\b/)
+    expect(wrapper.findAll('[data-testid="url-badge-row"]')).toHaveLength(3)
+    await wrapper.getComponent('[data-testid="url-level-select"]').setValue('gold')
+    expect(wrapper.find('[data-testid="url-empty"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-testid="url-criterion-row"]')).toHaveLength(0)
+    expect(wrapper.get('[data-testid="url-summary"]').text()).toMatch(/\b27\b/)
+    expect(wrapper.get('[data-testid="url-single"]').text()).toMatch(/\b12\b/)
     expect(fetch).toHaveBeenCalledOnce()
   })
 
-  it('shows an undefined rate instead of zero percent when no assessments were examined', async () => {
+  it('derives both headline counts and the badge figure from the loaded publication', async () => {
     const data = result()
-    data.levels = [{ ...data.levels[0]!, verified_assessments: 0, justification_qualified_assessments: 0, only_url_condition_count_distribution: {} }]
+    Object.assign(data.levels[0]!, { assessments_with_only_qualified_url_conditions: 4, only_url_responses: 5, only_url_condition_count_distribution: { 1: 3, 2: 1 } })
+    Object.assign(data.levels[1]!, { assessments_with_only_qualified_url_conditions: 2, only_url_responses: 4, only_url_condition_count_distribution: { 1: 1, 3: 1 } })
+    data.rankings[0]!.only_url_assessments = 4
+    data.rankings[1]!.only_url_assessments = 2
+    data.rankings[2]!.only_url_assessments = 1
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(data)))
     const wrapper = start(); await flushPromises()
-    expect(wrapper.get('[data-testid="missing-url-chart"] [data-testid="chart-value"]').text()).toContain('—')
-    expect(wrapper.get('[data-testid="missing-url-chart"] [data-testid="chart-bar"]').attributes('style')).toContain('width: 0%')
+    expect(wrapper.get('[data-testid="url-summary"]').text()).toMatch(/\b6\b/)
+    expect(wrapper.get('[data-testid="url-single"]').text()).toMatch(/\b4\b/)
+    expect(wrapper.findAll('[data-testid="url-assessment-dot"]')).toHaveLength(6)
+    expect(wrapper.findAll('[data-testid="url-assessment-dot"].single')).toHaveLength(4)
+    expect(wrapper.get('[data-testid="url-summary"]').text()).not.toMatch(/\b27\b/)
+    expect(wrapper.get('[data-testid="url-single"]').text()).not.toMatch(/\b12\b/)
   })
 
-  it('opens full criterion wording and guidance for the row’s badge without requesting project responses', async () => {
+  it('uses a bar for a large badge group without creating an unbounded dot grid', async () => {
+    const data = result()
+    Object.assign(data.levels[0]!, { assessments_with_only_qualified_url_conditions: 101, only_url_responses: 165, only_url_condition_count_distribution: { 1: 37, 2: 64 } })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(data)))
+    const wrapper = start(); await flushPromises()
+    const passing = wrapper.get('[data-testid="url-badge-row"][data-level="passing"]')
+    expect(passing.get('strong').text()).toBe('101')
+    expect(passing.findAll('[data-testid="url-assessment-dot"]')).toHaveLength(0)
+    expect(passing.find('[data-testid="url-badge-bar"]').exists()).toBe(true)
+    expect(Number.parseFloat((passing.get('[data-testid="url-badge-bar"]').element as HTMLElement).style.width)).toBeCloseTo(37 / 101 * 100, 4)
+    expect(wrapper.get('[data-testid="url-summary"]').text()).toMatch(/\b109\b/)
+  })
+
+  it('shows no affected criteria when the publication has no assessments with only URLs left', async () => {
+    const data = result()
+    for (const row of data.levels) Object.assign(row, { assessments_with_only_qualified_url_conditions: 0, only_url_responses: 0, only_url_condition_count_distribution: {} })
+    for (const row of data.rankings) row.only_url_assessments = 0
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(data)))
+    const wrapper = start(); await flushPromises()
+    expect(wrapper.get('[data-testid="url-summary"]').text()).toMatch(/\b0\b/)
+    expect(wrapper.find('[data-testid="url-empty"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-testid="url-assessment-dot"]')).toHaveLength(0)
+    expect(wrapper.findAll('[data-testid="url-criterion-row"]')).toHaveLength(0)
+    expect(wrapper.text()).not.toContain('NaN')
+    expect(wrapper.text()).not.toContain('Infinity')
+  })
+
+  it('limits the criterion comparison to five rows ranked by only-URL assessments', async () => {
+    const data = result()
+    data.rankings.push(...Array.from({ length: 7 }, (_, index) => ({ level: 'passing' as const, criterion: `extra_${index}`, assessments: 100, justification_qualified: 100, only_url_assessments: 6 - index })))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(data)))
+    const wrapper = start(); await flushPromises()
+    await wrapper.getComponent('[data-testid="url-level-select"]').setValue('all')
+    expect(wrapper.findAll('[data-testid="url-criterion-row"]')).toHaveLength(5)
+    expect(wrapper.findAll('[data-testid="url-criterion-count"]').map(cell => cell.text())).toEqual(['12', '7', '6', '5', '4'])
+    expect(wrapper.find('[data-criterion="test_invocation"]').exists()).toBe(false)
+  })
+
+  it('opens the selected criterion’s wording without requesting individual responses', async () => {
     const fetch = vi.fn(async (address: string) => address.startsWith('/api/criterion') ? response({ variants: [
       { level: 'silver', description: 'Silver bus factor requirement.', details: 'Full Silver guidance, including its URL requirement.' },
       { level: 'gold', description: 'Gold bus factor requirement.' },
@@ -99,25 +150,63 @@ describe('missing URL findings', () => {
     expect((row.get('[data-testid="criterion-details"]').element as HTMLDetailsElement).open).toBe(true)
     await row.get('[data-testid="disclosure-toggle"]').trigger('click')
     expect((row.get('[data-testid="criterion-details"]').element as HTMLDetailsElement).open).toBe(false)
-    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/missing-url-findings', '/api/criterion?id=bus_factor'])
   })
 
-  it('retries loading failures and downloads the visible aggregate ranking', async () => {
+  it('recovers from a failed publication request', async () => {
     const fetch = vi.fn().mockRejectedValueOnce(new Error('Analysis unavailable')).mockResolvedValue(response(result()))
     vi.stubGlobal('fetch', fetch)
     const wrapper = start(); await flushPromises()
     expect(wrapper.get('[role="alert"]').text()).toContain('Analysis unavailable')
+    expect(wrapper.find('[data-testid="url-summary"]').exists()).toBe(false)
     await wrapper.get('[data-testid="url-retry"]').trigger('click'); await flushPromises()
-    await wrapper.getComponent('[data-testid="url-level-select"]').setValue('silver')
-    await wrapper.getComponent('[data-testid="url-only-toggle"]').setValue(true)
-    const create = vi.fn(() => 'blob:aggregate'), revoke = vi.fn()
-    vi.stubGlobal('URL', class extends URL { static createObjectURL = create; static revokeObjectURL = revoke })
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      expect(this.download).toBe('missing-urls-silver-only-remaining.csv')
-    })
-    await wrapper.get('[data-testid="url-export"]').trigger('click')
-    expect(click).toHaveBeenCalledOnce(); expect(create).toHaveBeenCalledOnce(); expect(revoke).toHaveBeenCalledWith('blob:aggregate')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="url-summary"]').text()).toMatch(/\b27\b/)
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+})
+
+function startState() {
+  let state!: ReturnType<typeof useMissingUrlFindings>
+  const wrapper = mount(defineComponent({ setup() { state = useMissingUrlFindings(); return () => h('div') } }))
+  wrappers.push(wrapper)
+  return { state, wrapper }
+}
+
+describe('missing URL aggregate helpers', () => {
+  it('keeps both count definitions and badge-filtered distributions available to callers', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(result())))
+    const { state } = startState()
+    expect(state.rows.value).toEqual([])
+    expect(state.levels.value).toEqual([])
+    expect(state.distribution.value).toEqual([])
+    expect(state.totals.value).toEqual({ assessments: 0, responses: 0, only: 0 })
+    await flushPromises()
+    expect(state.totals.value).toEqual({ assessments: 797, responses: 1299, only: 27 })
+    expect(state.rows.value.map(row => state.count(row))).toEqual([316, 168, 74, 5])
+    expect(state.distribution.value[0]).toEqual({ urls: 1, assessments: 12 })
+    expect(state.distribution.value.at(-1)).toEqual({ urls: 14, assessments: 1 })
+    state.only.value = true
+    expect(state.rows.value.map(row => state.count(row))).toEqual([12, 7, 3])
+    state.level.value = 'silver'
+    expect(state.levels.value.map(row => row.level)).toEqual(['silver'])
+    expect(state.totals.value).toEqual({ assessments: 104, responses: 181, only: 8 })
+    expect(state.distribution.value).toEqual([{ urls: 1, assessments: 4 }, { urls: 3, assessments: 1 }, { urls: 4, assessments: 2 }, { urls: 14, assessments: 1 }])
+    state.level.value = 'gold'
+    expect(state.rows.value).toEqual([])
+    expect(state.distribution.value).toEqual([])
+  })
+
+  it('orders tied criterion counts consistently across badge groups', async () => {
+    const data = result()
+    data.rankings = [
+      { level: 'passing', criterion: 'b', assessments: 4, justification_qualified: 4, only_url_assessments: 4 },
+      { level: 'silver', criterion: 'a', assessments: 4, justification_qualified: 4, only_url_assessments: 4 },
+      { level: 'passing', criterion: 'a', assessments: 4, justification_qualified: 4, only_url_assessments: 4 },
+    ]
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(data)))
+    const { state } = startState(); await flushPromises()
+    expect(state.rows.value.map(row => `${row.criterion}:${row.level}`)).toEqual(['a:passing', 'a:silver', 'b:passing'])
   })
 
   it('exports only aggregate columns and selected count definitions, with spreadsheet-safe labels', () => {
@@ -136,8 +225,7 @@ describe('missing URL findings', () => {
       signal = options.signal
       return new Promise((yes, no) => { resolve = yes; reject = no })
     }))
-    let state!: ReturnType<typeof useMissingUrlFindings>
-    const wrapper = mount(defineComponent({ setup() { state = useMissingUrlFindings(); return () => h('div') } }))
+    const { state, wrapper } = startState()
     wrapper.unmount()
     expect(signal.aborted).toBe(true)
     if (outcome === 'resolve') resolve(response(result()))

@@ -35,6 +35,20 @@ function response(value: object) { return { ok: true, json: async () => value } 
 async function settle() { await vi.advanceTimersByTimeAsync(180); await flushPromises() }
 
 describe('explorer workflows', () => {
+  it('runs an example search within the selected filters and hides examples in all-response mode', async () => {
+    const wrapper = mount(App, { global })
+    await wrapper.get('[data-testid="filter-language-tab"]').trigger('click')
+    await wrapper.get('[data-testid="filter-language-python"]').trigger('click')
+    await wrapper.get('[data-testid="search-topic-code-review"]').trigger('click')
+    await settle()
+    expect(wrapper.get('[data-testid="response-search"]').element).toHaveProperty('value', 'code review')
+    const url = new URL(fetch.mock.calls.filter(([url]) => url.startsWith('/api/search?')).at(-1)![0], 'https://example.test')
+    expect(url.searchParams.get('q')).toBe('code review')
+    expect(url.searchParams.get('language')).toBe('python')
+    await wrapper.get('[data-testid="justification-toggle"]').trigger('click')
+    expect(wrapper.find('[aria-label="Example searches"]').exists()).toBe(false)
+  })
+
   it.each(['close button', 'Escape', 'outside click'])('closes the real About dialog with %s and restores focus', async method => {
     const host = document.createElement('div')
     document.body.append(host)

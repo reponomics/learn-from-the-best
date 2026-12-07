@@ -28,6 +28,7 @@ from project_languages import (
     validate_language,
 )
 from project_query import STATUS_SCHEMA
+from response_statuses import matches_status, status_predicate, validate_statuses
 
 SCHEMA = """
 CREATE TABLE projects (id INTEGER PRIMARY KEY, name TEXT, repo_url TEXT);
@@ -118,7 +119,7 @@ def search_source(query, indexed, criterion):
     return predicate(query, indexed, criterion)
 
 
-def filtered_predicate(query, indexed=True, criterion=None, tiered_range=None, date_filter=None, track="all", level=None, baseline_range=None, baseline_answered=None, language=None, series_levels=None, project_id=None, include_empty=False, category=None):
+def filtered_predicate(query, indexed=True, criterion=None, tiered_range=None, date_filter=None, track="all", level=None, baseline_range=None, baseline_answered=None, language=None, series_levels=None, project_id=None, include_empty=False, category=None, statuses=None, project_group=None):
     validate_project_filter(project_id, include_empty)
     validate_tiered_range(tiered_range)
     validate_date_filter(date_filter)
@@ -126,6 +127,8 @@ def filtered_predicate(query, indexed=True, criterion=None, tiered_range=None, d
     validate_baseline_filters(baseline_range, baseline_answered)
     validate_language(language)
     validate_category(category)
+    validate_statuses(statuses)
+    validate_project_group(project_group)
     source, condition, parameters, strategy = search_source(query, indexed, criterion)
     if include_empty and not query:
         source = assessment_source()
@@ -134,6 +137,9 @@ def filtered_predicate(query, indexed=True, criterion=None, tiered_range=None, d
         projects = facet_values(project_id)
         condition += " AND j.project_id IN (" + ",".join("?" for _ in projects) + ")"
         parameters.extend(projects)
+    if project_group is not None:
+        condition += " AND j.project_id IN (" + ",".join("?" for _ in project_group) + ")" if project_group else " AND 0=1"
+        parameters.extend(project_group)
     if tiered_range is not None:
         condition += " AND j.project_id IN (SELECT project_id FROM project_progress WHERE tiered_percentage BETWEEN ? AND ?)"
         parameters = [*parameters, *tiered_range]
@@ -145,8 +151,9 @@ def filtered_predicate(query, indexed=True, criterion=None, tiered_range=None, d
     baseline, baseline_values = baseline_predicate(baseline_range, baseline_answered)
     languages, language_values = language_predicate(language)
     categories, category_values = category_predicate(category)
-    condition += f" AND {scope} AND {baseline} AND {languages} AND {categories}"
-    parameters.extend([*scope_values, *baseline_values, *language_values, *category_values])
+    status, status_values = status_predicate(statuses)
+    condition += f" AND {scope} AND {baseline} AND {languages} AND {categories} AND {status}"
+    parameters.extend([*scope_values, *baseline_values, *language_values, *category_values, *status_values])
     return source, condition, parameters, strategy
 
 
@@ -154,12 +161,12 @@ def range_metadata(tiered_range):
     return {"gteq": tiered_range[0], "lteq": tiered_range[1]} if tiered_range is not None else {}
 
 
-def result_sql(query: str, indexed: bool = True, criterion=None, tiered_range=None, date_filter=None, track="all", level=None, baseline_range=None, baseline_answered=None, language=None, series_levels=None, project_id=None, include_empty=False, category=None):
-    source, condition, parameters, strategy = filtered_predicate(query, indexed, criterion, tiered_range, date_filter, track, level, baseline_range, baseline_answered, language, series_levels=series_levels, category=category, project_id=project_id, include_empty=include_empty)
+def result_sql(query: str, indexed: bool = True, criterion=None, tiered_range=None, date_filter=None, track="all", level=None, baseline_range=None, baseline_answered=None, language=None, series_levels=None, project_id=None, include_empty=False, category=None, statuses=None, project_group=None):
+    source, condition, parameters, strategy = filtered_predicate(query, indexed, criterion, tiered_range, date_filter, track, level, baseline_range, baseline_answered, language, series_levels=series_levels, category=category, project_id=project_id, include_empty=include_empty, statuses=statuses, project_group=project_group)
     if strategy == "assessments":
         _source, project_condition, project_parameters, _strategy = filtered_predicate(
             "", project_id=project_id, tiered_range=tiered_range, date_filter=date_filter,
-            baseline_range=baseline_range, baseline_answered=baseline_answered, language=language)
+            baseline_range=baseline_range, baseline_answered=baseline_answered, language=language, project_group=project_group)
         return assessment_result_sql(source, condition, project_condition), [*parameters, *project_parameters, *parameters, *parameters], strategy
     cursor_column = "substrings.rowid" if strategy == "trigram" else "j.id"
     project_join = "CROSS JOIN" if strategy == "trigram" else "JOIN"
@@ -172,7 +179,7 @@ def result_sql(query: str, indexed: bool = True, criterion=None, tiered_range=No
 
 
 def search(connection, query: str, limit: int = 30, after: int = 0, indexed=True,
-           criterion: str | tuple[str, ...] | None = None, project_id: int | tuple[int, ...] | None = None, include_empty=False, tiered_range=None, date_filter=None, track="all", level=None, baseline_range=None, baseline_answered=None, language=None, series_levels=None, category=None):
+           criterion: str | tuple[str, ...] | None = None, project_id: int | tuple[int, ...] | None = None, include_empty=False, tiered_range=None, date_filter=None, track="all", level=None, baseline_range=None, baseline_answered=None, language=None, series_levels=None, category=None, statuses=None, project_group=None):
     if not 1 <= limit <= 100 or after < 0:
         raise ValueError("Invalid limit or cursor")
     validate_project_filter(project_id, include_empty)
@@ -182,9 +189,11 @@ def search(connection, query: str, limit: int = 30, after: int = 0, indexed=True
     validate_baseline_filters(baseline_range, baseline_answered)
     validate_language(language)
     validate_category(category)
+    validate_statuses(statuses)
+    validate_project_group(project_group)
     if type(project_id) is int:
-        return search_project(connection, query, limit, after, criterion, project_id, include_empty, tiered_range, date_filter, track, level, baseline_range, baseline_answered, language, series_levels=series_levels, category=category)
-    sql, parameters, strategy = result_sql(query, indexed, criterion, tiered_range, date_filter, track, level, baseline_range, baseline_answered, language, series_levels=series_levels, category=category, project_id=project_id, include_empty=include_empty)
+        return search_project(connection, query, limit, after, criterion, project_id, include_empty, tiered_range, date_filter, track, level, baseline_range, baseline_answered, language, series_levels=series_levels, category=category, statuses=statuses, project_group=project_group)
+    sql, parameters, strategy = result_sql(query, indexed, criterion, tiered_range, date_filter, track, level, baseline_range, baseline_answered, language, series_levels=series_levels, category=category, project_id=project_id, include_empty=include_empty, statuses=statuses, project_group=project_group)
     started = time.perf_counter()
     if strategy == "assessments":
         rows = assessment_page(connection, sql, parameters, after, limit)
@@ -201,15 +210,15 @@ def search(connection, query: str, limit: int = 30, after: int = 0, indexed=True
     }
 
 
-def matching_ids(connection, query: str, indexed=True, criterion: str | tuple[str, ...] | None = None, tiered_range=None, date_filter=None, track="all", level=None, baseline_range=None, baseline_answered=None, language=None, series_levels=None, category=None):
-    source, condition, parameters, _ = filtered_predicate(query, indexed, criterion, tiered_range, date_filter, track, level, baseline_range, baseline_answered, language, series_levels=series_levels, category=category)
+def matching_ids(connection, query: str, indexed=True, criterion: str | tuple[str, ...] | None = None, tiered_range=None, date_filter=None, track="all", level=None, baseline_range=None, baseline_answered=None, language=None, series_levels=None, category=None, statuses=None, project_group=None):
+    source, condition, parameters, _ = filtered_predicate(query, indexed, criterion, tiered_range, date_filter, track, level, baseline_range, baseline_answered, language, series_levels=series_levels, category=category, statuses=statuses, project_group=project_group)
     return [row[0] for row in connection.execute(
         f"SELECT j.id FROM {source} WHERE {condition} ORDER BY j.id", parameters
     )]
 
 
 def count_matches(connection, query: str, distinct_projects=False, criterion: str | tuple[str, ...] | None = None,
-                  project_id: int | tuple[int, ...] | None = None, include_empty=False, tiered_range=None, date_filter=None, track="all", level=None, baseline_range=None, baseline_answered=None, language=None, series_levels=None, category=None):
+                  project_id: int | tuple[int, ...] | None = None, include_empty=False, tiered_range=None, date_filter=None, track="all", level=None, baseline_range=None, baseline_answered=None, language=None, series_levels=None, category=None, statuses=None, project_group=None):
     validate_project_filter(project_id, include_empty)
     validate_tiered_range(tiered_range)
     validate_date_filter(date_filter)
@@ -217,10 +226,12 @@ def count_matches(connection, query: str, distinct_projects=False, criterion: st
     validate_baseline_filters(baseline_range, baseline_answered)
     validate_language(language)
     validate_category(category)
+    validate_statuses(statuses)
+    validate_project_group(project_group)
     if type(project_id) is int:
-        total = len(project_rows(connection, query, criterion, project_id, include_empty, tiered_range, date_filter, track, level, baseline_range, baseline_answered, language, series_levels=series_levels, category=category))
+        total = len(project_rows(connection, query, criterion, project_id, include_empty, tiered_range, date_filter, track, level, baseline_range, baseline_answered, language, series_levels=series_levels, category=category, statuses=statuses, project_group=project_group))
         return int(total > 0) if distinct_projects else total
-    source, condition, parameters, strategy = filtered_predicate(query, criterion=criterion, tiered_range=tiered_range, date_filter=date_filter, track=track, level=level, baseline_range=baseline_range, baseline_answered=baseline_answered, language=language, series_levels=series_levels, category=category, project_id=project_id, include_empty=include_empty)
+    source, condition, parameters, strategy = filtered_predicate(query, criterion=criterion, tiered_range=tiered_range, date_filter=date_filter, track=track, level=level, baseline_range=baseline_range, baseline_answered=baseline_answered, language=language, series_levels=series_levels, category=category, project_id=project_id, include_empty=include_empty, statuses=statuses, project_group=project_group)
     if strategy == "assessments":
         return count_assessments(connection, condition, parameters)["projects_total" if distinct_projects else "total"]
     expression = "count(DISTINCT j.project_id)" if distinct_projects else "count(*)"
@@ -333,6 +344,12 @@ def validate_project_filter(project_id, include_empty):
         raise ValueError("Including empty justifications must be a boolean.")
 
 
+def validate_project_group(project_group):
+    if project_group is not None and (not isinstance(project_group, tuple)
+            or any(type(value) is not int or not 0 < value < 2**63 for value in project_group)):
+        raise ValueError("Invalid project group.")
+
+
 def recorded_empty_rows(connection, project_id, present):
     record = connection.execute("SELECT statuses FROM project_assessments WHERE project_id=?",
                                 (project_id,)).fetchone()
@@ -370,8 +387,12 @@ def project_matches_filters(connection, project_id, tiered_range, date_filter, b
             and project_in_dates(connection, project_id, date_filter))
 
 
-def project_rows(connection, query, criterion, project_id, include_empty, tiered_range=None, date_filter=None, track="all", level=None, baseline_range=None, baseline_answered=None, language=None, series_levels=None, category=None):
+def project_rows(connection, query, criterion, project_id, include_empty, tiered_range=None, date_filter=None, track="all", level=None, baseline_range=None, baseline_answered=None, language=None, series_levels=None, category=None, statuses=None, project_group=None):
     validate_project_query(query, criterion)
+    validate_statuses(statuses)
+    validate_project_group(project_group)
+    if project_group is not None and project_id not in project_group:
+        return []
     if not project_matches_filters(connection, project_id, tiered_range, date_filter, baseline_range, baseline_answered, language):
         return []
     rows = [dict(row) for row in connection.execute(
@@ -381,7 +402,7 @@ def project_rows(connection, query, criterion, project_id, include_empty, tiered
         rows.extend(recorded_empty_rows(connection, project_id, {row["criterion"] for row in rows}))
     normalized = query.casefold()
     rows = filter_category_rows(connection, rows, category)
-    return [row for row in rows if matches_project_row(row, normalized, criterion) and matches_scope(row["criterion"], track, level, series_levels)]
+    return [row for row in rows if matches_project_row(row, normalized, criterion) and matches_scope(row["criterion"], track, level, series_levels) and matches_status(row["status"], statuses)]
 
 
 def project_sort_key(row):
@@ -400,19 +421,19 @@ def decorate_project_row(row, project):
 
 def status_label(value):
     """Decode BadgeApp's criterion-status enum without changing the source value."""
-    if value is None or value == "":
+    if value is None or value in ("", "None"):
         return "No status"
     return {"0": "?", "1": "Unmet", "2": "N/A", "3": "Met"}.get(str(value), str(value))
 
 
-def search_project(connection, query, limit, after, criterion, project_id, include_empty, tiered_range=None, date_filter=None, track="all", level=None, baseline_range=None, baseline_answered=None, language=None, series_levels=None, category=None):
+def search_project(connection, query, limit, after, criterion, project_id, include_empty, tiered_range=None, date_filter=None, track="all", level=None, baseline_range=None, baseline_answered=None, language=None, series_levels=None, category=None, statuses=None, project_group=None):
     started = time.perf_counter()
     project_row = connection.execute("SELECT id,name,repo_url FROM projects WHERE id=?", (project_id,)).fetchone()
     project = dict(project_row) if project_row is not None else None
     if project is not None:
         project["progress"] = project_progress(connection, project_id)
         project["implementation_languages"] = project_language_metadata(connection, project_id)
-    rows = project_rows(connection, query, criterion, project_id, include_empty, tiered_range, date_filter, track, level, baseline_range, baseline_answered, language, series_levels=series_levels, category=category) if project else []
+    rows = project_rows(connection, query, criterion, project_id, include_empty, tiered_range, date_filter, track, level, baseline_range, baseline_answered, language, series_levels=series_levels, category=category, statuses=statuses, project_group=project_group) if project else []
     rows.sort(key=project_sort_key)
     visible = attribute_rows(connection, [decorate_project_row(row, project) for row in rows[after:after + limit]])
     return {"query": query, "criterion": criterion, "normalized_query": query.casefold(),

@@ -3,6 +3,7 @@
 from pathlib import Path
 from urllib.parse import parse_qs
 
+from criterion_text import criterion_rules, load_criteria
 from findings_store import FindingsStore
 from findings_store import FindingsUnavailable as FindingsUnavailable
 
@@ -165,6 +166,10 @@ class Findings:
     def __init__(self, path=FINDINGS_PATH):
         self.path = Path(path)
         self.store = FindingsStore(self.path, validate_artifact, UNAVAILABLE)
+        criteria, source = load_criteria()
+        self.catalog_revision = source.get("revision")
+        self.rules = {(key, variant["level"]): criterion_rules(variant)
+                      for key, variants in criteria.items() for variant in variants}
 
     def load(self, generation=None):
         return self.store.load(generation)
@@ -176,7 +181,18 @@ class Findings:
     def summary(self, query_string):
         selection, values = parse_selection(query_string)
         data, cohort = self.selected(selection, values.get("generation"))
-        return {"snapshot": data["snapshot"], "cohort": cohort["cohort"], "ranking": cohort["ranking"]}
+        ranking = self.summary_ranking(cohort, data["snapshot"])
+        return {"snapshot": data["snapshot"], "cohort": cohort["cohort"], "ranking": ranking}
+
+    def summary_ranking(self, cohort, snapshot):
+        """Annotate only from the publication's catalog revision and badge level."""
+        if not self.catalog_revision or snapshot["catalog_revision"] != self.catalog_revision:
+            return cohort["ranking"]
+        ranking = []
+        for row in cohort["ranking"]:
+            rules = self.rules.get((row["criterion"], cohort["cohort"]["level"]))
+            ranking.append({**row, "rules": dict(rules)} if rules else row)
+        return ranking
 
     def projects(self, query_string):
         selection, values = parse_selection(query_string, evidence=True)

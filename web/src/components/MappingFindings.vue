@@ -61,7 +61,7 @@ function download() {
       </div>
       <DataProvenance v-if="result" :timing="result.snapshot" />
     </header>
-    <div class="mapping-controls">
+    <div class="mapping-controls study-controls">
       <label>
         Assessment population
         <FindingSelect
@@ -298,22 +298,22 @@ function download() {
 </template>
 
 <style scoped>
-.mapping-findings { padding: var(--space-5) var(--space-5) var(--space-4); background: var(--rr-surface); box-shadow: var(--rr-shadow); border-radius: 0 0 4px 4px; }
-.mapping-introduction { margin-bottom: var(--space-5); }
+.mapping-findings { padding: var(--space-6); background: var(--rr-surface); box-shadow: var(--rr-shadow); border-radius: 0 0 4px 4px; }
+.mapping-introduction { margin-bottom: var(--space-6); }
 h2 { margin: 0 0 var(--space-2); font: var(--type-title); }
 .mapping-introduction p { margin: 0; max-width: 55ch; color: var(--rr-muted); }
-.mapping-controls { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); padding: var(--space-4) 0 var(--space-5); border-top: 1px solid var(--rr-line); border-bottom: 1px solid var(--rr-line-strong); }
+.mapping-controls { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--rr-line); }
 .mapping-controls label { display: flex; flex-direction: column; gap: var(--space-2); font: var(--type-control); min-width: 0; }
 .mapping-summary { display: flex; align-items: start; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-5); }
-.mapping-summary p { margin: 0; }
-.mapping-summary span { display: block; color: var(--rr-muted); }
+.mapping-summary p { margin: 0; font: var(--type-intro); }
+.mapping-summary span { display: block; color: var(--rr-muted); font: var(--type-helper); margin-top: var(--space-1); }
 .export-mappings { flex-shrink: 0; font: var(--type-caption); padding: var(--space-1) var(--space-2); }
 .mapping-guide, .reference-note, .table-note { color: var(--rr-muted); font: var(--type-helper); }
 .mapping-guide { margin: var(--space-3) 0 var(--space-4); }
-.mapping-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-caption { text-align: left; font: var(--type-helper); color: var(--rr-muted); padding-bottom: var(--space-3); }
+.mapping-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+caption { text-align: left; font: var(--type-caption); color: var(--rr-muted); padding-bottom: var(--space-3); }
 th, td { text-align: left; vertical-align: top; }
-thead th { width: 18%; font: var(--type-caption); border-bottom: 2px solid var(--rr-rule); padding: var(--space-2) var(--space-3); }
+thead th { width: 18%; font: var(--type-label); background: var(--rr-blue-50); border-bottom: 1px solid var(--rr-line-strong); padding: var(--space-3); }
 thead th:first-child { width: 46%; }
 thead button { border: 0; background: none; font: inherit; padding: 0; text-align: left; }
 .active-sort { text-decoration: underline; text-underline-offset: 3px; }
@@ -328,13 +328,18 @@ tbody th, tbody td { border-bottom: 1px solid var(--rr-line); padding: var(--spa
 .share-bar i { display: block; height: 100%; background: var(--rr-accent); }
 .compared-count, .zero-count { font: var(--type-control); color: var(--rr-muted); }
 .selected-mapping { background: var(--rr-sunk); }
+.selected-mapping > :first-child { box-shadow: inset 3px 0 var(--rr-accent); }
 .all-mappings { margin: var(--space-4) 0; text-align: center; }
 .all-mappings button { font: var(--type-caption); }
 .mapping-status { margin: var(--space-5) 0; }
 .mapping-empty { padding: var(--space-4) 0; }
 .mapping-empty h3 { margin: 0; font: var(--type-heading); }
-.mapping-method { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--rr-line); color: var(--rr-muted); }
+.mapping-method { margin-top: var(--space-6); padding: var(--space-5); border: 1px solid var(--rr-line); border-radius: var(--card-radius); background: var(--rr-blue-50); color: var(--rr-muted); }
 .mapping-method :deep(summary) { cursor: pointer; color: var(--rr-ink); font: var(--type-control); }
 .mapping-method p { margin: var(--space-3) 0; max-width: 75ch; }
 @media (max-width: 500px) { .mapping-findings { padding: var(--space-4); } .mapping-controls { grid-template-columns: 1fr; } .mapping-summary { flex-wrap: wrap; } thead th, tbody th, tbody td { padding-inline: var(--space-2); } thead th { width: 20%; font-size: .75rem; } thead th:first-child { width: 40%; } .baseline-reference, .mapping-share { font-size: .75rem; } .pair-name { font-size: 1rem; } }
+.mapping-table :is(thead th:not(:first-child), tbody td) { text-align: right; }
+.mapping-table .share-bar { margin-left: auto; }
+@media (max-width: 600px) { .mapping-controls { padding: var(--space-4); } }
+.mapping-table :is(th, td, button, span, strong, small, dd) { font-variant-numeric: tabular-nums; }
 </style>

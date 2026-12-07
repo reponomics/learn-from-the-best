@@ -7,8 +7,9 @@ import LookupField from './LookupField.vue'
 import CategoryFilter from './CategoryFilter.vue'
 import SelectionChip from './SelectionChip.vue'
 import { filterGroups } from '../filter-groups'
+import { responseGroupLabel } from '../response-selection'
 import { categoryLabel, rangeLabel } from '../search'
-import type { Filters, Suggestion, SeriesSelection } from '../types'
+import type { Filters, Suggestion, SeriesSelection, RecordedStatus } from '../types'
 const props = defineProps<{ filters: Filters }>()
 const emit = defineEmits<{ 'update:filters': [Filters]; 'clear-filters': [] }>()
 const groups = filterGroups.map(group => group.label)
@@ -21,6 +22,14 @@ watch(() => [props.filters.criteria.length, props.filters.languages.length, prop
   root.value?.querySelector<HTMLElement>('.selection-row > .picked:last-of-type')?.scrollIntoView?.({ block: 'nearest', inline: 'end' })
 })
 const terms = ref({ criterion: '', language: '', project: '' })
+const answerStatuses: { value: RecordedStatus; label: string; id: string }[] = [
+  { value: 'Met', label: 'Met', id: 'met' }, { value: 'Unmet', label: 'Unmet', id: 'unmet' },
+  { value: 'N/A', label: 'N/A', id: 'na' }, { value: '?', label: '? (unanswered)', id: 'unknown' },
+  { value: 'No status', label: 'No status recorded', id: 'none' },
+]
+function toggleStatus(status: RecordedStatus, checked: boolean) {
+  patch({ statuses: checked ? [...props.filters.statuses, status] : props.filters.statuses.filter(value => value !== status) })
+}
 const commonLanguages = ['C', 'C++', 'Go', 'Java', 'JavaScript', 'Python', 'Rust', 'TypeScript']
 const series = [
   { key: 'metalLevel', id: 'metal', label: 'Metal', levels: [
@@ -58,11 +67,11 @@ function dateValue(f: Filters): string {
 }
 const groupValues = computed(() => {
   const f = props.filters
-  return [seriesValue(f), scoreValue(f), [...f.categories.map(categoryLabel), ...f.criteria.map(item => item.id)].join(', '), f.languages.map(item => item.label).join(', '), f.projects.map(item => item.name || `Project ${item.id}`).join(', '), dateValue(f)]
+  return [seriesValue(f), scoreValue(f), [...f.categories.map(categoryLabel), ...f.criteria.map(item => item.id)].join(', '), f.statuses.join(', '), f.languages.map(item => item.label).join(', '), f.projects.map(item => item.name || `Project ${item.id}`).join(', '), dateValue(f)]
 })
 function patch(value: Partial<Filters>) { emit('update:filters', { ...props.filters, ...value }) }
 function clearGroup(index: number) {
-  const values: Partial<Filters>[] = [{ metalLevel: 'all', baselineLevel: 'all' }, { metal: null, baseline: null, baselineAnswered: '' }, { criteria: [], categories: [] }, { languages: [] }, { projects: [] }, { dateField: 'updated_at', dateFrom: '', dateTo: '' }]
+  const values: Partial<Filters>[] = [{ metalLevel: 'all', baselineLevel: 'all' }, { metal: null, baseline: null, baselineAnswered: '' }, { criteria: [], categories: [] }, { statuses: [] }, { languages: [] }, { projects: [] }, { dateField: 'updated_at', dateFrom: '', dateTo: '' }]
   patch(values[index])
 }
 function choose(option: Suggestion) {
@@ -91,6 +100,10 @@ function language(label: string) {
 </script>
 <template>
   <div ref="root" class="inline-filters" data-testid="filters">
+    <div v-if="filters.responseGroup" class="response-group-context" data-testid="response-group-context">
+      <span>Project group</span>
+      <SelectionChip :label="responseGroupLabel(filters.responseGroup)" remove-label="Remove project group" remove-test-id="filter-response-group-remove" @remove="patch({ responseGroup: null })" />
+    </div>
     <div class="filter-toolbar">
       <slot name="controls" />
       <div class="filter-actions">
@@ -109,7 +122,7 @@ function language(label: string) {
                 stroke-linecap="round"
               /></svg></ElButton></span>
         <span class="all-action"><ElButton
-            v-if="groupValues.some(Boolean) || filters.conditions.length"
+            v-if="groupValues.some(Boolean) || filters.conditions.length || filters.responseGroup"
             data-testid="filters-clear-all"
             text
             class="text-button"
@@ -230,7 +243,17 @@ function language(label: string) {
                 </div>
               </template>
             </div>
-            <div v-else-if="index === 3" class="lookup-panel">
+            <div v-else-if="index === 3" class="status-panel">
+              <p v-if="matching" class="control-note">Answer status filters apply to responses. Clear the project query to filter responses.</p>
+              <template v-else>
+                <div class="radio-row" role="group" aria-label="Answer status">
+                  <ElCheckbox v-for="status in answerStatuses" :key="status.value" :data-testid="`filter-status-${status.id}`" :model-value="filters.statuses.includes(status.value)" @update:model-value="toggleStatus(status.value, Boolean($event))">{{ status.label }}</ElCheckbox>
+                </div>
+                <p class="control-note">{{ filters.statuses.length ? 'Match any selected status.' : 'All answer statuses. Select one or more to narrow the results.' }}</p>
+                <p v-if="!filters.includeEmpty" class="status-empty-note">To include answers without text, switch to All responses.</p>
+              </template>
+            </div>
+            <div v-else-if="index === 4" class="lookup-panel">
               <LookupField
                 id="filter-language"
                 v-model="terms.language"
@@ -263,7 +286,7 @@ function language(label: string) {
                   @click="language(item)">{{ item }}</ElButton>
               </div>
             </div>
-            <div v-else-if="index === 4" class="lookup-panel">
+            <div v-else-if="index === 5" class="lookup-panel">
               <LookupField
                 id="filter-project"
                 v-model="terms.project"
@@ -284,7 +307,7 @@ function language(label: string) {
                 />
               </div>
             </div>
-            <div v-else-if="index === 5" class="date-panel">
+            <div v-else-if="index === 6" class="date-panel">
               <ElRadioGroup
                 :model-value="filters.dateField"
                 aria-label="Date to filter"
@@ -318,6 +341,7 @@ function language(label: string) {
                 />
               </div>
             </div>
+
           </section>
         </ElTabPane>
       </ElTabs>
@@ -326,6 +350,9 @@ function language(label: string) {
 </template>
 <style scoped>
 .inline-filters { --filter-label-width: 88px; --filter-row-gap: var(--space-3); --filter-panel-height: 144px; margin-top: var(--space-2); font: var(--type-control); }
+.response-group-context { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); color: var(--rr-muted); font: var(--type-caption); }
+.response-group-context .selection-chip { justify-self: start; }
+.response-group-context :deep(.selection-chip-label) { white-space: normal; overflow-wrap: anywhere; }
 .filter-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 32px; margin-bottom: var(--space-4); }
 .filter-content { position: relative; }
 .filter-icon { position: absolute; left: 0; top: 13px; display: flex; color: var(--rr-muted); }
@@ -344,15 +371,16 @@ function language(label: string) {
 .filter-actions { margin-left: auto; display: flex; align-items: center; min-height: 1lh; gap: var(--space-3); white-space: nowrap; }
 .group-action { width: 5ch; min-height: 1lh; }
 .all-action { width: 9ch; min-height: 1lh; }
-/* Reserve the same space for every filter; chips scroll horizontally. */
-.filter-panel { display: grid; align-content: start; height: var(--filter-panel-height); padding: var(--space-3) var(--space-1) var(--space-1); outline-offset: 3px; }
+/* Reserve a steady minimum while allowing expanded content to grow. */
+.filter-panel { display: grid; align-content: start; min-height: var(--filter-panel-height); padding: var(--space-3) var(--space-1) var(--space-1); outline-offset: 3px; }
 .radio-row { display: flex; gap: var(--space-2) var(--space-4); flex-wrap: wrap; }
 .radio-row :deep(.el-checkbox) { margin-right: 0; height: 32px; }
-.series-fields, .score-rows, .lookup-panel, .date-panel { display: grid; gap: var(--space-2); }
+.series-fields, .score-rows, .lookup-panel, .date-panel, .status-panel { display: grid; gap: var(--space-2); }
 .series-row { display: grid; grid-template-columns: var(--filter-label-width) minmax(0, 1fr); align-items: start; gap: var(--filter-row-gap); }
 .series-row .radio-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 22rem; }
 .series-choice.el-button { justify-self: start; padding: 0; border: 0; background: none; color: var(--rr-ink); font: var(--type-label); }
 .series-choice:hover { text-decoration: underline; text-underline-offset: 3px; }
+.status-empty-note { margin: 0; font: var(--type-caption); color: var(--rr-muted); }
 .control-note, .scope-note { margin: 0; font: var(--type-helper); color: var(--rr-muted); }
 .scope-note { max-width: 550px; }
 .lookup-panel { min-width: 0; gap: var(--space-2); }

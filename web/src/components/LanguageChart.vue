@@ -18,14 +18,14 @@ const bars = computed<FindingBarRow[]>(() => props.rows.slice(0, CHART_ROW_LIMIT
   series: languageLevels.map((level, index) => ({
     label: level.label,
     value: props.cohorts[level.value].projects ? row.levels[level.value].projects / props.cohorts[level.value].projects * 100 : null,
-    detail: `${row.levels[level.value].projects.toLocaleString()} / ${props.cohorts[level.value].projects.toLocaleString()}`,
+    detail: `${row.levels[level.value].projects.toLocaleString()} of ${props.cohorts[level.value].projects.toLocaleString()} projects`,
     tone: tones[index],
   })),
 })))
 </script>
 
 <template>
-  <FindingBarChart v-if="bars.length" class="language-chart" data-testid="language-chart" title="Language share by badge group" :rows="bars" :maximum="100" unit="Share of projects in each badge group" :fraction-digits="1" value-suffix="%" :note="`First ${bars.length} in the current order · ${grouping === 'highest' ? 'highest badge' : 'cumulative badges'} · counts shown as projects / group size`">
+  <FindingBarChart v-if="bars.length" class="language-chart" data-testid="language-chart" :title="`Language share · ${grouping === 'highest' ? 'highest badge' : 'cumulative badges'}`" :rows="bars" :maximum="100" unit="Projects in each badge group" :fraction-digits="1" value-suffix="%">
     <template #controls><FindingSortControls :sort="sort" :direction="direction" :options="languageLevels" @select="emit('sort', $event as FindingLevel)" /></template>
   </FindingBarChart>
 </template>

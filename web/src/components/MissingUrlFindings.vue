@@ -1,80 +1,170 @@
 <script setup lang="ts">
 import './finding-layout.css'
-import './research-study.css'
-import { ElButton, ElCheckbox } from 'element-plus'
+import { computed } from 'vue'
+import { ElButton } from 'element-plus'
 import FindingSelect from './FindingSelect.vue'
 import DataProvenance from './DataProvenance.vue'
-import AnimatedDisclosure from './AnimatedDisclosure.vue'
 import CriterionDetails from './CriterionDetails.vue'
-import MissingUrlChart from './MissingUrlChart.vue'
-import { computed } from 'vue'
 import { criterionLabel } from '../findings'
-import { downloadResearch } from '../coupling-findings'
 import { languageLevels } from '../language-findings'
-import { missingUrlCsv, useMissingUrlFindings } from '../missing-url-findings'
+import { useMissingUrlFindings } from '../missing-url-findings'
+import { projectRepositoryUrl } from '../project-links'
 
-const { result, busy, error, level, only, levels, totals, rows, distribution, count, load } = useMissingUrlFindings()
+const { result, busy, error, level, totals, rows, load, only } = useMissingUrlFindings()
+only.value = true
+const badges = computed(() => (result.value?.levels ?? []).map(row => ({
+  level: row.level,
+  label: languageLevels.find(item => item.value === row.level)!.label,
+  total: row.assessments_with_only_qualified_url_conditions,
+  single: row.only_url_condition_count_distribution['1'] ?? 0,
+})))
+const total = computed(() => badges.value.reduce((sum, row) => sum + row.total, 0))
+const single = computed(() => badges.value.reduce((sum, row) => sum + row.single, 0))
+const leadingRows = computed(() => rows.value.slice(0, 5))
 const levelLabel = (value: string) => languageLevels.find(item => item.value === value)!.label
-const distributionMaximum = computed(() => Math.max(1, ...distribution.value.map(row => row.assessments)))
-function download() {
-  downloadResearch(missingUrlCsv(rows.value, only.value), `missing-urls-${level.value}${only.value ? '-only-remaining' : ''}.csv`)
-}
 </script>
 
 <template>
-  <div class="research-study missing-url-findings">
+  <article class="missing-url-story" data-testid="missing-url-story">
     <header class="url-introduction finding-introduction">
-      <div><h2>Incompleteness and URLs</h2><p>Met answers with qualifying explanations that lack required URLs.</p></div>
+      <div>
+        <p class="story-kicker">02 / Missing URLs</p>
+        <h2>A link away</h2>
+        <p class="story-deck">Could a missing URL be the last thing between a project and its next badge?</p>
+      </div>
       <DataProvenance v-if="result" :timing="result.snapshot" />
     </header>
-    <p v-if="busy" role="status">Reading the URL analysis…</p>
-    <div v-if="error" role="alert" class="message">{{ error }} <ElButton native-type="button" data-testid="url-retry" @click="load">Retry analysis</ElButton></div>
+    <p v-if="busy" role="status">Reading the URL finding…</p>
+    <div v-if="error" role="alert" class="message">{{ error }} <ElButton native-type="button" data-testid="url-retry" @click="load">Retry finding</ElButton></div>
+
     <template v-if="result">
-      <label class="url-level" data-testid="url-level">Next badge<FindingSelect id="url-level-select" label="Next badge" data-testid="url-level-select" v-model="level" :options="[{ value: 'all', label: 'All levels' }, ...languageLevels]" /></label>
-      <p class="url-summary" data-testid="url-summary"><strong>{{ totals.assessments.toLocaleString() }}</strong> assessments have <strong>{{ totals.responses.toLocaleString() }}</strong> responses missing required URLs. For <strong>{{ totals.only.toLocaleString() }}</strong> assessments, these are the only remaining conditions.</p>
-      <MissingUrlChart :levels="levels" />
-      <table class="research-table url-levels" data-testid="url-levels">
-        <caption>Assessments by next badge</caption>
-        <thead><tr><th scope="col">Badge</th><th scope="col">Examined</th><th scope="col">Affected</th><th scope="col">Responses</th><th scope="col">Only URLs remain</th></tr></thead>
-        <tbody><tr data-testid="url-level-row" v-for="row in levels" :key="row.level"><th scope="row">{{ levelLabel(row.level) }}</th><td>{{ row.verified_assessments.toLocaleString() }}</td><td>{{ row.justification_qualified_assessments.toLocaleString() }}</td><td>{{ row.justification_qualified_responses.toLocaleString() }}</td><td>{{ row.assessments_with_only_qualified_url_conditions.toLocaleString() }}</td></tr></tbody>
-      </table>
-      <section class="url-completion" data-testid="url-completion" aria-labelledby="url-completion-heading">
-        <h3 id="url-completion-heading">When URLs are the only remaining conditions</h3>
-        <table v-if="distribution.length" class="research-table url-distribution" data-testid="url-distribution"><caption>Count scale: 0–{{ distributionMaximum.toLocaleString() }} assessments</caption><thead><tr><th scope="col">Conditions missing a URL</th><th scope="col">Assessments</th></tr></thead><tbody><tr data-testid="url-distribution-row" v-for="row in distribution" :key="row.urls"><th scope="row">{{ row.urls }}</th><td><span>{{ row.assessments.toLocaleString() }}</span><span class="distribution-track" aria-hidden="true"><i :style="{ width: `${row.assessments / distributionMaximum * 100}%` }" /></span></td></tr></tbody></table>
-        <p v-else>No assessments at this level have only URL conditions remaining.</p>
+      <section class="url-opening" aria-label="Only the links remain">
+        <p class="study-takeaway" data-testid="url-summary"><strong>{{ total.toLocaleString() }} assessments</strong> have only required URLs left before their next badge.</p>
+        <p class="single-takeaway" data-testid="url-single"><strong>{{ single.toLocaleString() }}</strong> are missing a URL in just one answer.</p>
       </section>
-      <section class="url-ranking" aria-labelledby="url-ranking-heading">
-        <div class="url-ranking-heading"><h3 id="url-ranking-heading">Affected criteria</h3><ElButton native-type="button" class="url-export" data-testid="url-export" @click="download">Download CSV</ElButton></div>
-        <ElCheckbox class="url-only" data-testid="url-only-toggle" v-model="only">Only remaining conditions</ElCheckbox>
-        <p v-if="only" class="research-note">Counts assessments whose remaining conditions all lack required URLs.</p>
-        <table v-if="rows.length" class="research-table url-criteria" data-testid="url-criteria"><caption>{{ only ? 'Criteria in assessments with only URL conditions remaining' : 'Criteria with missing required URLs' }}</caption><thead><tr><th scope="col">Criterion</th><th scope="col">Badge</th><th scope="col">Assessments</th></tr></thead><tbody><tr data-testid="url-criterion-row" :data-criterion="row.criterion" v-for="row in rows" :key="`${row.level}-${row.criterion}`"><th scope="row">{{ criterionLabel(row.criterion) }}<CriterionDetails :criterion="row.criterion" :level="row.level" /></th><td>{{ levelLabel(row.level) }}</td><td data-testid="url-criterion-count">{{ count(row).toLocaleString() }}</td></tr></tbody></table>
-        <p v-else class="url-empty" data-testid="url-empty" role="status">No criteria match this selection.</p>
+
+      <figure class="url-checks" data-testid="url-checks">
+        <figcaption>Each remaining answer <span>Recorded scoring checks</span></figcaption>
+        <div class="check-path">
+          <div class="check-node"><span class="check-mark" aria-hidden="true">✓</span><span>Marked <strong>Met</strong></span></div>
+          <div class="check-node"><span class="check-mark" aria-hidden="true">✓</span><span>Explanation present</span></div>
+          <div class="check-node missing-node"><span class="missing-mark" aria-hidden="true">−</span><span>Required URL</span><code aria-label="URL missing">https://<span aria-hidden="true">········</span></code></div>
+          <span class="score-arrow" aria-hidden="true">→</span>
+          <div class="score-node"><span class="score-outline">100<span>%</span></span><span>Complete score</span></div>
+        </div>
+        <p>Adding suitable supporting URLs would complete these recorded badge scores.</p>
+      </figure>
+
+      <figure class="url-badges" aria-labelledby="url-badges-title">
+        <figcaption class="study-section-heading"><h3 id="url-badges-title">Next badge</h3><span class="study-chart-count">{{ badges.every(badge => badge.total <= 100) ? 'One square = one assessment' : 'Squares: assessments · Bars: share missing one URL' }}</span></figcaption>
+        <div class="badge-grid">
+          <div v-for="badge in badges" :key="badge.level" class="badge-card" data-testid="url-badge-row" :data-level="badge.level">
+            <div class="badge-heading"><h4>{{ badge.label }}</h4><strong>{{ badge.total.toLocaleString() }}</strong></div>
+            <div v-if="badge.total && badge.total <= 100" class="assessment-dots" aria-hidden="true">
+              <i v-for="index in badge.total" :key="index" data-testid="url-assessment-dot" :class="{ single: index <= badge.single }" />
+            </div>
+            <div v-else-if="badge.total" class="badge-proportion" aria-hidden="true"><i data-testid="url-badge-bar" :style="{ width: `${badge.single / badge.total * 100}%` }" /></div>
+            <div v-else class="empty-dots" aria-hidden="true">—</div>
+            <dl class="badge-counts"><div><dt><i class="legend-square single" aria-hidden="true" />One missing URL</dt><dd>{{ badge.single.toLocaleString() }}</dd></div><div><dt><i class="legend-square" aria-hidden="true" />Several missing URLs</dt><dd>{{ (badge.total - badge.single).toLocaleString() }}</dd></div></dl>
+          </div>
+        </div>
+      </figure>
+
+      <section class="url-explorer" aria-labelledby="url-ranking-title">
+        <div class="ranking-heading"><h3 id="url-ranking-title">Most common missing links</h3><label>Next badge<FindingSelect id="url-level-select" label="Next badge" data-testid="url-level-select" v-model="level" :options="[{ value: 'all', label: 'All levels' }, ...languageLevels]" /></label></div>
+        <p class="figure-note" data-testid="url-ranking-caption">{{ totals.only.toLocaleString() }} assessments · Up to five criteria · An assessment may appear in several rows</p>
+        <ol v-if="leadingRows.length" class="criterion-rows">
+          <li v-for="row in leadingRows" :key="`${row.level}-${row.criterion}`" data-testid="url-criterion-row" :data-criterion="row.criterion">
+            <div class="criterion-name"><span class="badge-label">{{ levelLabel(row.level) }}</span><i>{{ criterionLabel(row.criterion) }}</i><CriterionDetails :criterion="row.criterion" :level="row.level" /></div>
+            <div class="criterion-count"><strong data-testid="url-criterion-count">{{ row.only_url_assessments.toLocaleString() }}</strong><span>assessments</span></div>
+          </li>
+        </ol>
+        <p v-else class="figure-note" data-testid="url-empty" role="status">No assessments with only URL conditions remaining</p>
+        <a class="explore-link" href="#responses">Explore the responses →</a>
       </section>
-      <AnimatedDisclosure class="research-method" label="How this is counted">
-        <p>Includes incomplete assessments with all preceding badge levels complete. Counts use Met answers that pass the justification check and fail the required-URL check. Generated hints and explanations shorter than five characters are excluded.</p>
-        <p>“Only URLs remain” requires every unsatisfied condition at that level to be one of these answers. Each assessment is counted once per criterion. The examined totals exclude assessments whose reconstructed scores differ from the recorded scores.</p>
-      </AnimatedDisclosure>
+      <p class="method-link"><a :href="`${projectRepositoryUrl}/blob/main/findings/missing-urls/README.md`">Counting rules and source data ↗</a></p>
     </template>
-  </div>
+  </article>
 </template>
 
 <style scoped>
-h2 { margin: 0 0 var(--space-2); font: var(--type-title); }
-.url-introduction p { margin: 0; color: var(--rr-muted); }
-.url-level { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-5) 0; font: var(--type-control); }
-.url-level .finding-select { width: min(16rem, 100%); }
-.url-summary { max-width: 70ch; }
-.url-levels th:first-child { width: 20%; }
-.url-levels td, .url-levels th:not(:first-child), .url-criteria td:last-child, .url-criteria th:last-child, .url-distribution td { text-align: right; }
-.url-completion, .url-ranking { margin-top: var(--space-6); }
+.missing-url-story { padding: var(--space-6); }
+.url-introduction { align-items: center; margin-bottom: var(--space-6); }
+.story-kicker { margin: 0 0 var(--space-3); color: var(--rr-accent); font: 600 .6875rem/1.5 var(--font-control); letter-spacing: .1em; text-transform: uppercase; }
+h2 { margin: 0 0 var(--space-3); font: 400 clamp(2.5rem, 5vw, 3.5rem)/1.05 var(--font-serif); letter-spacing: -.025em; }
+.story-deck { margin: 0; max-width: 52ch; font: var(--type-intro); color: var(--rr-muted); }
+.url-opening { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: center; gap: var(--space-6); margin: var(--space-6) 0; }
+.url-opening .study-takeaway { max-width: 32ch; margin: 0; }
+.single-takeaway { margin: 0; padding-left: var(--space-5); border-left: 1px solid var(--rr-line-strong); font: var(--type-intro); color: var(--rr-muted); max-width: 23ch; }
+.single-takeaway strong { display: block; color: var(--rr-accent); font: 400 3.5rem/1 var(--font-serif); margin-bottom: var(--space-2); font-variant-numeric: tabular-nums; }
+.url-checks { margin: 0 0 var(--space-6); padding: var(--space-5); border: 1px solid var(--rr-line); background: var(--rr-blue-50); }
+.url-checks figcaption { display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; font: var(--type-control); }
+.url-checks figcaption span { color: var(--rr-muted); font: var(--type-caption); }
+.check-path { display: grid; grid-template-columns: 1fr 1fr 1.5fr auto 1fr; align-items: center; gap: var(--space-4); padding: var(--space-5) 0; }
+.check-node { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; font: var(--type-control); }
+.check-mark, .missing-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--rr-accent); border-radius: 50%; color: var(--rr-accent); font-size: 1rem; }
+.missing-mark { border-style: dashed; color: var(--rr-muted); border-color: var(--rr-line-strong); }
+.missing-node code { display: block; max-width: 100%; padding: var(--space-2) var(--space-3); color: var(--rr-muted); border: 1px dashed var(--rr-line-strong); background: var(--rr-surface); font-size: .8125rem; }
+.missing-node code span { opacity: .5; }
+.score-arrow { font-size: 1.5rem; color: var(--rr-muted); }
+.score-node { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); font: var(--type-caption); color: var(--rr-muted); text-align: center; }
+.score-outline { display: grid; grid-auto-flow: column; align-items: baseline; padding: var(--space-3); border: 1px dashed var(--rr-line-strong); border-radius: 50%; font: 400 1.5rem/1.3 var(--font-serif); }
+.score-outline span { font-size: .75rem; }
+.url-checks > p { margin: 0; border-top: 1px solid var(--rr-line); padding-top: var(--space-3); font: var(--type-caption); color: var(--rr-muted); }
+.url-badges { margin: 0; }
+.badge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.badge-card { min-width: 0; padding: var(--space-4); border: 1px solid var(--rr-line); }
+.badge-heading { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+h4 { margin: 0; font: 400 1.5rem/1.2 var(--font-serif); }
+.badge-heading > strong { font: 500 1.5rem/1.2 var(--font-control); font-variant-numeric: tabular-nums; }
+.assessment-dots { display: grid; grid-template-columns: repeat(10, 10px); gap: 5px; align-content: start; min-height: 40px; margin: var(--space-4) 0; }
+.assessment-dots i, .legend-square { display: inline-block; width: 10px; height: 10px; background: var(--rr-surface); border: 1px solid var(--rr-line-strong); }
+.assessment-dots .single, .legend-square.single { background: var(--rr-accent); border-color: var(--rr-accent); }
+.empty-dots { min-height: 40px; margin: var(--space-4) 0; color: var(--rr-muted); }
+.badge-proportion { height: 20px; margin: var(--space-4) 0; border: 1px solid var(--rr-line-strong); }
+.badge-proportion i { display: block; height: 100%; background: var(--rr-accent); }
+.badge-counts { display: grid; gap: var(--space-2); margin: 0; font: var(--type-caption); color: var(--rr-muted); }
+.badge-counts > div { display: flex; justify-content: space-between; gap: var(--space-2); }
+.badge-counts dt { display: flex; align-items: center; gap: var(--space-2); }
+.badge-counts dd { margin: 0; color: var(--rr-ink); font-variant-numeric: tabular-nums; }
+.legend-square { flex: 0 0 10px; }
+.url-explorer { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--rr-line); }
+.ranking-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
 h3 { margin: 0; font: var(--type-heading); }
-.url-distribution { max-width: 32rem; }
-.url-distribution th:first-child { width: 55%; }
-.distribution-track { display: block; height: .5rem; background: var(--rr-line); margin-top: var(--space-1); }
-.distribution-track i { display: block; height: 100%; background: var(--rr-accent); }
-.url-ranking-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--space-3); }
-.url-export { padding: var(--space-1) var(--space-2); font: var(--type-caption); }
-.url-only { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font: var(--type-control); cursor: pointer; }
-.url-criteria th:first-child { width: 60%; }
-@media (max-width: 500px) { .url-levels th, .url-levels td { font-size: .7rem; } .url-criteria th:first-child { width: 52%; } }
+.ranking-heading label { display: flex; align-items: center; gap: var(--space-3); font: var(--type-caption); color: var(--rr-muted); }
+.ranking-heading .finding-select { width: 9rem; }
+.figure-note { margin: var(--space-3) 0; font: var(--type-caption); color: var(--rr-muted); }
+.criterion-rows { list-style: none; padding: 0; margin: var(--space-4) 0; }
+.criterion-rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4); padding: var(--space-4) 0; border-top: 1px solid var(--rr-line); }
+.criterion-name { min-width: 0; }
+.badge-label { display: inline-block; margin: 0 var(--space-3) var(--space-2) 0; padding: 2px 6px; color: var(--rr-muted); border: 1px solid var(--rr-line); font: var(--type-caption); }
+.criterion-name > i { font: italic 1rem/1.5 var(--font-control); overflow-wrap: anywhere; }
+.criterion-count { text-align: right; font-variant-numeric: tabular-nums; }
+.criterion-count strong { display: block; font: 500 1.25rem/1.3 var(--font-control); }
+.criterion-count > span { color: var(--rr-muted); font: var(--type-caption); }
+.explore-link { display: inline-block; margin-top: var(--space-3); font: var(--type-control); }
+.method-link { margin: var(--space-5) 0 0; font: var(--type-caption); }
+@media (max-width: 850px) { .badge-grid { gap: var(--space-3); } .badge-card { padding: var(--space-3); } }
+@media (max-width: 680px) {
+  .url-opening { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .single-takeaway { max-width: none; display: flex; align-items: center; gap: var(--space-4); }
+  .single-takeaway strong { margin: 0; }
+  .badge-grid { grid-template-columns: minmax(0, 1fr); }
+  .badge-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3) var(--space-5); padding: var(--space-4); }
+  .badge-heading { grid-column: 1 / -1; }
+  .assessment-dots, .empty-dots { margin: 0; }
+  .badge-counts { align-self: start; }
+  .check-path { grid-template-columns: 1fr 1fr; }
+  .missing-node { grid-column: 1 / -1; border-top: 1px solid var(--rr-line); padding-top: var(--space-4); }
+  .score-arrow { grid-column: 1 / -1; text-align: center; transform: rotate(90deg); }
+  .score-node { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .missing-url-story { padding: var(--space-4); }
+  .url-checks { padding: var(--space-4); }
+  .badge-card { grid-template-columns: minmax(0, 1fr); }
+  .badge-heading { grid-column: auto; }
+  .badge-counts { margin-top: var(--space-2); }
+  .ranking-heading { align-items: flex-start; }
+}
 </style>

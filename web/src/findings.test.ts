@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, type EffectScope } from 'vue'
 import { cohortLabel, criterionLabel, findingParams, rankingCsv, reasonLabel, safeHttpUrl, snapshotDate, useFindings } from './findings'
 import type { FindingProjectPage, FindingsResult } from './findings-types'
+import { studyReplacedMessage } from './study-refresh'
 
 const features = vi.hoisted(() => ({ FINDING_EVIDENCE_ENABLED: true }))
 vi.mock('./finding-features', () => features)
@@ -20,7 +21,7 @@ interface PendingRequest { url: string; signal?: AbortSignal; resolve: (value: u
 let requests: PendingRequest[], scopes: EffectScope[]
 const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); await nextTick() }
 async function respond(index: number, value: unknown) { requests[index]!.resolve({ ok: true, json: async () => value }); await flush() }
-function start() { const scope = effectScope(); scopes.push(scope); return scope.run(useFindings)! }
+function start(snapshot?: FindingsResult['snapshot']) { const scope = effectScope(); scopes.push(scope); return scope.run(() => useFindings(snapshot))! }
 beforeEach(() => {
   requests = []; scopes = []
   vi.stubGlobal('fetch', vi.fn((url: string, options: { signal?: AbortSignal }) => new Promise((resolve, reject) => {
@@ -59,6 +60,29 @@ describe('finding labels and exports', () => {
 })
 
 describe('findings request lifecycle', () => {
+  it('pins the initial explorer cohort and later selections to the narrative publication', async () => {
+    const snapshot = { ...result.snapshot, generation: 'narrative-generation' }
+    const state = start(snapshot)
+    expect(requests[0]!.url).toBe('/api/findings?level=silver&mode=remaining&value=1&generation=narrative-generation')
+    await respond(0, { ...result, snapshot })
+    expect(state.result.value?.snapshot.generation).toBe('narrative-generation')
+    state.selectCohort({ level: 'gold', mode: 'remaining', value: 3 }); await nextTick()
+    expect(requests[1]!.url).toBe('/api/findings?level=gold&mode=remaining&value=3&generation=narrative-generation')
+    await respond(1, { ...result, snapshot, cohort: { ...result.cohort, level: 'gold', value: 3 } })
+    expect(state.result.value?.cohort.level).toBe('gold')
+    expect(state.error.value).toBe('')
+  })
+
+  it.each(['sha256', 'generation'] as const)('rejects an explorer response with a different %s from its narrative', async key => {
+    const snapshot = { ...result.snapshot, generation: 'narrative-generation' }
+    const state = start(snapshot)
+    await respond(0, { ...result, snapshot: { ...snapshot, [key]: 'replacement' } })
+    expect(state.result.value).toBeNull()
+    expect(state.rows.value).toEqual([])
+    expect(state.error.value).toBe(studyReplacedMessage)
+    expect(state.busy.value).toBe(false)
+  })
+
   it('defaults to hidden evidence and ignores all evidence actions when disabled', async () => {
     const defaults = await vi.importActual<typeof import('./finding-features')>('./finding-features')
     expect(defaults.FINDING_EVIDENCE_ENABLED).toBe(false)

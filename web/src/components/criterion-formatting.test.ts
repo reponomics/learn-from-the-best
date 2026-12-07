@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import CriterionDetails from './CriterionDetails.vue'
+import CriterionRules from './CriterionRules.vue'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -27,8 +28,8 @@ it('uses formatted reference fields for functional links while retaining the pla
 
 it('limits wording and guidance to the requested badge level without re-fetching', async () => {
   const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ variants: [
-    { level: 'silver', description: 'Silver wording', details: 'Silver guidance' },
-    { level: 'gold', description: 'Gold wording', details: 'Gold guidance' },
+    { level: 'silver', description: 'Silver wording', details: 'Silver guidance', requirement: 'SHOULD', na_allowed: true, na_justification_required: true, met_justification_required: false, met_url_required: false },
+    { level: 'gold', description: 'Gold wording', details: 'Gold guidance', requirement: 'MUST', na_allowed: false, na_justification_required: false, met_justification_required: true, met_url_required: true },
   ] }) })
   vi.stubGlobal('fetch', fetch)
   const wrapper = mount(CriterionDetails, { props: { criterion: 'bus_factor', level: 'silver' } })
@@ -37,11 +38,27 @@ it('limits wording and guidance to the requested badge level without re-fetching
   expect(wrapper.text()).toContain('Silver wording')
   expect(wrapper.text()).toContain('Silver guidance')
   expect(wrapper.text()).not.toContain('Gold wording')
+  expect(wrapper.findAll('.el-tag').map(tag => tag.text())).toEqual(['SHOULD', 'N/A justification'])
   await wrapper.setProps({ level: 'gold' })
   expect(wrapper.text()).toContain('Gold guidance')
   expect(wrapper.text()).not.toContain('Silver wording')
+  expect(wrapper.findAll('.el-tag').map(tag => tag.text())).toEqual(['MUST', 'URL for Met'])
   expect(fetch).toHaveBeenCalledOnce()
   await wrapper.setProps({ level: undefined })
   expect(wrapper.findAll('[data-testid="criterion-variant"]')).toHaveLength(2)
   wrapper.unmount()
+})
+
+it('omits default and absent flags while preserving the requirement level', async () => {
+  const wrapper = mount(CriterionRules, { props: { rules: { requirement: 'SUGGESTED', na_allowed: false } } })
+  expect(wrapper.findAll('.el-tag').map(tag => tag.text())).toEqual(['SUGGESTED'])
+  await wrapper.setProps({ rules: { requirement: 'MUST', na_allowed: true, met_justification_required: true } })
+  expect(wrapper.findAll('.el-tag').map(tag => tag.text())).toEqual(['MUST', 'N/A allowed', 'Met justification'])
+  await wrapper.setProps({ rules: { na_allowed: true, na_justification_required: true, met_justification_required: true, met_url_required: true } })
+  expect(wrapper.findAll('.el-tag').map(tag => tag.text())).toEqual(['N/A justification', 'URL for Met'])
+  expect(wrapper.findAll('li').map(tag => tag.attributes('aria-label'))).toEqual(['N/A is allowed and requires a justification.', 'A Met answer requires a justification containing a URL.'])
+  wrapper.unmount()
+  const unavailable = mount(CriterionRules, { props: { rules: {} } })
+  expect(unavailable.find('[data-testid="criterion-rules"]').exists()).toBe(false)
+  unavailable.unmount()
 })

@@ -104,7 +104,7 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(cached["json"]["projects_total"], 1)
         self.request("/api/count", "q=security&criterion=other")
         self.request("/api/count", "q=absent")
-        self.assertEqual(list(self.application.count_cache), [("security", "other", None, False, None, None, "all", None, None, None, None, None, None), ("absent", None, None, False, None, None, "all", None, None, None, None, None, None)])
+        self.assertEqual(list(self.application.count_cache), [("security", "other", None, False, None, None, "all", None, None, None, None, None, None, None, None), ("absent", None, None, False, None, None, "all", None, None, None, None, None, None, None, None)])
         with patch("service.count_summary", side_effect=AssertionError("Zero must be cached")):
             self.assertEqual(self.request("/api/count", "q=absent")["json"]["total"], 0)
 

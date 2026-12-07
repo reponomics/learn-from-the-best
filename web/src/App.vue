@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElButton, ElDialog, ElSwitch, type ButtonInstance } from 'element-plus'
 import SearchBar from './components/SearchBar.vue'
 import FilterPanel from './components/FilterPanel.vue'
@@ -14,9 +14,20 @@ import { useSearch } from './useSearch'
 import { useExplorer } from './useExplorer'
 import { projectResults } from './search'
 import { request } from './api'
-import { projectRepositoryUrl } from './project-links'
+import { projectMethodologyUrl, projectRepositoryUrl } from './project-links'
+import { responseGroupFromHash, responseGroupHash, type ResponseGroup } from './response-selection'
+import { languageResponseFromFilters, languageResponseFromHash, languageResponseHash, type LanguageResponseSelection } from './language-response-selection'
 const explorer = useExplorer()
+const initialResponseGroup = responseGroupFromHash(window.location.hash)
+const initialLanguageSelection = languageResponseFromHash(window.location.hash)
+if (initialResponseGroup) explorer.openResponseGroup(initialResponseGroup)
+else if (initialLanguageSelection) explorer.openLanguageResponses(initialLanguageSelection)
 const { filters, input, target, selection } = explorer
+const languageSelection = computed(() => languageResponseFromFilters(filters.value))
+const responseHash = computed(() => {
+  if (filters.value.responseGroup) return responseGroupHash(filters.value.responseGroup)
+  return languageSelection.value ? languageResponseHash(languageSelection.value) : '#responses'
+})
 const { rows, projects, busy, total, projectsTotal, error, countError, hasMore, displayed, pending, more, canRetry, retry, retryCount } = useSearch(selection)
 const about = ref(false)
 const aboutLauncher = ref<ButtonInstance>()
@@ -33,11 +44,27 @@ function syncView() {
   if (activeView.value === 'findings') {
     findingsVisited.value = true
     selectedStudy.value = studyFromLocation() || 'overview'
+    void nextTick(() => {
+      document.getElementById('selected-study')?.focus({ preventScroll: true })
+      document.getElementById('workspace')?.scrollIntoView?.({ block: 'start' })
+    })
+  } else syncResponseLocation()
+}
+function syncResponseLocation() {
+  const group = responseGroupFromHash(window.location.hash)
+  const language = languageResponseFromHash(window.location.hash)
+  if (group) {
+    if (responseGroupHash(group) !== responseHash.value) explorer.openResponseGroup(group)
+  } else if (language) {
+    if (languageResponseHash(language) !== responseHash.value) explorer.openLanguageResponses(language)
+  } else if (filters.value.responseGroup) explorer.remove('responseGroup')
+  else if (languageSelection.value) {
+    explorer.remove('languages'); explorer.remove('metal')
   }
 }
 function updateLocation() {
   const studyHash = selectedStudy.value === 'overview' ? '#findings' : `#findings/${selectedStudy.value}`
-  const hash = activeView.value === 'responses' ? '#responses' : studyHash
+  const hash = activeView.value === 'responses' ? responseHash.value : studyHash
   if (window.location.hash !== hash) window.history.pushState(null, '', hash)
 }
 function chooseView(view: 'responses' | 'findings') {
@@ -46,6 +73,26 @@ function chooseView(view: 'responses' | 'findings') {
   updateLocation()
 }
 function chooseStudy(study: FindingPage) { selectedStudy.value = study; updateLocation() }
+function openResponses(group: ResponseGroup) {
+  explorer.openResponseGroup(group)
+  showResponses()
+}
+function openLanguageResponses(value: LanguageResponseSelection) {
+  explorer.openLanguageResponses(value)
+  showResponses()
+}
+function showResponses() {
+  chooseView('responses')
+  void nextTick(() => {
+    document.getElementById('workspace')?.focus({ preventScroll: true })
+    document.getElementById('workspace')?.scrollIntoView?.({ block: 'start' })
+  })
+}
+watch(responseHash, hash => {
+  if (activeView.value !== 'responses') return
+  if (window.location.hash !== hash) window.history.replaceState(null, '', hash)
+})
+function focusWorkspace() { document.getElementById('workspace')?.focus() }
 onMounted(() => window.addEventListener('hashchange', syncView))
 onBeforeUnmount(() => window.removeEventListener('hashchange', syncView))
 const datasetTiming = ref<AnalysisTiming>({})
@@ -77,18 +124,25 @@ function groupHeading(index: number): string {
 }
 </script>
 <template>
+  <a class="skip-link" href="#workspace" @click.prevent="focusWorkspace">Skip to the data</a>
   <main class="explorer" :class="{ 'has-results': displayed }">
     <header class="masthead">
-      <h1 data-testid="app-title" class="brand-title">Learn from the BEST</h1>
-      <p class="lede">Explore the OpenSSF Best Practices assessments, from individual responses to patterns across projects.</p>
-      <p class="independence">An <strong>independent community project</strong>, built by <a href="https://reponomics.org" target="_blank" rel="noopener noreferrer">Reponomics</a>. No affiliation with or endorsement by OpenSSF or the Best Practices contributors.</p>
+      <div class="publication-line"><a href="https://reponomics.org" target="_blank" rel="noopener noreferrer">Reponomics</a><span>Open source data</span><a class="publication-source" :href="projectRepositoryUrl" target="_blank" rel="noopener noreferrer">Source &amp; methods ↗</a></div>
+      <div class="masthead-body">
+        <h1 data-testid="app-title" class="brand-title">Learn from <br>the <em>BEST</em><span class="brand-period">.</span></h1>
+        <div class="masthead-context"><p class="eyebrow">A public resource for open source</p><p class="lede">What can we learn from the way projects work?</p><p class="masthead-description">Explore the OpenSSF Best Practices assessments, from individual responses to patterns across projects.</p></div>
+      </div>
     </header>
-    <WorkspaceTabs :model-value="activeView" @update:model-value="chooseView">
+    <WorkspaceTabs id="workspace" tabindex="-1" :model-value="activeView" @update:model-value="chooseView">
       <template #actions><ElButton text ref="aboutLauncher" data-testid="about-open" class="about-launcher" aria-haspopup="dialog" :aria-expanded="about" @click="about = true">About the data</ElButton></template>
       <template #responses>
     <div data-testid="panel-responses" class="workspace-panel">
     <section class="workspace-toolbar" aria-label="Search and filters">
+      <div class="search-primary">
+      <div class="search-introduction"><div><p class="eyebrow">The assessment archive</p><h2>Explore the responses</h2></div><p>Search what projects say about their practices.<br>Refine by badge, language, criterion, and more.</p></div>
       <SearchBar :model-value="input" :target="target" :disabled="filters.includeEmpty" @update:model-value="explorer.changeInput" @choose="explorer.choose" />
+      <div v-if="target === 'responses' && !filters.includeEmpty" class="search-examples" aria-label="Example searches"><span>Try a topic</span><ElButton v-for="topic in ['code review', 'security', 'documentation']" :key="topic" :data-testid="`search-topic-${topic.replace(' ', '-')}`" text @click="explorer.changeInput(topic)">{{ topic }}</ElButton></div>
+      </div>
       <FilterPanel :filters="filters" @update:filters="explorer.updateFilters" @clear-filters="explorer.clearFilters">
         <template #controls>
           <ElSwitch data-testid="justification-toggle" :model-value="!filters.includeEmpty" :active-text="filters.includeEmpty ? 'All responses' : 'Justifications'" aria-label="Only responses with justifications" @update:model-value="explorer.updateFilters({ ...filters, includeEmpty: !$event })" />
@@ -104,17 +158,17 @@ function groupHeading(index: number): string {
           <span v-else-if="displayed && total === null && !countError" class="activity" data-testid="results-activity">Counting...</span>
         </div>
       </div>
-      <div v-if="busy && !hasResults" data-testid="results-loading" class="rr-shuffle" aria-hidden="true"><span class="rr-deck"><i></i><i></i><i></i><i></i></span><p class="rr-shuffle-label">Shuffling the catalogue…</p></div>
+      <div v-if="busy && !hasResults" data-testid="results-loading" class="rr-shuffle" aria-hidden="true"><span class="rr-deck"><i></i><i></i><i></i><i></i></span><p class="rr-shuffle-label">Searching the catalogue…</p></div>
       <div v-if="error" data-testid="results-error" role="alert" class="message">{{ error }}<span v-if="hasResults"> Previous results remain below.</span><ElButton v-if="canRetry" data-testid="results-retry" text type="primary" size="small" @click="retry">Retry search</ElButton></div>
       <div v-if="countError" data-testid="results-count-error" class="message">The full count could not load. <ElButton data-testid="results-retry-count" text type="primary" size="small" @click="retryCount">Retry count</ElButton></div>
       <div v-if="displayed && !hasResults && !busy" data-testid="results-empty" class="empty-state"><h3>No matches for these filters.</h3><p>Try a shorter phrase or remove a filter.</p><ElButton data-testid="results-reset" plain type="primary" @click="explorer.reset">Reset search</ElButton></div>
-      <div v-if="displayedProjects" class="result-list is-dealt">
+      <div v-if="displayedProjects" class="result-list">
         <ProjectCard v-for="project in projects" :key="project.id" :project="project" :conditions="displayed?.filters.conditions || []" @project="explorer.browse" @criterion="explorer.filterCriterion" />
       </div>
-      <div v-else class="result-list is-dealt">
+      <div v-else class="result-list">
         <template v-for="(row, index) in rows" :key="`${row.project_id}:${row.criterion}`">
           <h3 v-if="groupHeading(index)" data-testid="response-group-heading" class="group-heading">{{ groupHeading(index) }}</h3>
-          <ResponseCard :row="row" :style="{ '--i': Math.min(index, 8) }" :query="displayed?.query || ''" @project="explorer.filterProject" @criterion="explorer.filterCriterion" />
+          <ResponseCard :row="row" :query="displayed?.query || ''" @project="explorer.filterProject" @criterion="explorer.filterCriterion" />
         </template>
       </div>
       <div v-if="hasMore" class="more"><ElButton data-testid="results-load-more" plain type="primary" :loading="busy" :disabled="busy || pending" @click="more">Load more</ElButton></div>
@@ -123,26 +177,32 @@ function groupHeading(index: number): string {
       </template>
       <template #findings>
     <div data-testid="panel-findings" class="workspace-panel">
-      <FindingsWorkspace v-if="findingsVisited" :study="selectedStudy" @select="chooseStudy" />
+      <FindingsWorkspace v-if="findingsVisited" :study="selectedStudy" @select="chooseStudy" @responses="openResponses" @language-responses="openLanguageResponses" />
     </div>
       </template>
     </WorkspaceTabs>
     <footer data-testid="data-attribution" class="data-credit" aria-label="Licensing and attribution">
+      <div class="footer-introduction"><span class="footer-title">Learn from the BEST.</span><p class="independence">An <strong>independent community project</strong>, built by <a href="https://reponomics.org" target="_blank" rel="noopener noreferrer">Reponomics</a>. No affiliation with or endorsement by OpenSSF or the Best Practices contributors.</p></div>
       <p><span v-if="activeView === 'responses'" data-testid="search-retrieval">{{ retrievalLabel }} · </span><a href="/licenses/CDLA-Permissive-2.0/LICENSE.txt" target="_blank" rel="noopener noreferrer">CDLA-Permissive-2.0</a>; older content: <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a> or later, as applicable</p>
       <p>Source: <a href="https://www.bestpractices.dev/" target="_blank" rel="noopener noreferrer">OpenSSF Best Practices badge contributors</a>.</p>
       <p>Application: <a data-testid="footer-app-license" :href="`${projectRepositoryUrl}/blob/main/LICENSE`" target="_blank" rel="noopener noreferrer">MIT License</a> · Copyright (c) 2026 Reponomics</p>
     </footer>
     <ElDialog @closed="aboutLauncher?.ref?.focus()" data-testid="about-dialog" v-model="about" title="About the data" class="about-dialog" header-class="about-header" body-class="about-body" width="min(700px, calc(100vw - 32px))" align-center append-to-body destroy-on-close>
-      <p>The data for this project is retrieved from the OpenSSF Best Practices badge public API.</p>
-      <p>We strive to update this dataset daily. However, this is on a best-effort basis. Accurate information about data retrieval can be found in the footer of this notice.</p>
-      <p>Our goal is to provide an advanced search interface for this rich source of open source project data.</p>
-      <p>In addition, we share any interesting findings that we uncover as we work with the data.</p>
-      <p>We invite you to partake of these offerings in whatever way you see fit.</p>
-      <p>If you discover any interesting or surprising results, or you have a research question you'd like us to investigate, please let us know by <a href="https://github.com/reponomics/learn-from-the-best" target="_blank" rel="noopener noreferrer">filing an Issue</a>.</p>
-      <p>It's important to understand the limitations of this interface. Even though we refresh the upstream data frequently, there will undoubtedly be instances where the data reported by us is not in sync with the latest data submitted to bestpractices.dev. For this reason, we do not recommend using this tool to investigate the security posture, or the overall quality, of individual projects or authors. To this end, we try to design the interface in such a way that avoids bringing disproportionate attention to perceived "good" or "bad" qualities of individual projects.</p>
-      <p>Instead, we encourage users to engage in queries that pertain to trends and patterns in the Best Practices data, widely speaking.</p>
-      <p>For more information regarding the processes and methodologies that we use in maintaining this project, please visit our <a href="https://github.com/reponomics/learn-from-the-best" target="_blank" rel="noopener noreferrer">GitHub repo</a> - and feel free to get involved, in any way that suits you, we strongly welcome contributors.</p>
-      <p>We are grateful to the OpenSSF Best Practices badge contributors, who openly encourage others to download and reuse their data, and who make this data available under a permissive license. For detailed attribution information, visit our <a href="https://github.com/reponomics/learn-from-the-best/blob/main/README.md" target="_blank" rel="noopener noreferrer">repo</a>.</p>
+      <p class="about-lede">Explore what open source projects report about the way they build, maintain, and secure their software.</p>
+      <section class="about-section">
+        <h3>A public archive and research collection</h3>
+        <p>We retrieve assessments from the OpenSSF Best Practices badge public API and make them searchable, alongside studies of patterns across the dataset. This is an independent community project by Reponomics, with no affiliation with or endorsement by OpenSSF or the Best Practices contributors.</p>
+      </section>
+      <section class="about-section about-context">
+        <h3>Read patterns in context</h3>
+        <p>We aim to refresh the dataset daily, on a best-effort basis. Captured responses can differ from the latest submissions at bestpractices.dev. The retrieval times below describe the data available here.</p>
+        <p>These records should not be used to judge the security posture or overall quality of individual projects or authors. We encourage questions about broader trends and design the analyses to avoid disproportionate attention to perceived positive or negative qualities of individual projects.</p>
+      </section>
+      <section class="about-section">
+        <h3>Open methods, shared questions</h3>
+        <p>Explore our <a :href="projectMethodologyUrl" target="_blank" rel="noopener noreferrer">methodology</a> and <a :href="projectRepositoryUrl" target="_blank" rel="noopener noreferrer">source code</a>, or <a :href="`${projectRepositoryUrl}/issues`" target="_blank" rel="noopener noreferrer">suggest a research question</a>. Contributions and discoveries are welcome.</p>
+        <p>We are grateful to the OpenSSF Best Practices badge contributors for making their data available for reuse. Licensing and attribution are recorded below.</p>
+      </section>
 
       <div class="about-details" data-testid="about-details">
         <section aria-labelledby="about-retrieval-heading">

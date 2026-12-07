@@ -3,14 +3,18 @@ import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
 import { ElOption, ElSelect } from 'element-plus'
 import App from './App.vue'
+import FilterPanel from './components/FilterPanel.vue'
 import { findingStudies } from './finding-studies'
 import { projectMethodologyUrl, projectRepositoryUrl } from './project-links'
+import { responseGroupHash, type ResponseGroup } from './response-selection'
+import { languageResponseHash, type LanguageResponseSelection } from './language-response-selection'
 
 let mountedApp: ReturnType<typeof mount> | undefined
 let findingsMounts = 0
 let languageMounts = 0
 let mappingMounts = 0
 const FindingsStub = defineComponent({
+  emits: ['responses'],
   setup() {
     findingsMounts++
     return { selected: ref('silver') }
@@ -18,6 +22,7 @@ const FindingsStub = defineComponent({
   template: '<label>Finding selection<input data-testid="requirement-selection" v-model="selected" aria-label="Finding selection"></label>',
 })
 const LanguagesStub = defineComponent({
+  emits: ['language-responses'],
   setup() { languageMounts++; return { query: ref('') } },
   template: '<label>Language study filter<input data-testid="language-study-filter" v-model="query" aria-label="Language study filter"></label>',
 })
@@ -63,6 +68,136 @@ afterEach(() => {
 })
 
 describe('workspace tabs', () => {
+  it('opens language-filtered responses and retains refinements when returning through the study', async () => {
+    window.history.replaceState(null, '', '/#findings/languages')
+    const app = createApp()
+    const language: LanguageResponseSelection = { language: { id: 'shell', label: 'Shell' }, level: 'gold' }
+    app.getComponent(LanguagesStub).vm.$emit('language-responses', language)
+    await flushPromises()
+    expect(window.location.hash).toBe(languageResponseHash(language))
+    expect(app.get('[data-testid="panel-responses"]').isVisible()).toBe(true)
+    expect(document.activeElement).toBe(app.get('#workspace').element)
+    const panel = app.getComponent(FilterPanel)
+    expect(panel.props('filters')).toMatchObject({ languages: [language.language], metal: [300, 300], responseGroup: null })
+    panel.vm.$emit('update:filters', { ...panel.props('filters'), statuses: ['Met'] })
+    await app.get('[data-testid="view-findings"]').trigger('click')
+    expect(app.get('[data-testid="language-study-filter"]').isVisible()).toBe(true)
+    await app.get('[data-testid="view-responses"]').trigger('click')
+    expect(panel.props('filters').statuses).toEqual(['Met'])
+    expect(window.location.hash).toBe(languageResponseHash(language))
+  })
+
+  it('restores language links on reload and history navigation without reapplying unchanged selections', async () => {
+    const language: LanguageResponseSelection = { language: { id: 'c++', label: 'C++' }, level: 'silver' }
+    window.history.replaceState(null, '', `/${languageResponseHash(language)}`)
+    const app = createApp()
+    const panel = app.getComponent(FilterPanel)
+    expect(panel.props('filters')).toMatchObject({ languages: [language.language], metal: [200, 299] })
+    panel.vm.$emit('update:filters', { ...panel.props('filters'), statuses: ['Unmet'] })
+    window.dispatchEvent(new HashChangeEvent('hashchange')); await flushPromises()
+    expect(panel.props('filters').statuses).toEqual(['Unmet'])
+    const replacement = { language: { id: 'python', label: 'Python' }, level: 'passing' as const }
+    window.history.replaceState(null, '', languageResponseHash(replacement))
+    window.dispatchEvent(new HashChangeEvent('hashchange')); await flushPromises()
+    expect(panel.props('filters')).toMatchObject({ languages: [replacement.language], metal: [100, 199], statuses: [] })
+    window.history.replaceState(null, '', '#responses')
+    window.dispatchEvent(new HashChangeEvent('hashchange')); await flushPromises()
+    expect(panel.props('filters')).toMatchObject({ languages: [], metal: null })
+  })
+
+  it('updates language URLs when filters change and removes them when their selection is cleared', async () => {
+    const language: LanguageResponseSelection = { language: { id: 'shell', label: 'Shell' }, level: 'gold' }
+    window.history.replaceState(null, '', `/${languageResponseHash(language)}`)
+    const app = createApp()
+    const panel = app.getComponent(FilterPanel)
+    panel.vm.$emit('update:filters', { ...panel.props('filters'), metal: [200, 299], statuses: ['Met'] })
+    await flushPromises()
+    expect(window.location.hash).toBe(languageResponseHash({ ...language, level: 'silver' }))
+    panel.vm.$emit('update:filters', { ...panel.props('filters'), languages: [] })
+    await flushPromises()
+    expect(window.location.hash).toBe('#responses')
+    expect(panel.props('filters')).toMatchObject({ metal: [200, 299], statuses: ['Met'] })
+    await app.get('[data-testid="view-findings"]').trigger('click')
+    await app.get('[data-testid="view-responses"]').trigger('click')
+    expect(panel.props('filters').languages).toEqual([])
+  })
+
+  it('replaces a language selection with an exact requirements group and back again', async () => {
+    const language: LanguageResponseSelection = { language: { id: 'shell', label: 'Shell' }, level: 'gold' }
+    window.history.replaceState(null, '', `/${languageResponseHash(language)}`)
+    const app = createApp()
+    const panel = app.getComponent(FilterPanel)
+    const group: ResponseGroup = { study: 'requirements', level: 'silver', remaining: 1, criterion: 'access_continuity', generation: 'a'.repeat(64) }
+    window.history.replaceState(null, '', responseGroupHash(group))
+    window.dispatchEvent(new HashChangeEvent('hashchange')); await flushPromises()
+    expect(panel.props('filters')).toMatchObject({ responseGroup: group, languages: [], metal: null })
+    window.dispatchEvent(new HashChangeEvent('hashchange')); await flushPromises()
+    expect(panel.props('filters').responseGroup).toEqual(group)
+    window.history.replaceState(null, '', languageResponseHash(language))
+    window.dispatchEvent(new HashChangeEvent('hashchange')); await flushPromises()
+    expect(panel.props('filters')).toMatchObject({ responseGroup: null, languages: [language.language], metal: [300, 300] })
+  })
+
+  it('preserves ordinary language and badge refinements when leaving a requirements group', async () => {
+    const group: ResponseGroup = { study: 'requirements', level: 'silver', remaining: 1, criterion: 'access_continuity', generation: 'a'.repeat(64) }
+    window.history.replaceState(null, '', `/${responseGroupHash(group)}`)
+    const app = createApp()
+    const panel = app.getComponent(FilterPanel)
+    const languages = [{ id: 'shell', label: 'Shell' }]
+    panel.vm.$emit('update:filters', { ...panel.props('filters'), languages, metal: [200, 299] })
+    await flushPromises()
+    window.history.replaceState(null, '', '#responses')
+    window.dispatchEvent(new HashChangeEvent('hashchange')); await flushPromises()
+    expect(panel.props('filters')).toMatchObject({ responseGroup: null, languages, metal: [200, 299] })
+  })
+
+  it('opens the requested response group from a study and retains study and response selections across tabs', async () => {
+    window.history.replaceState(null, '', '/#findings/requirements')
+    const app = createApp()
+    await app.get('[data-testid="requirement-selection"]').setValue('gold')
+    const group: ResponseGroup = { study: 'requirements', level: 'silver', remaining: 1, criterion: 'access_continuity', generation: 'a'.repeat(64) }
+    app.getComponent(FindingsStub).vm.$emit('responses', group)
+    await flushPromises()
+    expect(window.location.hash).toBe(responseGroupHash(group))
+    expect(app.get('[data-testid="panel-responses"]').isVisible()).toBe(true)
+    expect(document.activeElement).toBe(app.get('#workspace').element)
+    const panel = app.getComponent(FilterPanel)
+    expect(panel.props('filters')).toMatchObject({ responseGroup: group, criteria: [{ id: group.criterion }],
+      metalLevel: ['silver'], baselineLevel: 'none', includeEmpty: true, statuses: [] })
+    panel.vm.$emit('update:filters', { ...panel.props('filters'), statuses: ['Unmet'] })
+    await app.get('[data-testid="view-findings"]').trigger('click')
+    expect(app.get('[data-testid="requirement-selection"]').element).toHaveProperty('value', 'gold')
+    await app.get('[data-testid="view-responses"]').trigger('click')
+    expect(panel.props('filters').statuses).toEqual(['Unmet'])
+    expect(window.location.hash).toBe(responseGroupHash(group))
+  })
+
+  it('restores a response-group link on reload and does not resurrect it after removing the group', async () => {
+    const group: ResponseGroup = { study: 'requirements', level: 'gold', remaining: 3, criterion: 'hardened_site', generation: 'b'.repeat(64) }
+    window.history.replaceState(null, '', `/${responseGroupHash(group)}`)
+    const app = createApp()
+    const panel = app.getComponent(FilterPanel)
+    expect(panel.props('filters')).toMatchObject({ responseGroup: group, criteria: [{ id: 'hardened_site' }], metalLevel: ['gold'] })
+    const replacement = { ...group, level: 'passing' as const, criterion: 'maintained' }
+    window.history.replaceState(null, '', responseGroupHash(replacement))
+    window.dispatchEvent(new HashChangeEvent('hashchange')); await flushPromises()
+    expect(panel.props('filters').responseGroup).toEqual(replacement)
+    panel.vm.$emit('update:filters', { ...panel.props('filters'), responseGroup: null })
+    await flushPromises()
+    expect(window.location.hash).toBe('#responses')
+    expect(panel.props('filters').criteria).toEqual([{ id: 'maintained' }])
+  })
+
+  it('skips to the workspace without leaving the selected study', async () => {
+    window.history.replaceState(null, '', '/#findings/languages')
+    const app = createApp()
+    await app.get('.skip-link').trigger('click')
+    expect(window.location.hash).toBe('#findings/languages')
+    expect(document.activeElement).toBe(app.get('#workspace').element)
+    expect(app.get('[data-testid="language-study-filter"]').isVisible()).toBe(true)
+    expect(app.get('.study-navigation a[aria-current="page"]').attributes('href')).toBe('#findings/languages')
+  })
+
   it('lazy-loads Findings and retains each view while switching', async () => {
     const app = createApp()
     expect(findingsMounts).toBe(0)
@@ -199,6 +334,7 @@ describe('workspace tabs', () => {
     expect(app.getComponent(ElSelect).props('modelValue')).toBe('requirements')
     expect(app.get('[data-testid="requirement-selection"]').isVisible()).toBe(true)
     expect(app.find('[data-testid="findings-index"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(app.get('#selected-study').element)
     await app.get('[data-testid="requirement-selection"]').setValue('gold')
     window.history.replaceState(null, '', '#findings')
     window.dispatchEvent(new HashChangeEvent('hashchange'))

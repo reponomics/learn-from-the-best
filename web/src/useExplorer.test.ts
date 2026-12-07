@@ -6,6 +6,34 @@ const vlc = { id: 234, name: 'VLC', repo_url: 'https://example.test/vlc' }
 const criterion = { id: 'build_reproducible' }
 
 describe('explorer transitions', () => {
+  it('opens current responses for a language and highest badge without unrelated constraints', () => {
+    const e = useExplorer()
+    e.changeInput('old text'); e.filterProject(vlc)
+    e.openLanguageResponses({ language: { id: 'shell', label: 'Shell' }, level: 'silver' })
+    expect(e.filters.value).toEqual({ ...defaults(), languages: [{ id: 'shell', label: 'Shell' }], metal: [200, 299] })
+    expect(e.query.value).toBe('')
+    expect(e.input.value).toBe('')
+    expect(e.target.value).toBe('responses')
+    expect(Object.fromEntries(searchParams(e.selection.value))).toMatchObject({ language: 'shell', gteq: '200', lteq: '299' })
+    expect(validate(e.selection.value)).toBe('')
+  })
+
+  it('opens an exact finding group with all recorded answers and no unrelated search constraints', () => {
+    const e = useExplorer()
+    e.changeInput('old text'); e.filterProject(vlc)
+    const group = { study: 'requirements' as const, level: 'silver' as const, remaining: 1 as const, criterion: 'access_continuity', generation: 'a'.repeat(64) }
+    e.openResponseGroup(group)
+    expect(e.filters.value).toEqual({ ...defaults(), responseGroup: group, criteria: [{ id: 'access_continuity' }],
+      metalLevel: ['silver'], baselineLevel: 'none', includeEmpty: true })
+    expect(e.query.value).toBe('')
+    expect(e.input.value).toBe('')
+    expect(e.target.value).toBe('responses')
+    e.remove('responseGroup')
+    expect(e.filters.value.responseGroup).toBeNull()
+    expect(e.filters.value.criteria).toEqual([{ id: 'access_continuity' }])
+    expect(e.filters.value.metalLevel).toEqual(['silver'])
+  })
+
   it('adds multiple selections without replacing or duplicating prior selections', () => {
     const e = useExplorer()
     const other = { id: 9, name: 'Nine' }

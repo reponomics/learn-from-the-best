@@ -192,3 +192,30 @@ describe('category response scope', () => {
   expect(chips(filters).map(chip => chip.label)).toEqual(['Metal: Quality', 'Baseline: Quality'])
   expect(searchParams({ query: '', filters }).getAll('category')).toEqual(['metal:Quality', 'baseline:Quality'])
 })
+
+describe('response status and group filters', () => {
+  it('serializes statuses as an OR facet alongside other response filters', () => {
+    const value = selection({ statuses: ['Unmet', '?'], criteria: [{ id: 'test' }], includeEmpty: true })
+    expect(searchParams(value).getAll('status')).toEqual(['Unmet', '?'])
+    expect(searchParams(value).get('criterion')).toBe('test')
+    expect(searchParams(value).get('include_empty')).toBe('1')
+    expect(hasFilters(value.filters)).toBe(true)
+    expect(chips(value.filters)).toContainEqual({ key: 'statuses', label: 'Answer: Unmet, ?' })
+    expect(removeFilter(value.filters, 'statuses')).toMatchObject({ statuses: [], criteria: value.filters.criteria, includeEmpty: true })
+    expect(defaults().statuses).toEqual([])
+    expect(validate(selection({ projectsOnly: true, projects: [{ id: 1, name: null }], statuses: ['Met'] }))).toContain('response scope')
+    expect(searchParams(selection({ projectsOnly: true, statuses: ['Met'] })).has('status')).toBe(false)
+  })
+
+  it('keeps an exact group in compact search parameters and clears it independently', () => {
+    const responseGroup = { study: 'requirements', level: 'silver', remaining: 3, criterion: 'access_continuity', generation: 'a'.repeat(64) } as const
+    const value = selection({ responseGroup, statuses: ['Unmet'], criteria: [{ id: 'access_continuity' }] })
+    expect(Object.fromEntries(searchParams(value))).toMatchObject({ response_group: 'requirements', group_level: 'silver', group_remaining: '3', group_criterion: 'access_continuity', group_generation: 'a'.repeat(64), status: 'Unmet' })
+    expect(chips(value.filters)).toContainEqual({ key: 'responseGroup', label: 'Silver · 1–3 left · access_continuity' })
+    expect(hasFilters(selection({ responseGroup }).filters)).toBe(true)
+    expect(removeFilter(value.filters, 'responseGroup')).toMatchObject({ responseGroup: null, statuses: ['Unmet'], criteria: [{ id: 'access_continuity' }] })
+    expect(defaults().responseGroup).toBeNull()
+    expect(validate(selection({ responseGroup, projectsOnly: true, projects: [{ id: 1, name: null }] }))).toContain('response scope')
+    expect(searchParams(selection({ responseGroup, projectsOnly: true })).has('response_group')).toBe(false)
+  })
+})

@@ -27,6 +27,8 @@ from project_dates import date_metadata, parse_date_filter
 from project_finder import load_project_options, suggest_projects
 from project_languages import load_language_options, parse_language_filter, suggest_languages
 from project_query import project_count, project_search
+from response_groups import resolve_response_group
+from response_statuses import parse_response_statuses
 from search_core import connect_database, count_summary, range_metadata, search
 from serve import (
     load_criterion_options,
@@ -123,9 +125,11 @@ class SearchApplication:
         track_filters = parse_track_filters(query_string)
         language = parse_language_filter(query_string)
         category = parse_category_filter(query_string)
+        statuses = parse_response_statuses(query_string)
+        project_group = resolve_response_group(query_string, self.findings, self.dataset_metadata.get("snapshot_sha256"))
         with closing(self.connection()) as connection:
             return search(connection, query, limit=30, after=after, criterion=criterion,
-                          project_id=project_id, include_empty=include_empty, tiered_range=tiered_range, date_filter=date_filter, language=language, category=category, **track_filters)
+                          project_id=project_id, include_empty=include_empty, tiered_range=tiered_range, date_filter=date_filter, language=language, category=category, statuses=statuses, project_group=project_group, **track_filters)
 
     def cached_count(self, key):
         with self.cache_lock:
@@ -138,7 +142,7 @@ class SearchApplication:
         def compute(connection):
             return count_summary(connection, key[0], criterion=key[1], project_id=key[2],
                                  include_empty=key[3], tiered_range=key[4], date_filter=key[5],
-                                 track=key[6], level=key[7], baseline_range=key[8], baseline_answered=key[9], language=key[10], series_levels=key[11], category=key[12])
+                                 track=key[6], level=key[7], baseline_range=key[8], baseline_answered=key[9], language=key[10], series_levels=key[11], category=key[12], statuses=key[13], project_group=key[14])
         return self.compute_cached_count(key, compute)
 
     def compute_cached_count(self, key, compute):
@@ -166,9 +170,11 @@ class SearchApplication:
         track_filters = parse_track_filters(query_string)
         language = parse_language_filter(query_string)
         category = parse_category_filter(query_string)
+        statuses = parse_response_statuses(query_string)
+        project_group = resolve_response_group(query_string, self.findings, self.dataset_metadata.get("snapshot_sha256"))
         started = time.perf_counter()
         key = (query.casefold(), criterion, project_id, include_empty, tiered_range, date_filter,
-               track_filters["track"], track_filters["level"], track_filters["baseline_range"], track_filters["baseline_answered"], language, track_filters["series_levels"], category)
+               track_filters["track"], track_filters["level"], track_filters["baseline_range"], track_filters["baseline_answered"], language, track_filters["series_levels"], category, statuses, project_group)
         counts = self.cached_count(key)
         if counts is None:
             counts = self.compute_count(key)

@@ -25,15 +25,14 @@ const rows = computed(() => [
 </template>
 
 <style scoped>
-.data-provenance { width: max-content; max-width: 100%; margin: 0; flex-shrink: 0; font: var(--type-caption); line-height: 1.5; }
+.data-provenance { max-width: 100%; margin: 0; flex-shrink: 0; font: var(--type-caption); line-height: 1.5; font-variant-numeric: tabular-nums; }
 dl { margin: 0; }
-dl div { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); }
+dl div { display: grid; grid-template-columns: 1fr; gap: var(--space-half); }
 dt { color: var(--rr-muted); }
 dd { margin: 0; color: var(--rr-ink); }
 .retrieval-details :deep(summary) { color: var(--rr-muted); font: inherit; }
-.retrieval-details { margin-top: var(--space-1); }
-details dl { margin-top: var(--space-2); }
-.retrieval-details dl div { grid-template-columns: 1fr; gap: 0; }
-.retrieval-details dl div + div { margin-top: var(--space-2); }
-@media (max-width: 500px) { dl div { grid-template-columns: 1fr; gap: 0; margin-bottom: var(--space-2); } }
+.retrieval-details { margin-top: var(--space-2); }
+details dl { margin-top: var(--space-3); }
+.retrieval-details dl div + div { margin-top: var(--space-3); }
+@media (max-width: 760px) { .data-provenance > dl > div { grid-template-columns: auto 1fr; gap: var(--space-3); } }
 </style>

@@ -1,181 +1,143 @@
 <script setup lang="ts">
 import './finding-layout.css'
-import { ElButton, ElSegmented } from 'element-plus'
-import FindingSelect from './FindingSelect.vue'
-import { FINDING_TABLE_LIMITS } from '../finding-display'
-import { FINDING_EVIDENCE_ENABLED } from '../finding-features'
+import { computed } from 'vue'
+import { ElButton } from 'element-plus'
+import { criterionLabel } from '../findings'
+import { focusRow, share, topRows, useRequirementStory } from '../requirement-story'
+import { projectRepositoryUrl } from '../project-links'
+import { responseGroupHash, type ResponseGroup } from '../response-selection'
+import type { FindingsResult } from '../findings-types'
 import DataProvenance from './DataProvenance.vue'
-import AnimatedDisclosure from './AnimatedDisclosure.vue'
-import { computed, nextTick, ref, watch } from 'vue'
-import { cohortLabel, criterionLabel, rankingCsv, useFindings } from '../findings'
-import type { FindingLevel, FindingMode, FindingRow } from '../findings-types'
-import FindingEvidence from './FindingEvidence.vue'
-import CriterionDetails from './CriterionDetails.vue'
-import RequirementChart from './RequirementChart.vue'
-import { useTableSort } from '../useTableSort'
+import RequirementExplorer from './RequirementExplorer.vue'
+import FindingShareRows from './FindingShareRows.vue'
 
-const state = useFindings()
-const { selection, result, rows, busy, error, selected, reason, sole, projects, evidenceBusy, evidenceError, evidenceTotal, hasMore } = state
-const showAll = ref(false)
-const { sort, direction, sortArrow, toggleSort, ariaSort, sortAction } = useTableSort<'projects' | 'sole_remaining'>('projects')
-const evidence = ref<HTMLElement>()
-let evidenceTrigger: HTMLElement | null = null
-function compareRows(a: FindingRow, b: FindingRow) {
-  return (direction.value === 'ascending' ? 1 : -1) * (a[sort.value] - b[sort.value]) || a.criterion.localeCompare(b.criterion)
+const emit = defineEmits<{ responses: [ResponseGroup] }>()
+const { story, busy, error, load } = useRequirementStory()
+const focus = computed(() => story.value ? focusRow(story.value.silver) : undefined)
+const total = computed(() => story.value?.silver.cohort.denominator ?? 0)
+const focusShare = computed(() => focus.value ? share(focus.value.projects, total.value) : null)
+const dotColumns = computed(() => Math.ceil(Math.sqrt(total.value)))
+const levels = { passing: 'Passing', silver: 'Silver', gold: 'Gold' }
+function percent(value: number | null) { return value === null ? '—' : `${value.toFixed(1)}%` }
+function badgeRows(result: FindingsResult) {
+  return topRows(result).map(row => ({ id: row.criterion, label: criterionLabel(row.criterion), count: row.projects, total: result.cohort.denominator }))
 }
-const sorted = computed(() => [...rows.value].sort(compareRows))
-const visibleRows = computed(() => showAll.value ? sorted.value : sorted.value.slice(0, FINDING_TABLE_LIMITS.requirements))
-const levels: { value: FindingLevel; label: string }[] = [
-  { value: 'passing', label: 'Passing' }, { value: 'silver', label: 'Silver' }, { value: 'gold', label: 'Gold' },
-]
-watch(result, () => { showAll.value = false })
-function changeMode(mode: FindingMode) { state.selectCohort({ ...selection.value, mode, value: mode === 'remaining' ? 1 : 95 }) }
-async function inspect(row: FindingRow, onlySole = false) {
-  evidenceTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
-  state.openEvidence(row, onlySole)
-  await nextTick()
-  evidence.value?.focus({ preventScroll: true })
-  evidence.value?.scrollIntoView?.({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-}
-async function closeEvidence() {
-  state.closeEvidence()
-  await nextTick()
-  if (evidenceTrigger?.isConnected) {
-    evidenceTrigger.focus({ preventScroll: true })
-    evidenceTrigger.scrollIntoView?.({ block: 'nearest' })
-  }
-}
-function download() {
-  if (!result.value) return
-  const url = URL.createObjectURL(new Blob([rankingCsv({ ...result.value, ranking: [...result.value.ranking].sort(compareRows) })], { type: 'text/csv;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url; link.download = `remaining-requirements-${selection.value.level}-${selection.value.mode}-${selection.value.value}.csv`
-  link.click(); URL.revokeObjectURL(url)
-}
+const widerRows = computed(() => (story.value?.wider ?? []).map(cohort => ({
+  id: String(cohort.cohort.value), label: cohort.cohort.value === 1 ? '1 criterion left' : `1–${cohort.cohort.value} criteria left`,
+  count: focusRow(cohort)?.projects ?? null, total: cohort.cohort.denominator,
+})))
+const responseGroup = computed<ResponseGroup | null>(() => story.value?.silver.snapshot.generation ? {
+  study: 'requirements', level: 'silver', remaining: 1, criterion: 'access_continuity', generation: story.value.silver.snapshot.generation,
+} : null)
 </script>
 
 <template>
-  <div class="findings-view">
-    <header class="findings-introduction finding-introduction">
-      <div><h2>What remains before a badge?</h2><p>Compare the requirements still unsatisfied by projects close to their next Metal badge.</p></div>
-      <DataProvenance v-if="result" :timing="result.snapshot" />
+  <article class="requirement-story" data-testid="requirement-story">
+    <header class="story-introduction finding-introduction">
+      <div>
+        <p class="story-kicker">01 / Progress</p>
+        <h2>The last hurdle</h2>
+        <p class="story-deck">When a project has just one requirement left before its next badge, what is it?</p>
+      </div>
+      <DataProvenance v-if="story" :timing="story.silver.snapshot" />
     </header>
 
-    <div class="findings-controls">
-      <fieldset class="level-controls"><legend>Next badge</legend>
-        <ElSegmented class="level-choices" aria-label="Next badge" :model-value="selection.level" :options="levels" @update:model-value="state.selectCohort({ ...selection, level: $event as FindingLevel })" />
-      </fieldset>
-      <label class="mode-control">Compare by
-        <FindingSelect data-testid="findings-mode" :model-value="selection.mode" @update:model-value="changeMode($event as FindingMode)" id="findings-mode" label="Compare by" :options="[{ value: 'remaining', label: 'Conditions remaining' }, { value: 'percentage', label: 'Completion percentage' }]" />
-      </label>
-      <label class="threshold-control">{{ selection.mode === 'remaining' ? 'How close?' : 'Completion band' }}
-        <FindingSelect data-testid="findings-threshold" v-if="selection.mode === 'remaining'" :model-value="selection.value" @update:model-value="state.selectCohort({ ...selection, value: Number($event) })" id="findings-threshold" label="Completion threshold" :options="[{ value: 1, label: 'Exactly one' }, { value: 3, label: 'One to three' }, { value: 5, label: 'One to five' }]" />
-        <FindingSelect data-testid="findings-threshold" v-else :model-value="selection.value" @update:model-value="state.selectCohort({ ...selection, value: Number($event) })" id="findings-threshold" label="Completion band" :options="[{ value: 90, label: '90–99%' }, { value: 95, label: '95–99%' }, { value: 98, label: '98–99%' }]" />
-      </label>
-    </div>
+    <p v-if="busy" role="status" class="story-status">Reading the findings…</p>
+    <div v-if="error" role="alert" class="message">{{ error }} <ElButton @click="load">Retry finding</ElButton></div>
 
-    <p v-if="busy" class="findings-status" role="status">Reading the analysis…</p>
-    <div v-if="error" class="message findings-error" role="alert">{{ error }} <ElButton data-testid="findings-retry" native-type="button" @click="state.loadSummary">Retry findings</ElButton></div>
-    <template v-if="result">
-      <div class="cohort-summary">
-        <p><strong>{{ result.cohort.denominator.toLocaleString() }} {{ result.cohort.denominator === 1 ? 'project' : 'projects' }}</strong> with {{ cohortLabel(result.cohort) }}<span class="cohort-note">Prior badge levels are complete. Recorded scores have been checked against the scoring rules.</span></p>
-        <ElButton native-type="button" class="export-button" data-testid="findings-export" @click="download">Download table</ElButton>
-      </div>
+    <template v-if="story">
+      <section class="badge-section" aria-labelledby="badges-title">
+        <header class="study-section-heading"><h3 id="badges-title">One criterion from a badge</h3><p>Most common remaining criteria</p></header>
+        <div class="badge-comparison" data-testid="badge-comparison">
+          <figure v-for="cohort in story.levels" :key="cohort.cohort.level" class="badge-figure">
+            <figcaption><strong>{{ levels[cohort.cohort.level] }}</strong><span class="study-chart-count">{{ cohort.cohort.denominator.toLocaleString() }} projects</span></figcaption>
+            <FindingShareRows v-if="cohort.cohort.denominator" :rows="badgeRows(cohort)" criteria remaining />
+            <p v-else class="figure-note">No projects in this group.</p>
+          </figure>
+        </div>
+      </section>
 
-      <div v-if="!result.cohort.denominator" class="findings-empty" data-testid="findings-empty">
-        <h3>No projects in this cohort.</h3>
-        <p v-if="selection.level === 'gold' && selection.mode === 'percentage' && selection.value === 98">Gold has {{ result.cohort.criteria_count }} conditions. One remaining condition gives a score of 96%, so the 98–99% band is empty.</p>
-        <p v-else>Try allowing more remaining conditions or choosing another badge.</p>
-        <ElButton data-testid="findings-reset" native-type="button" @click="state.selectCohort({ ...selection, mode: 'remaining', value: 1 })">Compare exactly one remaining</ElButton>
-      </div>
-      <template v-else>
-        <RequirementChart :rows="sorted" :denominator="result.cohort.denominator" :sort="sort" :direction="direction" @sort="toggleSort" />
-        <table class="findings-table" data-testid="findings-table">
-          <caption>Remaining requirements for {{ levels.find(level => level.value === selection.level)?.label }}.<template v-if="FINDING_EVIDENCE_ENABLED"> Select a count to inspect the assessments.</template></caption>
-          <thead><tr><th scope="col">Requirement</th><th data-testid="findings-sort-projects" scope="col" :aria-sort="ariaSort('projects')"><ElButton link data-testid="findings-sort-projects-button" native-type="button" :class="{ 'active-sort': sort === 'projects' }" :aria-label="sortAction('projects', 'projects')" @click="toggleSort('projects')">Projects<span v-if="sort === 'projects'" aria-hidden="true"> {{ sortArrow }}</span></ElButton></th><th data-testid="findings-sort-sole" scope="col" :aria-sort="ariaSort('sole_remaining')"><ElButton link data-testid="findings-sort-sole-button" native-type="button" :class="{ 'active-sort': sort === 'sole_remaining' }" :aria-label="sortAction('sole_remaining', 'only condition')" @click="toggleSort('sole_remaining')">Only condition<span v-if="sort === 'sole_remaining'" aria-hidden="true"> {{ sortArrow }}</span></ElButton></th></tr></thead>
-          <tbody><tr data-testid="findings-row" v-for="row in visibleRows" :key="row.criterion" :class="{ 'selected-requirement': selected?.criterion === row.criterion }">
-            <th scope="row"><ElButton link v-if="FINDING_EVIDENCE_ENABLED" native-type="button" class="requirement-name" data-testid="requirement-name" @click="inspect(row)">{{ criterionLabel(row.criterion) }}</ElButton><span v-else class="requirement-name" data-testid="requirement-name">{{ criterionLabel(row.criterion) }}</span><CriterionDetails class="finding-wording" data-testid="findings-wording" :criterion="row.criterion" :level="selection.level" /></th>
-            <td><ElButton link v-if="FINDING_EVIDENCE_ENABLED" native-type="button" class="count-link" data-testid="findings-inspect-projects" :aria-label="`Inspect ${row.projects} ${row.projects === 1 ? 'project' : 'projects'} for ${criterionLabel(row.criterion)}`" @click="inspect(row)">{{ row.projects.toLocaleString() }}</ElButton><span v-else class="aggregate-count">{{ row.projects.toLocaleString() }}</span><span class="cohort-share">{{ row.percent_of_cohort?.toFixed(1) }}%</span><span class="share-bar" aria-hidden="true"><i :style="{ width: `${row.percent_of_cohort || 0}%` }" /></span></td>
-            <td><ElButton link v-if="FINDING_EVIDENCE_ENABLED && row.sole_remaining" native-type="button" class="count-link sole-count" data-testid="findings-inspect-sole" :aria-label="`Inspect ${row.sole_remaining} ${row.sole_remaining === 1 ? 'project' : 'projects'} with only ${criterionLabel(row.criterion)} remaining`" @click="inspect(row, true)">{{ row.sole_remaining.toLocaleString() }}</ElButton><span v-else :class="row.sole_remaining ? 'aggregate-count' : 'zero-count'">{{ row.sole_remaining.toLocaleString() }}</span></td>
-          </tr></tbody>
-        </table>
-        <div v-if="rows.length > FINDING_TABLE_LIMITS.requirements" class="all-requirements"><ElButton data-testid="findings-show-all" native-type="button" @click="showAll = !showAll">{{ showAll ? `Show first ${FINDING_TABLE_LIMITS.requirements}` : `Show all ${rows.length} requirements` }}</ElButton></div>
-        <p class="table-note">A project can have more than one remaining condition. “Only condition” counts projects with no other condition left at this level.</p>
-      </template>
+      <section v-if="focus && total" class="story-section story-opening" aria-labelledby="continuity-title">
+        <div class="opening-copy">
+          <h3 id="continuity-title">Silver · <i>access continuity</i></h3>
+          <p class="study-takeaway"><strong>{{ focus.projects.toLocaleString() }} of {{ total.toLocaleString() }}</strong> projects one criterion from Silver have <i>access continuity</i> left.</p>
+        </div>
+        <figure class="continuity-figure" data-testid="continuity-figure">
+          <div class="figure-stat">{{ percent(focusShare) }}</div>
+          <svg v-if="total <= 400" class="assessment-grid" :viewBox="`0 0 ${dotColumns * 10} ${Math.ceil(total / dotColumns) * 10}`" aria-hidden="true" focusable="false">
+            <rect v-for="index in total" :key="index" :x="((index - 1) % dotColumns) * 10 + 1" :y="Math.floor((index - 1) / dotColumns) * 10 + 1" width="7" height="7" rx="1" :class="index <= focus.projects ? 'continuity-unit' : 'other-unit'" />
+          </svg>
+          <div v-else class="continuity-proportion" aria-hidden="true"><i :style="{ width: `${focusShare}%` }" /></div>
+          <figcaption>
+            <span><i class="legend-unit continuity-unit" aria-hidden="true" /><span>{{ focus.projects.toLocaleString() }} <i>access continuity</i></span></span>
+            <span><i class="legend-unit other-unit" aria-hidden="true" />{{ (total - focus.projects).toLocaleString() }} another requirement</span>
+          </figcaption>
+        </figure>
+        <div class="continuity-definition">
+          <blockquote>{{ focus.description }}</blockquote>
+          <a v-if="responseGroup && focus.projects" :href="responseGroupHash(responseGroup)" data-testid="continuity-responses" @click.exact.prevent="emit('responses', responseGroup)">View these responses →</a>
+        </div>
+      </section>
+      <p v-else class="story-status" data-testid="story-empty">{{ total ? 'Continuity is not listed in this publication.' : 'No projects are exactly one requirement short of Silver in this snapshot.' }}</p>
 
-      <div v-if="FINDING_EVIDENCE_ENABLED && selected" ref="evidence" tabindex="-1"><FindingEvidence :row="selected" :level="selection.level" :projects="projects" :busy="evidenceBusy" :error="evidenceError" :total="evidenceTotal" :has-more="hasMore" :reason="reason" :sole="sole" @close="closeEvidence" @filter="state.filterEvidence" @more="state.more" @retry="state.retryEvidence" /></div>
+      <section v-if="focus && total" class="story-section" aria-labelledby="wider-title">
+        <header class="study-section-heading"><h3 id="wider-title"><i>Access continuity</i> across Silver candidates</h3></header>
+        <figure class="threshold-figure" data-testid="threshold-figure" aria-labelledby="wider-title">
+          <figcaption class="threshold-columns"><span>Before Silver</span><span><i>Access continuity</i> remaining</span><span>Projects</span></figcaption>
+          <FindingShareRows :rows="widerRows" aligned remaining />
+        </figure>
+      </section>
 
-      <AnimatedDisclosure class="findings-method" data-testid="findings-method" label="How to read this analysis">
-        <p>Percentage bands cover different numbers of conditions at each badge level.</p>
-        <dl><div><dt>Assessments in snapshot</dt><dd>{{ result.snapshot.projects.toLocaleString() }}</dd></div><div><dt>Candidate assessments in this band</dt><dd>{{ result.cohort.candidates.toLocaleString() }}</dd></div><div><dt>Excluded: incomplete prior level</dt><dd>{{ result.cohort.prerequisite_excluded.toLocaleString() }}</dd></div><div><dt>Excluded: score discrepancy</dt><dd>{{ result.cohort.score_mismatch_excluded.toLocaleString() }}</dd></div></dl>
-      </AnimatedDisclosure>
+      <section class="story-section" data-testid="story-explorer" aria-label="Explore the data">
+        <RequirementExplorer :key="story.silver.snapshot.generation" :snapshot="story.silver.snapshot" @responses="emit('responses', $event)" />
+      </section>
+      <p class="method-link"><a :href="`${projectRepositoryUrl}/blob/main/findings/requirements/README.md`">Counting rules and source data ↗</a></p>
     </template>
-  </div>
+  </article>
 </template>
 
 <style scoped>
-.findings-view { padding: var(--space-5) var(--space-5) var(--space-4); background: var(--rr-surface); box-shadow: var(--rr-shadow); border-radius: 0 0 4px 4px; }
-.findings-introduction { margin-bottom: var(--space-5); }
-.findings-introduction h2 { margin: 0 0 var(--space-2); font: var(--type-title); }
-.findings-introduction p { margin: 0; max-width: 55ch; color: var(--rr-muted); }
-.findings-controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-4); padding: var(--space-4) 0 var(--space-5); border-top: 1px solid var(--rr-line); border-bottom: 1px solid var(--rr-line-strong); }
-.findings-controls label, legend { font: var(--type-control); }
-.mode-control, .threshold-control { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-legend { padding: 0; margin-bottom: var(--space-2); }
-.level-choices { width: 100%; min-height: 38px; }
-.cohort-summary { display: flex; align-items: start; justify-content: space-between; gap: var(--space-5); margin: var(--space-5) 0 var(--space-4); }
-.cohort-summary p { margin: 0; }
-.cohort-summary strong { font-weight: var(--weight-strong); }
-.cohort-note { display: block; color: var(--rr-muted); font: var(--type-helper); margin-top: var(--space-1); }
-.export-button { flex-shrink: 0; font: var(--type-caption); padding: var(--space-1) var(--space-2); }
-.findings-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-caption { text-align: left; font: var(--type-helper); color: var(--rr-muted); padding-bottom: var(--space-3); }
-th, td { text-align: left; vertical-align: top; }
-thead th { font: var(--type-caption); border-bottom: 2px solid var(--rr-rule); padding: var(--space-2) var(--space-3); }
-thead th:first-child { width: 58%; }
-thead th:nth-child(2) { width: 21%; }
-thead th:last-child { width: 21%; }
-thead button { border: 0; background: none; font: inherit; padding: 0; text-align: left; }
-thead .active-sort { text-decoration: underline; text-underline-offset: 3px; }
-tbody th, tbody td { border-bottom: 1px solid var(--rr-line); padding: var(--space-4) var(--space-3); }
-tbody th { font-weight: var(--weight-regular); }
-.requirement-name { border: 0; background: none; padding: 0; text-align: left; font: var(--type-body); font-weight: var(--weight-strong); line-height: 1.4; }
-button.requirement-name:hover { color: var(--rr-accent); text-decoration: underline; }
-.count-link { border: 0; background: none; padding: 0; font: var(--type-label); color: var(--rr-accent); text-decoration: underline; text-underline-offset: 3px; }
-.aggregate-count { font: var(--type-label); }
-.cohort-share { display: block; font: var(--type-caption); color: var(--rr-muted); margin: var(--space-1) 0; }
-.share-bar { display: block; width: 80%; height: 4px; background: var(--rr-line); }
-.share-bar i { display: block; height: 100%; background: var(--rr-accent); }
-.zero-count { font: var(--type-control); color: var(--rr-muted); }
-.selected-requirement { background: var(--rr-sunk); }
-.table-note { color: var(--rr-muted); font: var(--type-helper); margin: var(--space-3) 0 0; max-width: 72ch; }
-.all-requirements { margin: var(--space-4) 0; text-align: center; }
-.all-requirements button { font: var(--type-caption); }
-.findings-status, .findings-error { margin: var(--space-5) 0; }
-.findings-empty { padding: var(--space-4) 0 var(--space-5); }
-.findings-empty h3 { margin: 0 0 var(--space-2); font: var(--type-heading); }
-.findings-empty p { margin: 0 0 var(--space-4); max-width: 60ch; }
-.findings-method { margin-top: var(--space-5); border-top: 1px solid var(--rr-line); padding-top: var(--space-4); color: var(--rr-muted); }
-.findings-method :deep(summary) { cursor: pointer; font: var(--type-control); color: var(--rr-ink); }
-.findings-method p { margin: var(--space-3) 0; max-width: 75ch; }
-.findings-method dl { margin: var(--space-4) 0; }
-.findings-method dl > div { display: flex; gap: var(--space-4); justify-content: space-between; max-width: 600px; border-bottom: 1px solid var(--rr-line); padding: var(--space-1) 0; }
-.findings-method dd { margin: 0; font: var(--type-control); }
-@media (max-width: 760px) {
-  .findings-controls { grid-template-columns: 1fr 1fr; }
-  .level-controls { grid-column: 1 / -1; }
-  .level-choices { max-width: 300px; }
+.requirement-story { padding: var(--space-6); }
+.story-introduction { align-items: center; margin-bottom: var(--space-6); }
+.story-kicker { margin: 0 0 var(--space-3); color: var(--rr-accent); font: 600 .6875rem/1.5 var(--font-control); letter-spacing: .1em; text-transform: uppercase; }
+h2 { margin: 0 0 var(--space-3); font: 400 clamp(2.5rem, 5vw, 3.5rem)/1.05 var(--font-serif); letter-spacing: -.025em; }
+.story-deck { margin: 0; max-width: 52ch; font: var(--type-intro); color: var(--rr-muted); }
+p { max-width: 65ch; }
+.story-opening { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-areas: 'statement figure' 'definition figure'; gap: var(--space-5) var(--space-6); align-items: center; }
+.opening-copy { grid-area: statement; }
+.opening-copy > h3 { margin: 0 0 var(--space-4); font: var(--type-heading); }
+.opening-copy > p { max-width: 30ch; }
+.continuity-definition { grid-area: definition; }
+.continuity-definition blockquote { margin: 0 0 var(--space-5); padding-left: var(--space-4); border-left: 2px solid var(--rr-line-strong); font: var(--type-body); color: var(--rr-muted); }
+.continuity-definition > a { font: var(--type-control); }
+.continuity-figure { grid-area: figure; margin: 0; padding: var(--space-5); background: var(--rr-blue-50); border: 1px solid var(--rr-line); text-align: center; }
+.figure-stat { margin-bottom: var(--space-4); font: 600 2rem/1 var(--font-control); letter-spacing: -.035em; color: var(--rr-blue-800); font-variant-numeric: tabular-nums; }
+.assessment-grid { display: block; width: min(100%, 13rem); height: auto; margin: 0 auto var(--space-4); }
+.continuity-unit { fill: var(--rr-accent); background: var(--rr-accent); stroke: var(--rr-accent); }
+.other-unit { fill: var(--rr-surface); background: var(--rr-surface); stroke: var(--rr-line-strong); stroke-width: .7; }
+.continuity-figure figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1) var(--space-4); font: var(--type-control); color: var(--rr-muted); }
+.continuity-figure figcaption > span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.legend-unit { display: inline-block; width: 9px; height: 9px; border: 1px solid var(--rr-line-strong); }
+.continuity-proportion { height: 40px; border: 1px solid var(--rr-line-strong); margin-bottom: var(--space-4); background: var(--rr-surface); }
+.continuity-proportion i { display: block; height: 100%; background: var(--rr-accent); }
+.story-section { padding-top: var(--space-6); margin-top: var(--space-6); border-top: 1px solid var(--rr-line); }
+.threshold-figure { margin: 0; min-width: 0; }
+.threshold-columns { display: grid; grid-template-columns: 11rem minmax(0, 1fr) 7.5rem; gap: var(--space-4); font: var(--type-control); color: var(--rr-muted); margin-bottom: var(--space-4); padding-bottom: var(--space-2); border-bottom: 1px solid var(--rr-line); }
+.threshold-columns > :last-child { text-align: right; }
+.figure-note { color: var(--rr-muted); font: var(--type-caption); max-width: none; margin: var(--space-3) 0 0; }
+.badge-comparison { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
+.badge-figure { margin: 0; padding: var(--space-4); background: var(--rr-blue-50); border-top: 2px solid var(--rr-line-strong); }
+.badge-figure figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding-bottom: var(--space-4); margin-bottom: var(--space-4); border-bottom: 1px solid var(--rr-line); }
+.badge-figure figcaption strong { font: 400 1.5rem/1.2 var(--font-serif); }
+.method-link { margin: var(--space-5) 0 0; font: var(--type-caption); }
+.story-status { margin: var(--space-5) 0; }
+@media (max-width: 850px) { .badge-comparison { gap: var(--space-3); } .badge-figure { padding: var(--space-3); } }
+@media (min-width: 681px) and (max-width: 850px) { .badge-figure figcaption { flex-direction: column; align-items: flex-start; } }
+@media (max-width: 680px) {
+  .story-opening { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'statement' 'figure' 'definition'; }
+  .continuity-figure { max-width: 26rem; width: 100%; justify-self: center; }
+  .badge-comparison { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .threshold-columns { display: none; }
 }
-@media (max-width: 480px) {
-  .findings-view { padding: var(--space-4); }
-  .findings-controls { grid-template-columns: 1fr; gap: var(--space-3); }
-  .level-choices { max-width: none; }
-  .cohort-summary { flex-direction: column; gap: var(--space-3); }
-  thead th:first-child { width: 52%; }
-  thead th:nth-child(2) { width: 24%; }
-  thead th:last-child { width: 24%; }
-  thead th, tbody th, tbody td { padding-inline: var(--space-2); }
-  thead th { font-size: .8125rem; }
-}
+@media (max-width: 480px) { .requirement-story { padding: var(--space-4); } }
 </style>

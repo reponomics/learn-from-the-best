@@ -1,22 +1,19 @@
 import { ElSegmented } from 'element-plus'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { FINDING_TABLE_LIMITS } from '../finding-display'
-import FindingsView from './FindingsView.vue'
+import RequirementExplorer from './RequirementExplorer.vue'
 import FindingEvidence from './FindingEvidence.vue'
 import type { FindingProjectPage, FindingsResult } from '../findings-types'
+import { responseGroupFromHash } from '../response-selection'
 
-const features = vi.hoisted(() => ({ FINDING_EVIDENCE_ENABLED: true }))
-vi.mock('../finding-features', () => features)
-beforeEach(() => { features.FINDING_EVIDENCE_ENABLED = true })
-
+const generation = 'a'.repeat(64)
 function summary(): FindingsResult {
   return {
-    snapshot: { sha256: 'snapshot-hash', acquired_at: '2026-12-01T04:18:33Z', acquisition_started_at: '2026-12-01T04:00:00Z', acquisition_completed_at: '2026-12-01T04:18:33Z', analysis_completed_at: '2026-12-03T10:01:02Z', projects: 14662, catalog_revision: 'pinned-revision' },
+    snapshot: { sha256: 'snapshot-hash', generation, acquired_at: '2026-12-01T04:18:33Z', projects: 14662, catalog_revision: 'pinned-revision' },
     cohort: { level: 'silver', mode: 'remaining', value: 1, denominator: 144, candidates: 145, prerequisite_excluded: 1, score_mismatch_excluded: 0, criteria_count: 55 },
     ranking: [
       { criterion: 'access_continuity', description: 'The project MUST continue when a maintainer leaves.', projects: 104, percent_of_cohort: 72.22, sole_remaining: 104, reasons: { unmet_required: 100, unanswered: 4 } },
-      ...Array.from({ length: FINDING_TABLE_LIMITS.requirements + 1 }, (_, i) => ({ criterion: `other_condition_${i}`, description: `<script>Untrusted ${i}</script>`, projects: 2, percent_of_cohort: 1.39, sole_remaining: i ? 2 : 0, reasons: { unanswered: 2 } })),
+      ...Array.from({ length: 12 }, (_, i) => ({ criterion: `other_condition_${i}`, description: `<script>Untrusted ${i}</script>`, projects: 2, percent_of_cohort: 1.39, sole_remaining: 2, reasons: { unanswered: 2 } })),
       { criterion: 'no_failures', description: 'Nobody fails this.', projects: 0, percent_of_cohort: 0, sole_remaining: 0, reasons: {} },
     ],
   }
@@ -29,206 +26,280 @@ function evidence(): FindingProjectPage {
     ], total: 104, has_more: true, next_after: 102,
   }
 }
-let fetch: ReturnType<typeof vi.fn>, current: FindingsResult, page: FindingProjectPage
+let fetch: ReturnType<typeof vi.fn>, current: FindingsResult
 let wrappers: VueWrapper[]
 const response = (data: unknown) => ({ ok: true, json: async () => data })
-function start() { const wrapper = mount(FindingsView, { attachTo: document.body }); wrappers.push(wrapper); return wrapper }
+function start() { const wrapper = mount(RequirementExplorer, { attachTo: document.body }); wrappers.push(wrapper); return wrapper }
 beforeEach(() => {
-  wrappers = []; current = summary(); page = evidence()
+  wrappers = []; current = summary()
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })))
   fetch = vi.fn(async (address: string) => {
     const url = new URL(address, 'https://example.test')
-    if (url.pathname === '/api/finding-projects') return response(page)
-    if (url.pathname === '/api/criterion') return response({ variants: [
-      { level: 'silver', description: 'The project MUST continue when a maintainer leaves.', details: 'Full continuity guidance.' },
-      { level: 'gold', description: 'Different Gold wording.' },
-    ] })
     return response({ ...current, cohort: { ...current.cohort, level: url.searchParams.get('level'), mode: url.searchParams.get('mode'), value: Number(url.searchParams.get('value')) } })
   })
   vi.stubGlobal('fetch', fetch)
 })
 afterEach(() => { wrappers.forEach(wrapper => wrapper.unmount()); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
-describe('Findings view', () => {
-  it('reverses either count column and keeps chart controls and ordering synchronized', async () => {
-    const wrapper = start(); await flushPromises()
-    const projects = wrapper.get('[data-testid="findings-sort-projects"]')
-    const sole = wrapper.get('[data-testid="findings-sort-sole"]')
-    const firstCriterion = () => wrapper.get('[data-testid="requirement-name"]').text()
-    const chartFirst = () => wrapper.get('[data-testid="requirement-chart"] [data-testid="chart-label"]').text()
-    expect(projects.attributes('aria-sort')).toBe('descending')
-    await projects.get('[data-testid="findings-sort-projects-button"]').trigger('click')
-    expect(projects.attributes('aria-sort')).toBe('ascending')
-    expect(projects.text()).toContain('↑')
-    expect(firstCriterion()).toBe('Other condition 0')
-    expect(chartFirst()).toBe(firstCriterion())
-    expect(wrapper.get('[data-testid="requirement-chart"] [data-testid="chart-sort-direction"]').attributes('aria-label')).toBe('Sort highest to lowest')
-    await projects.get('[data-testid="findings-sort-projects-button"]').trigger('click')
-    expect(projects.attributes('aria-sort')).toBe('descending')
-    expect(firstCriterion()).toBe('Access continuity')
-    await sole.get('[data-testid="findings-sort-sole-button"]').trigger('click')
-    expect(sole.attributes('aria-sort')).toBe('descending')
-    expect(projects.attributes('aria-sort')).toBe('none')
-    await sole.get('[data-testid="findings-sort-sole-button"]').trigger('click')
-    expect(sole.attributes('aria-sort')).toBe('ascending')
-    expect(firstCriterion()).toBe('Other condition 0')
-    expect(chartFirst()).toBe(firstCriterion())
-    await wrapper.get('[data-testid="requirement-chart"] [data-testid="chart-sort-direction"]').trigger('click')
-    expect(sole.attributes('aria-sort')).toBe('descending')
-    expect(firstCriterion()).toBe('Access continuity')
-    await wrapper.getComponent('[data-testid="chart-sort"]').setValue('projects')
-    expect(projects.attributes('aria-sort')).toBe('descending')
-    await wrapper.get('[data-testid="requirement-chart"] [data-testid="chart-sort-direction"]').trigger('click')
-    expect(projects.attributes('aria-sort')).toBe('ascending')
-    expect(chartFirst()).toBe(firstCriterion())
+describe('remaining requirements table', () => {
+  it('shows the full ranking including zero counts, with one count column for the one-left group', async () => {
+    const wrapper = start()
+    expect(wrapper.get('[role="status"]').text()).toBe('Loading the table…')
+    await flushPromises()
+    expect(wrapper.get('h3').text()).toBe('Explore the data')
+    expect(wrapper.get('[data-testid="cohort-summary"]').text()).toBe('144 projects · 1 left · 14 criteria')
+    expect(wrapper.findAll('[data-testid="findings-row"]')).toHaveLength(current.ranking.length)
+    expect(wrapper.findAll('thead th')).toHaveLength(2)
+    expect(wrapper.get('[data-testid="findings-sort-projects-button"]').text()).toBe('1 left↓')
+    expect(wrapper.find('[data-testid="findings-sort-sole"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="findings-mode"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="findings-show-all"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="requirement-chart"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="findings-row"]').text()).toContain('72.2%')
+    expect(wrapper.get('[role="region"]').attributes('aria-label')).toBe('Remaining requirements table')
+    expect(wrapper.get('[role="region"]').attributes('tabindex')).toBe('0')
     expect(fetch).toHaveBeenCalledOnce()
   })
 
-  it('shows criterion wording and statistical counts without assessment drill-downs when evidence is disabled', async () => {
-    features.FINDING_EVIDENCE_ENABLED = false
+  it('sorts the full population and exposes both direction and the next action', async () => {
     const wrapper = start(); await flushPromises()
-    expect(wrapper.get('[data-testid="findings-row"]').text()).toContain(current.ranking[0]!.projects.toLocaleString())
-    expect(wrapper.find('[data-testid="findings-inspect-projects"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="findings-inspect-sole"]').exists()).toBe(false)
-    expect(wrapper.findComponent(FindingEvidence).exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('Select a count to inspect')
-    await wrapper.get('[data-testid="findings-wording"] [data-testid="disclosure-toggle"]').trigger('click'); await flushPromises()
-    expect(wrapper.text()).toContain('Full continuity guidance.')
-    expect(fetch.mock.calls.map(([url]) => new URL(url, 'https://example.test').pathname)).toEqual(['/api/findings', '/api/criterion'])
+    const heading = wrapper.get('[data-testid="findings-sort-projects"]')
+    const button = wrapper.get('[data-testid="findings-sort-projects-button"]')
+    expect(heading.attributes('aria-sort')).toBe('descending')
+    expect(button.attributes('aria-label')).toBe('Sort by 1 left, ascending')
+    await button.trigger('click')
+    expect(heading.attributes('aria-sort')).toBe('ascending')
+    expect(button.text()).toContain('↑')
+    expect(wrapper.get('[data-testid="requirement-name"]').text()).toContain('No failures')
+    await button.trigger('click')
+    expect(heading.attributes('aria-sort')).toBe('descending')
+    expect(wrapper.get('[data-testid="requirement-name"]').text()).toContain('Access continuity')
+    expect(fetch).toHaveBeenCalledOnce()
   })
 
-  it('introduces a dated cohort, ranks counts, and shows provenance', async () => {
-    const wrapper = start()
-    expect(wrapper.get('[role="status"]').text()).toContain('Reading the analysis')
-    await flushPromises()
-    expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 10:01 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:00:00 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:18:33 UTC')
-    expect(wrapper.text()).toContain('144 projects with exactly one condition remaining')
-    expect(wrapper.findAll('[data-testid="findings-row"]')).toHaveLength(FINDING_TABLE_LIMITS.requirements)
-    expect(wrapper.get('[data-testid="findings-row"]').text()).toContain('Access continuity')
-    expect(wrapper.get('[data-testid="findings-row"]').text()).toContain('72.2%')
-    expect(wrapper.find('[data-testid="findings-method"]').text()).not.toContain('snapshot-hash')
-    expect(wrapper.find('[data-testid="findings-method"]').text()).not.toContain('pinned-revision')
-    expect(wrapper.findAll('script')).toHaveLength(0)
-    expect(wrapper.find('[data-testid="findings-wording"]').text()).toContain('Read criterion')
-    expect(fetch.mock.calls.some(([url]) => url.startsWith('/api/criterion'))).toBe(false)
-    await wrapper.get('[data-testid="findings-wording"] [data-testid="disclosure-toggle"]').trigger('click'); await flushPromises()
-    expect(wrapper.find('[data-testid="findings-wording"]').text()).toContain('The project MUST continue')
-    expect(wrapper.find('[data-testid="findings-wording"]').text()).toContain('Full continuity guidance.')
-    expect(wrapper.find('[data-testid="findings-wording"]').text()).not.toContain('Different Gold wording.')
-    expect(wrapper.text()).not.toContain('Nobody fails this')
-    const all = wrapper.get('[data-testid="findings-show-all"]')
-    await all.trigger('click')
-    expect(wrapper.findAll('[data-testid="findings-row"]')).toHaveLength(current.ranking.filter(row => row.projects > 0).length)
-    await all.trigger('click')
-    expect(wrapper.findAll('[data-testid="findings-row"]')).toHaveLength(FINDING_TABLE_LIMITS.requirements)
-  })
-
-  it('changes badge, cohort mode and band and can sort by sole remaining', async () => {
-    current.ranking[0]!.sole_remaining = 0
+  it('changes badge and remaining count, distinguishing all matching projects from the one-left subset', async () => {
+    current.ranking[0]!.sole_remaining = 1
     const wrapper = start(); await flushPromises()
+    await wrapper.getComponent(ElSegmented).setValue('gold'); await flushPromises()
+    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue(3); await flushPromises()
+    expect(fetch.mock.calls.at(-1)![0]).toContain('level=gold&mode=remaining&value=3')
+    expect(wrapper.findAll('thead th')).toHaveLength(3)
+    expect(wrapper.get('[data-testid="findings-sort-projects-button"]').text()).toBe('1–3 left↓')
+    expect(wrapper.get('[data-testid="findings-sort-sole-button"]').text()).toBe('1 left↕')
+    expect(wrapper.text()).toContain('“1 left” is included in “1–3 left”')
     await wrapper.get('[data-testid="findings-sort-sole-button"]').trigger('click')
     expect(wrapper.get('[data-testid="findings-sort-sole"]').attributes('aria-sort')).toBe('descending')
-    expect(wrapper.get('[data-testid="findings-row"]').text()).toContain('Other condition')
+    expect(wrapper.get('[data-testid="findings-sort-projects"]').attributes('aria-sort')).toBe('none')
+    expect(wrapper.get('[data-testid="requirement-name"]').text()).toContain('Other condition')
+    await wrapper.get('[data-testid="findings-sort-sole-button"]').trigger('click')
+    expect(wrapper.get('[data-testid="findings-sort-sole"]').attributes('aria-sort')).toBe('ascending')
+    expect(wrapper.get('[data-testid="requirement-name"]').text()).toContain('No failures')
+    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue(5); await flushPromises()
+    expect(wrapper.get('[data-testid="cohort-summary"]').text()).toContain('1–5 left')
+  })
+
+  it('uses exact counts for both column shares on the same selected-group scale', async () => {
+    current.cohort.denominator = 269
+    Object.assign(current.ranking[0]!, { projects: 193, percent_of_cohort: 71.75, sole_remaining: 104 })
+    const wrapper = start(); await flushPromises()
+    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue(3); await flushPromises()
+    const cells = wrapper.get('[data-testid="findings-row"]').findAll('td')
+    expect(cells.map(cell => cell.get('.aggregate-count').text())).toEqual(['193', '104'])
+    expect(cells.map(cell => cell.get('.cohort-share').text())).toEqual(['71.7%', '38.7%'])
+    for (const [index, count] of [193, 104].entries()) {
+      expect(Number.parseFloat((cells[index]!.get('.share-bar i').element as HTMLElement).style.width)).toBeCloseTo(count / 269 * 100, 4)
+    }
+    expect(wrapper.get('.table-note').text()).toContain('full group of 269 projects')
+    const zeroCells = wrapper.findAll('[data-testid="findings-row"]').at(-1)!.findAll('td')
+    expect(zeroCells.map(cell => cell.get('.cohort-share').text())).toEqual(['0.0%', '0.0%'])
+    expect(zeroCells.every(cell => (cell.get('.share-bar i').element as HTMLElement).style.width === '0%')).toBe(true)
+  })
+
+  it('distinguishes unavailable shares from zero', async () => {
+    current.ranking[0]!.percent_of_cohort = null
+    const wrapper = start(); await flushPromises()
+    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue(5); await flushPromises()
+    const cells = wrapper.get('[data-testid="findings-row"]').findAll('td')
+    expect(cells.map(cell => cell.get('.cohort-share').text())).toEqual(['—', '—'])
+    expect(cells.every(cell => !cell.find('.share-bar i').exists())).toBe(true)
+  })
+
+  it('holds the previous table space through loading and failure without showing stale results', async () => {
+    const wrapper = start(); await flushPromises()
+    const region = wrapper.get('.explorer-results')
+    vi.spyOn(region.element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 620))
+    let reject!: (reason: Error) => void
+    fetch.mockImplementationOnce(() => new Promise((_, rejectRequest) => { reject = rejectRequest }))
+    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue(3)
+    expect(region.get('[aria-busy]').attributes('aria-busy')).toBe('true')
+    expect(wrapper.get('[role="status"]').element.closest('[aria-busy="true"]')).toBeNull()
+    expect((region.element as HTMLElement).style.minHeight).toBe('620px')
+    expect(wrapper.find('[data-testid="findings-table"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="findings-export"]').attributes('disabled')).toBeDefined()
+    reject(new Error('Findings unavailable')); await flushPromises()
+    expect(region.get('[aria-busy]').attributes('aria-busy')).toBe('false')
+    expect((region.element as HTMLElement).style.minHeight).toBe('620px')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Findings unavailable')
+    await wrapper.get('[data-testid="findings-retry"]').trigger('click'); await flushPromises()
+    expect((region.element as HTMLElement).style.minHeight).toBe('')
+    expect(wrapper.get('[data-testid="cohort-summary"]').text()).toContain('1–3 left')
+    expect(wrapper.get('[data-testid="findings-export"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('keeps the visible column sorted when returning from a wider group to exactly one', async () => {
+    const wrapper = start(); await flushPromises()
+    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue(3); await flushPromises()
+    await wrapper.get('[data-testid="findings-sort-sole-button"]').trigger('click')
+    await wrapper.get('[data-testid="findings-sort-sole-button"]').trigger('click')
+    expect(wrapper.get('[data-testid="findings-sort-sole"]').attributes('aria-sort')).toBe('ascending')
+    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue(1); await flushPromises()
+    expect(wrapper.find('[data-testid="findings-sort-sole"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="findings-sort-projects"]').attributes('aria-sort')).toBe('ascending')
+    expect(wrapper.get('[data-testid="findings-sort-projects-button"]').text()).toBe('1 left↑')
+    expect(wrapper.get('[data-testid="findings-sort-projects-button"]').attributes('aria-label')).toBe('Sort by 1 left, descending')
+    expect(wrapper.get('[data-testid="requirement-name"]').text()).toContain('No failures')
     await wrapper.get('[data-testid="findings-sort-projects-button"]').trigger('click')
-    expect(wrapper.get('[data-testid="findings-row"]').text()).toContain('Access continuity')
-    await wrapper.getComponent(ElSegmented).setValue('gold')
-    await flushPromises()
-    expect(fetch.mock.calls.at(-1)![0]).toContain('level=gold')
-    await wrapper.getComponent('[data-testid="findings-mode"]').setValue('percentage'); await flushPromises()
-    expect(fetch.mock.calls.at(-1)![0]).toContain('mode=percentage&value=95')
-    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue('90'); await flushPromises()
-    expect(wrapper.text()).toContain('90–99% complete')
-    await wrapper.getComponent('[data-testid="findings-mode"]').setValue('remaining'); await flushPromises()
-    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue('5'); await flushPromises()
-    expect(wrapper.text()).toContain('one to 5 conditions remaining')
+    expect(wrapper.get('[data-testid="findings-sort-projects"]').attributes('aria-sort')).toBe('descending')
+    expect(wrapper.get('[data-testid="requirement-name"]').text()).toContain('Access continuity')
   })
 
-  it('opens exact evidence, filters reasons and sole cases, loads more, and restores keyboard focus', async () => {
-    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })))
+  it('expands exact wording across the whole row and links to the selected response group', async () => {
+    current.ranking[0]!.rules = { requirement: 'MUST', na_allowed: false, na_justification_required: false, met_justification_required: true, met_url_required: true }
     const wrapper = start(); await flushPromises()
-    const trigger = wrapper.get('[data-testid="findings-inspect-projects"]')
-    ;(trigger.element as HTMLElement).focus()
-    await trigger.trigger('click'); await flushPromises()
-    expect(wrapper.get('[data-testid="finding-evidence"]').text()).toContain('Example project')
-    expect(wrapper.get('[data-testid="finding-evidence"]').text()).toContain('Recorded answer: Unmet')
-    expect(wrapper.get('[data-testid="finding-evidence"]').text()).toContain('Project 102')
-    expect(wrapper.get('[data-testid="finding-evidence"]').text()).toContain('No justification provided.')
-    expect(wrapper.findAll('[data-testid="finding-evidence"] script')).toHaveLength(0)
-    expect(wrapper.findAll('[data-testid="evidence-response-link"]').map(link => link.attributes('href'))).toEqual([
-      'https://www.bestpractices.dev/en/projects/101/silver#access_continuity',
-      'https://www.bestpractices.dev/en/projects/102/silver#access_continuity',
-    ])
-    expect(wrapper.get('[data-testid="evidence-text"]').text()).toContain('<script>do not execute</script>')
-    expect(wrapper.get('[data-testid="evidence-status"]').text()).toContain(`${page.total} assessments; showing ${page.projects.length}`)
-    await wrapper.getComponent('[data-testid="evidence-reason"]').setValue('unanswered'); await flushPromises()
-    expect(fetch.mock.calls.at(-1)![0]).toContain('reason=unanswered')
-    await wrapper.getComponent('[data-testid="evidence-sole"]').setValue(true); await flushPromises()
-    expect(fetch.mock.calls.at(-1)![0]).toContain('sole=1')
-    const initialProjects = page.projects.length
-    page = { projects: [{ ...page.projects[0]!, id: 200 }], total: 3, has_more: false, next_after: 200 }
-    await wrapper.get('[data-testid="evidence-more"]').trigger('click'); await flushPromises()
-    expect(fetch.mock.calls.at(-1)![0]).toContain('after=102')
-    expect(wrapper.findAll('[data-testid="evidence-entry"]')).toHaveLength(initialProjects + page.projects.length)
-    await wrapper.get('[data-testid="evidence-close"]').trigger('click'); await flushPromises()
-    expect(wrapper.find('[data-testid="finding-evidence"]').exists()).toBe(false)
-    expect(document.activeElement).toBe(trigger.element)
-    await wrapper.get('[data-testid="findings-inspect-sole"]').trigger('click'); await flushPromises()
-    expect(fetch.mock.calls.at(-1)![0]).toContain('sole=1')
-    await wrapper.get('[data-testid="requirement-name"]').trigger('click'); await flushPromises()
-    expect(fetch.mock.calls.at(-1)![0]).not.toContain('sole=1')
+    const trigger = wrapper.get('[data-testid="requirement-name"]')
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    await trigger.trigger('click')
+    const wording = wrapper.get('[data-testid="findings-wording"]')
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+    expect(wording.attributes('id')).toBe(trigger.attributes('aria-controls'))
+    expect(wording.get('td').attributes('colspan')).toBe('2')
+    expect(wording.get('p').text()).toBe(current.ranking[0]!.description)
+    expect(wording.get('[data-testid="criterion-rules"]').findAll('.el-tag').map(tag => tag.text())).toEqual(['MUST', 'URL for Met'])
+    const link = wrapper.get('[data-testid="findings-responses"]')
+    const expected = { study: 'requirements', level: 'silver', remaining: 1, criterion: 'access_continuity', generation }
+    expect(responseGroupFromHash(link.attributes('href')!)).toEqual(expected)
+    await link.trigger('click')
+    expect(wrapper.emitted('responses')).toEqual([[expected]])
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(wrapper.findComponent(FindingEvidence).exists()).toBe(false)
+    await trigger.trigger('click')
+    expect(wrapper.find('[data-testid="findings-wording"]').exists()).toBe(false)
+
+    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue(3); await flushPromises()
+    await wrapper.get('[data-testid="requirement-name"]').trigger('click')
+    expect(wrapper.get('[data-testid="findings-wording"] td').attributes('colspan')).toBe('3')
+    await wrapper.get('[data-testid="findings-responses"]').trigger('click')
+    expect(wrapper.emitted('responses')?.at(-1)).toEqual([{ ...expected, remaining: 3 }])
   })
 
-  it('explains the empty Gold percentage band and provides a useful reset', async () => {
-    current = { ...current, cohort: { ...current.cohort, denominator: 0, criteria_count: 23 }, ranking: [] }
+  it('escapes criterion text and does not link empty or unversioned groups', async () => {
     const wrapper = start(); await flushPromises()
-    expect(wrapper.get('[data-testid="findings-empty"]').text()).toContain('Try allowing more remaining conditions')
-    await wrapper.getComponent(ElSegmented).setValue('gold'); await flushPromises()
-    await wrapper.getComponent('[data-testid="findings-mode"]').setValue('percentage'); await flushPromises()
-    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue('98'); await flushPromises()
-    expect(wrapper.get('[data-testid="findings-empty"]').text()).toContain('One remaining condition gives a score of 96%')
+    const triggers = wrapper.findAll('[data-testid="requirement-name"]')
+    await triggers.find(item => item.text().includes('Other condition 0'))!.trigger('click')
+    expect(wrapper.get('[data-testid="findings-wording"] p').text()).toBe('<script>Untrusted 0</script>')
+    expect(wrapper.find('script').exists()).toBe(false)
+    await triggers.find(item => item.text().includes('No failures'))!.trigger('click')
+    expect(wrapper.get('[data-testid="findings-wording"] p').text()).toBe('Nobody fails this.')
+    expect(wrapper.find('[data-testid="findings-responses"]').exists()).toBe(false)
+    delete current.snapshot.generation
+    await wrapper.getComponent(ElSegmented).setValue('passing'); await flushPromises()
+    expect(wrapper.find('[data-testid="findings-wording"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="requirement-name"]').trigger('click')
+    expect(wrapper.find('[data-testid="findings-responses"]').exists()).toBe(false)
+  })
+
+  it('preserves browser navigation for modified response-link clicks', async () => {
+    const wrapper = start(); await flushPromises()
+    await wrapper.get('[data-testid="requirement-name"]').trigger('click')
+    const link = wrapper.get('[data-testid="findings-responses"]')
+    for (const modifier of ['ctrlKey', 'metaKey']) {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, [modifier]: true })
+      link.element.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(false)
+    }
+    expect(wrapper.emitted('responses')).toBeUndefined()
+    await link.trigger('click')
+    expect(wrapper.emitted('responses')).toHaveLength(1)
+  })
+
+  it('offers a wider group when the selected group is empty', async () => {
+    current = { ...current, cohort: { ...current.cohort, denominator: 0 }, ranking: [] }
+    const wrapper = start(); await flushPromises()
+    expect(wrapper.get('[data-testid="findings-empty"]').text()).toContain('No projects in this group.')
     expect(wrapper.find('[data-testid="findings-table"]').exists()).toBe(false)
     current = { ...summary(), cohort: { ...summary().cohort, denominator: 1 } }
     await wrapper.get('[data-testid="findings-reset"]').trigger('click'); await flushPromises()
-    expect(wrapper.text()).toContain('1 project with exactly one condition remaining')
+    expect(fetch.mock.calls.at(-1)![0]).toContain('mode=remaining&value=5')
+    expect(wrapper.get('[data-testid="cohort-summary"]').text()).toContain('1 project · 1–5 left')
     expect(wrapper.find('[data-testid="findings-table"]').exists()).toBe(true)
   })
 
-  it('offers a retry when the analysis fails, and downloads a snapshot-tagged CSV', async () => {
+  it('does not offer the already selected widest group as empty-state recovery', async () => {
+    current = { ...current, cohort: { ...current.cohort, denominator: 0 }, ranking: [] }
+    const wrapper = start(); await flushPromises()
+    await wrapper.get('[data-testid="findings-reset"]').trigger('click'); await flushPromises()
+    expect(wrapper.get('[data-testid="findings-empty"]').text()).toBe('No projects in this group.')
+    expect(wrapper.find('[data-testid="findings-reset"]').exists()).toBe(false)
+  })
+
+  it('retries a failed table and exports every row with snapshot identity in the selected order', async () => {
     fetch.mockRejectedValueOnce(new Error('Findings unavailable'))
     const wrapper = start(); await flushPromises()
     expect(wrapper.get('[role="alert"]').text()).toContain('Findings unavailable')
     await wrapper.get('[data-testid="findings-retry"]').trigger('click'); await flushPromises()
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    const create = vi.fn(() => 'blob:findings'), revoke = vi.fn()
+    await wrapper.get('[data-testid="findings-sort-projects-button"]').trigger('click')
+    const create = vi.fn<(blob: Blob) => string>(() => 'blob:findings'), revoke = vi.fn()
     vi.stubGlobal('URL', class extends URL { static createObjectURL = create; static revokeObjectURL = revoke })
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
     await wrapper.get('[data-testid="findings-export"]').trigger('click')
-    expect(create).toHaveBeenCalledOnce()
-    expect(click).toHaveBeenCalledOnce()
+    expect(click.mock.instances[0]).toHaveProperty('download', 'remaining-requirements-silver-1.csv')
     expect(revoke).toHaveBeenCalledWith('blob:findings')
-  })
-
-  it('retries evidence and describes an empty refinement', async () => {
-    const wrapper = start(); await flushPromises()
-    fetch.mockRejectedValueOnce(new Error('Evidence unavailable'))
-    await wrapper.get('[data-testid="requirement-name"]').trigger('click'); await flushPromises()
-    expect(wrapper.get('[data-testid="finding-evidence"] [role="alert"]').text()).toContain('Evidence unavailable')
-    page = { projects: [], total: 0, has_more: false, next_after: 0 }
-    await wrapper.get('[data-testid="evidence-retry"]').trigger('click'); await flushPromises()
-    expect(wrapper.get('[data-testid="evidence-empty"]').text()).toContain('Try all reasons')
-    expect(wrapper.get('[data-testid="evidence-status"]').text()).toBe('0 assessments')
+    const text = await new Promise<string>(resolve => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.readAsText(create.mock.calls[0]![0]) })
+    expect(text.split('\r\n')[1]).toContain('"no_failures"')
+    expect(text).toContain(generation)
+    expect(text.trim().split('\r\n')).toHaveLength(current.ranking.length + 1)
   })
 })
 
 describe('evidence presentation', () => {
-  it('shows loading and singular count states without unsafe links', async () => {
-    const wrapper = mount(FindingEvidence, { props: { row: summary().ranking[0]!, level: 'silver', projects: [], busy: true, error: '', total: 0, hasMore: false, reason: '', sole: false } })
+  function startEvidence() {
+    const page = evidence()
+    const wrapper = mount(FindingEvidence, { props: { row: summary().ranking[0]!, level: 'silver', projects: page.projects, busy: false, error: '', total: page.total, hasMore: true, reason: '', sole: false } })
     wrappers.push(wrapper)
-    expect(wrapper.text()).toContain('Opening the assessments')
-    await wrapper.setProps({ busy: false, total: 1, projects: [evidence().projects[0]!] })
-    expect(wrapper.get('[role="status"]').text()).toBe('1 assessment')
-    await wrapper.setProps({ busy: true, hasMore: true })
+    return wrapper
+  }
+  it('preserves literal response text, exact assessment links, and standalone filter events', async () => {
+    const wrapper = startEvidence()
+    expect(wrapper.text()).toContain('<script>do not execute</script>')
+    expect(wrapper.find('script').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Project 102')
+    expect(wrapper.text()).toContain('No justification provided.')
+    expect(wrapper.get('[data-testid="evidence-status"]').text()).toBe('104 assessments; showing 2')
+    expect(wrapper.findAll('[data-testid="evidence-response-link"]').map(link => link.attributes('href'))).toEqual([
+      'https://www.bestpractices.dev/en/projects/101/silver#access_continuity', 'https://www.bestpractices.dev/en/projects/102/silver#access_continuity',
+    ])
+    await wrapper.getComponent('[data-testid="evidence-reason"]').setValue('unanswered')
+    await wrapper.getComponent('[data-testid="evidence-sole"]').setValue(true)
+    expect(wrapper.emitted('filter')).toEqual([[{ reason: 'unanswered', sole: false }], [{ reason: '', sole: true }]])
+    await wrapper.get('[data-testid="evidence-more"]').trigger('click')
+    await wrapper.get('[data-testid="evidence-close"]').trigger('click')
+    expect(wrapper.emitted('more')).toEqual([[]])
+    expect(wrapper.emitted('close')).toEqual([[]])
+  })
+  it('shows loading, retry, empty, and singular states', async () => {
+    const wrapper = startEvidence()
+    await wrapper.setProps({ projects: [], busy: true, total: 0 })
+    expect(wrapper.get('[role="status"]').text()).toContain('Opening the assessments')
     expect(wrapper.get('[data-testid="evidence-more"]').attributes('disabled')).toBeDefined()
     expect(wrapper.get('[data-testid="evidence-more"]').text()).toBe('Loading assessments…')
+    await wrapper.setProps({ busy: false, error: 'Evidence unavailable' })
+    await wrapper.get('[data-testid="evidence-retry"]').trigger('click')
+    expect(wrapper.emitted('retry')).toEqual([[]])
+    await wrapper.setProps({ error: '', hasMore: false })
+    expect(wrapper.get('[data-testid="evidence-empty"]').text()).toContain('Try all reasons')
+    expect(wrapper.get('[role="status"]').text()).toBe('0 assessments')
+    await wrapper.setProps({ total: 1, projects: [evidence().projects[0]!] })
+    expect(wrapper.get('[role="status"]').text()).toBe('1 assessment')
   })
 })
