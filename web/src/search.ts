@@ -1,8 +1,9 @@
+import { responseGroupLabel, responseGroupParams } from './response-selection'
 import { MAX_CONDITIONS, MAX_QUERY_LENGTH, MIN_QUERY_LENGTH } from './search-limits'
 import type { Filters, Selection, Range, Condition } from './types'
 
 export function defaults(): Filters {
-  return { projects: [], criteria: [], categories: [], languages: [], metalLevel: 'all', baselineLevel: 'all', metal: null, baseline: null,
+  return { projects: [], criteria: [], categories: [], languages: [], statuses: [], responseGroup: null, metalLevel: 'all', baselineLevel: 'all', metal: null, baseline: null,
     baselineAnswered: '', dateField: 'updated_at', dateFrom: '', dateTo: '', includeEmpty: false, conditions: [], projectsOnly: false }
 }
 
@@ -18,8 +19,12 @@ export function hasResponseScope(f: Filters): boolean {
   return f.metalLevel !== 'all' || f.baselineLevel !== 'all'
 }
 
+function hasResponseFilters(f: Filters): boolean {
+  return Boolean(f.criteria.length || f.categories.length || f.statuses.length || f.responseGroup || hasResponseScope(f))
+}
+
 export function hasFilters(f: Filters): boolean {
-  return hasProjectFilters(f) || Boolean(f.criteria.length || f.categories.length || hasResponseScope(f))
+  return hasProjectFilters(f) || hasResponseFilters(f)
 }
 
 export function validate(selection: Selection): string {
@@ -41,7 +46,7 @@ function validateResponses({ query, filters }: Selection): string {
 }
 
 function validateProjects({ query, filters: f }: Selection): string {
-  if (query || f.criteria.length || f.categories.length || hasResponseScope(f)) return 'Clear the response text and response scope before matching projects.'
+  if (query || hasResponseFilters(f)) return 'Clear the response text and response scope before matching projects.'
   if (f.conditions.length > MAX_CONDITIONS) return `Use at most ${MAX_CONDITIONS} conditions.`
   if (!f.conditions.length && !hasProjectFilters(f)) return 'Choose a project filter or add a criterion condition.'
   return f.conditions.map(validateCondition).find(Boolean) || ''
@@ -80,6 +85,8 @@ function addResponseParams(params: URLSearchParams, { query, filters: f }: Selec
   } else params.set('track', 'all')
   for (const criterion of f.criteria) params.append('criterion', criterion.id)
   for (const category of f.categories) params.append('category', category)
+  for (const status of f.statuses) params.append('status', status)
+  if (f.responseGroup) responseGroupParams(f.responseGroup).forEach((value, key) => params.set(key, value))
   if (f.includeEmpty) params.set('include_empty', '1')
 }
 
@@ -118,7 +125,7 @@ export function categoryLabel(category: string): string {
 export interface FilterChip { key: keyof Filters; label: string }
 
 export function chips(f: Filters): FilterChip[] {
-  return [...identityChips(f), ...scopeChips(f), ...progressChips(f), ...dateChips(f), ...displayChips(f)]
+  return [...identityChips(f), ...scopeChips(f), ...answerChips(f), ...progressChips(f), ...dateChips(f), ...displayChips(f)]
 }
 
 function identityChips(f: Filters): FilterChip[] {
@@ -134,6 +141,13 @@ function scopeChips(f: Filters): FilterChip[] {
   const items: FilterChip[] = []
   if (f.metalLevel !== 'all') items.push({ key: 'metalLevel', label: f.metalLevel === 'none' ? 'Exclude Metal' : `Metal: ${Array.isArray(f.metalLevel) ? f.metalLevel.join(', ') : f.metalLevel}` })
   if (f.baselineLevel !== 'all') items.push({ key: 'baselineLevel', label: f.baselineLevel === 'none' ? 'Exclude Baseline' : `Baseline: ${Array.isArray(f.baselineLevel) ? f.baselineLevel.map(level => level.replace('baseline-', 'Level ')).join(', ') : f.baselineLevel}` })
+  return items
+}
+
+function answerChips(f: Filters): FilterChip[] {
+  const items: FilterChip[] = []
+  if (f.statuses.length) items.push({ key: 'statuses', label: `Answer: ${f.statuses.join(', ')}` })
+  if (f.responseGroup) items.push({ key: 'responseGroup', label: responseGroupLabel(f.responseGroup) })
   return items
 }
 

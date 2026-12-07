@@ -1,6 +1,11 @@
 /* Element tokens live at the document root so teleported menus share the theme. */
 :root {
   --el-color-primary: var(--rr-accent);
+  --el-color-success: var(--rr-positive);
+  --el-color-warning: var(--rr-warning);
+  --el-color-danger: var(--rr-danger);
+  --el-color-error: var(--rr-danger);
+  --el-color-info: var(--rr-muted);
   --el-color-primary-dark-2: color-mix(in srgb, var(--rr-accent) 80%, black);
   --el-color-primary-light-3: color-mix(in srgb, var(--rr-accent) 70%, var(--rr-surface));
   --el-color-primary-light-5: color-mix(in srgb, var(--rr-accent) 50%, var(--rr-surface));
@@ -57,7 +62,9 @@
 
 /* Actions wrap with their surrounding layout; Element's sibling margins do not. */
 .el-button + .el-button { margin-left: 0; }
-.el-button { font-weight: 500; }
+.el-button { font-weight: 500; --el-button-outline-color: var(--rr-focus); --el-button-hover-link-text-color: var(--rr-accent-hover); }
+/* Element's default primary hover tint is too light for white button text. */
+.el-button--primary { --el-button-hover-bg-color: var(--rr-accent-hover); --el-button-hover-border-color: var(--rr-accent-hover); }
 .el-button.is-link { height: auto; white-space: normal; text-align: inherit; justify-content: flex-start; }
 .el-button.is-link > span { display: block; min-width: 0; }
 .el-checkbox, .el-radio { color: var(--rr-ink); }

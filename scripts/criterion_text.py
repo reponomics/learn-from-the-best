@@ -11,6 +11,12 @@ CRITERIA_PAGE = "https://www.bestpractices.dev/en/criteria?details=true"
 REFERENCE_TAGS = {"a", "p", "br", "ul", "ol", "li", "em", "strong", "code", "pre", "blockquote", "sup", "sub"}
 REFERENCE_ALIASES = {"i": "em", "b": "strong", "tt": "code"}
 HIDDEN_TAGS = {"script", "style", "iframe", "object", "template"}
+RULE_FIELDS = ("requirement", "na_allowed", "na_justification_required", "met_justification_required", "met_url_required")
+
+
+def criterion_rules(criterion):
+    """Keep catalog rule values explicit; absent metadata remains unavailable."""
+    return {key: criterion[key] for key in RULE_FIELDS if key in criterion}
 
 
 def reference_url(value):
@@ -113,13 +119,13 @@ def load_criteria(directory=None):
     directory = directory or Path(__file__).resolve().parent.parent / "catalog"
     catalog = json.loads((directory / "criteria.json").read_text())
     source = json.loads((directory / "source.json").read_text())
-    mapped: dict[str, list[dict[str, str]]] = {}
+    mapped: dict[str, list[dict[str, str | bool]]] = {}
     for criterion in catalog["criteria"]:
-        variant = {"level": criterion["level"],
+        variant: dict[str, str | bool] = {"level": criterion["level"],
                    "description": plain_text(criterion["description"]),
                    "details": plain_text(criterion["details"]),
                    "description_html": reference_html(criterion["description"]),
-                   "details_html": reference_html(criterion["details"])}
+                   "details_html": reference_html(criterion["details"]), **criterion_rules(criterion)}
         for key in [criterion["criterion_id"], *criterion["aliases"]]:
             mapped.setdefault(key, []).append(variant)
     return mapped, source

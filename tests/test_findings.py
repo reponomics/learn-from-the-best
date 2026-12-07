@@ -7,6 +7,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -71,6 +72,27 @@ class FindingsTests(unittest.TestCase):
         self.assertEqual(result["ranking"][0]["description"], "Keep access & keys")
         self.assertNotIn("members", result)
         self.assertEqual(self.findings.summary("level=silver&mode=percentage&value=95")["ranking"], result["ranking"])
+
+    def test_rule_metadata_matches_publication_revision_and_badge_level(self):
+        silver_rules = {"requirement": "MUST", "na_allowed": False, "na_justification_required": False,
+                        "met_justification_required": True, "met_url_required": True}
+        gold_rules = {**silver_rules, "requirement": "SHOULD", "na_allowed": True, "met_url_required": False}
+        criteria = {"access_continuity": [{"level": "silver", **silver_rules}, {"level": "gold", **gold_rules}]}
+        with patch("findings.load_criteria", return_value=(criteria, {"revision": "pinned-catalog"})):
+            findings = Findings(self.path)
+        silver = findings.summary(self.query)
+        self.assertEqual(silver["ranking"][0]["rules"], silver_rules)
+        self.assertNotIn("rules", silver["ranking"][1])
+        self.assertEqual(findings.summary("level=gold")["ranking"][0]["rules"], gold_rules)
+        self.assertNotIn("rules", findings.summary("level=passing")["ranking"][0])
+        # Serving metadata does not modify the frozen artifact or cached catalog.
+        self.assertNotIn("rules", findings.load()["cohorts"]["silver:remaining:3"]["ranking"][0])
+        silver["ranking"][0]["rules"]["met_url_required"] = False
+        self.assertTrue(findings.summary(self.query)["ranking"][0]["rules"]["met_url_required"])
+        findings.catalog_revision = "another-revision"
+        self.assertNotIn("rules", findings.summary(self.query)["ranking"][0])
+        findings.catalog_revision = None
+        self.assertNotIn("rules", findings.summary(self.query)["ranking"][0])
 
     def test_exact_evidence_pagination_filters_and_empty_justifications(self):
         query = self.query + "&criterion=access_continuity"

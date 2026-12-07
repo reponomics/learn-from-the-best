@@ -1,4 +1,34 @@
-/* Keep retrieval beside the heading until the deliberate narrow-screen layout. */
-.finding-introduction { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: start; gap: var(--space-5); }
+/* Shared research-page rhythm: question, provenance, controls, chart, table. */
+.finding-introduction { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: start; gap: var(--space-6); margin-bottom: var(--space-6); }
 .finding-introduction > div { min-width: 0; }
-@media (max-width: 760px) { .finding-introduction { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } }
+.finding-introduction .data-provenance { border-left: 1px solid var(--rr-line); padding-left: var(--space-4); }
+.study-controls { background: var(--rr-blue-50); border: 1px solid var(--rr-line); border-radius: var(--card-radius); padding: var(--space-5); }
+.study-figure { margin: var(--space-6) 0; padding: var(--space-5); border: 1px solid var(--rr-line); border-top: 2px solid var(--rr-accent); border-radius: var(--card-radius); background: var(--rr-blue-50); }
+.study-figure > figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2) var(--space-4); font: var(--type-control); }
+.study-figure > figcaption strong { color: var(--rr-ink); font: 600 1.125rem/1.5 var(--font-control); }
+.study-figure > figcaption > span { color: var(--rr-muted); }
+/* Labels and exact values belong to their marks; spacing separates observations. */
+.study-chart-label { color: var(--rr-ink); font: var(--type-control); overflow-wrap: anywhere; }
+.study-chart-value { color: var(--rr-blue-800); font: 600 1.0625rem/1.5 var(--font-control); font-variant-numeric: tabular-nums; }
+.study-chart-count { color: var(--rr-muted); font: var(--type-control); font-variant-numeric: tabular-nums; }
+.study-chart-track { display: block; height: 6px; background: var(--rr-blue-200); }
+.study-chart-track > i { display: block; height: 100%; background: var(--rr-accent); }
+.study-remaining-track { background: var(--rr-blue-100); }
+.study-remaining-track > i { background: repeating-linear-gradient(135deg, var(--rr-accent) 0 2px, var(--rr-blue-100) 2px 4px); }
+.study-section-heading { margin: 0 0 var(--space-5); }
+.study-section-heading > h3 { margin: 0; font: var(--type-title); text-wrap: balance; }
+.study-section-heading > p { margin: var(--space-2) 0 0; font: var(--type-control); color: var(--rr-muted); }
+.study-takeaway { margin: 0; font: 400 clamp(1.5rem, 2.6vw, 2rem)/1.25 var(--font-serif); text-wrap: pretty; }
+.study-takeaway > strong { display: block; margin-bottom: var(--space-2); color: var(--rr-blue-800); font: 600 clamp(2.5rem, 4.8vw, 3.75rem)/1.1 var(--font-control); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.study-table-scroll { overflow-x: auto; }
+.study-table-scroll > table { min-width: 36rem; }
+.table-scroll-hint { display: none; color: var(--rr-muted); font: var(--type-caption); }
+@media (max-width: 760px) {
+  .finding-introduction { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .finding-introduction .data-provenance { border-left: 0; border-top: 1px solid var(--rr-line); padding: var(--space-3) 0 0; width: 100%; }
+}
+@media (max-width: 600px) {
+  .study-controls, .study-figure { padding: var(--space-4); }
+  .study-figure { margin: var(--space-5) 0; }
+  .table-scroll-hint { display: block; margin: var(--space-4) 0 var(--space-2); }
+}

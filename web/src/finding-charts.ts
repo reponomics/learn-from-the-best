@@ -13,6 +13,13 @@ export interface FindingBarRow {
   series: FindingBarSeries[];
 }
 
+export interface FindingShareRow {
+  id: string;
+  label: string;
+  count: number | null;
+  total: number;
+}
+
 export function barWidth(value: number | null, maximum: number): number {
   if (value === null || maximum <= 0) return 0
   return Math.max(0, Math.min(100, value / maximum * 100))

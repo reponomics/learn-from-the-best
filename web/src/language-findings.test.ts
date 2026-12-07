@@ -6,6 +6,8 @@ import { languageCsv, languageLevels, languageRows, useLanguageFindings } from '
 import type { LanguageFindingsResult, LanguageProjectPage, LanguageRow } from './language-findings-types'
 import LanguageFindings from './components/LanguageFindings.vue'
 import LanguageEvidence from './components/LanguageEvidence.vue'
+import { leadingGoldLanguages, shellComparison } from './language-story'
+import { languageResponseFromHash } from './language-response-selection'
 
 function row(id: string, gold = 1, passing = 2): LanguageRow {
   return { id, label: id, levels: {
@@ -64,141 +66,139 @@ describe('language ranking and CSV', () => {
   })
 })
 
-describe('language findings view', () => {
-  let current: LanguageFindingsResult, evidence: LanguageProjectPage, fetch: ReturnType<typeof vi.fn>
+describe('short language finding', () => {
+  let current: LanguageFindingsResult, fetch: ReturnType<typeof vi.fn>
   function start() { const wrapper = mount(LanguageFindings, { attachTo: document.body }); wrappers.push(wrapper); return wrapper }
   beforeEach(() => {
-    current = summary(); evidence = page()
-    fetch = vi.fn(async (url: string) => response(url.startsWith('/api/language-finding-projects') ? evidence : current))
+    current = summary()
+    current.languages = [row('javascript', 53, 1576), row('shell', 52, 2217), row('python', 49, 1960), row('rust', 10, 463)]
+    const labels = ['JavaScript', 'Shell', 'Python', 'Rust'], silver = [159, 223, 198, 74]
+    current.languages.forEach((item, i) => { item.label = labels[i]!; item.levels.silver.projects = silver[i]! })
+    fetch = vi.fn(async () => response(current))
     vi.stubGlobal('fetch', fetch)
   })
-  it('toggles every badge column, resets direction for a new column, and keeps the chart in the table order', async () => {
-    current.languages = [row('High', 9, 8), row('Low', 1, 2), row('Middle', 5, 4)]
-    current.languages.forEach(item => { item.levels.silver.projects = item.levels.gold.projects })
+
+  it('opens with the Gold ranking, exact shares and a short observation before any control', async () => {
+    const wrapper = start()
+    expect(wrapper.get('[role="status"]').text()).toBe('Reading the language counts…')
+    await flushPromises()
+    expect(wrapper.get('h2').text()).toBe('The languages of Gold')
+    const ranking = wrapper.get('[data-testid="gold-languages"]')
+    expect(ranking.findAll('.share-label').map(label => label.text())).toEqual(['JavaScript', 'Shell', 'Python'])
+    expect(ranking.findAll('.share-value').map(label => label.text())).toEqual(['43.8%', '43.0%', '40.5%'])
+    expect(ranking.text()).toContain('53 of 121')
+    expect(wrapper.get('[data-testid="language-observation"]').text()).toBe('Shell is listed by one fewer Gold project than JavaScript.')
+    expect(wrapper.get('[data-testid="language-badge-silver"]').text()).toContain('55.1%')
+    expect(wrapper.get('[data-testid="language-badge-silver"]').text()).toContain('223 of 405')
+    expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 10:01 UTC')
+    expect(wrapper.text()).toContain('shares include projects with no language entry')
+    expect(wrapper.text()).toContain('current archive')
+    expect(wrapper.find('table').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="language-evidence"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="grouping-control"]').exists()).toBe(false)
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(fetch.mock.calls[0]![0]).toBe('/api/language-findings?grouping=highest')
+    expect(wrapper.html().indexOf('gold-languages')).toBeLessThan(wrapper.html().indexOf('story-language'))
+  })
+
+  it('compares another language without another request and links each highest-badge group', async () => {
     const wrapper = start(); await flushPromises()
-    const names = () => wrapper.findAll('[data-testid="language-label"]').map(cell => cell.text())
-    for (const column of ['gold', 'passing', 'silver']) {
-      const header = wrapper.get(`[data-testid="language-sort-${column}"]`)
-      const button = header.get('button')
-      if (header.attributes('aria-sort') === 'none') await button.trigger('click')
-      expect(header.attributes('aria-sort')).toBe('descending')
-      expect(names()).toEqual(['High', 'Middle', 'Low'])
-      expect(button.attributes('aria-label')).toContain('ascending')
-      await button.trigger('click')
-      expect(header.attributes('aria-sort')).toBe('ascending')
-      expect(button.text()).toContain('↑')
-      expect(button.attributes('aria-label')).toContain('descending')
-      expect(names()).toEqual(['Low', 'Middle', 'High'])
-      expect(wrapper.findAll('[data-testid="language-chart"] [data-testid="chart-label"]').map(label => label.text())).toEqual(names())
-      await button.trigger('click')
-      expect(header.attributes('aria-sort')).toBe('descending')
-      expect(names()).toEqual(['High', 'Middle', 'Low'])
-      await button.trigger('click')
+    await wrapper.getComponent('[data-testid="story-language"]').setValue('rust')
+    expect(wrapper.get('[data-testid="language-badges"]').attributes('aria-label')).toBe('Rust by highest badge')
+    expect(wrapper.get('[data-testid="language-badge-passing"]').text()).toContain('9.6%')
+    expect(wrapper.get('[data-testid="language-badge-silver"]').text()).toContain('18.3%')
+    expect(wrapper.get('[data-testid="language-badge-gold"]').text()).toContain('8.3%')
+    for (const level of ['passing', 'silver', 'gold']) {
+      const link = wrapper.get(`[data-testid="language-badge-${level}"] a`)
+      const selection = { language: { id: 'rust', label: 'Rust' }, level }
+      expect(languageResponseFromHash(link.attributes('href')!)).toEqual(selection)
+      expect(link.attributes('aria-label')).toContain('Rust')
+      await link.trigger('click', { ctrlKey: true })
+      expect(wrapper.emitted('language-responses')?.length ?? 0).toBe(['passing', 'silver', 'gold'].indexOf(level))
+      await link.trigger('click')
+      expect(wrapper.emitted('language-responses')?.at(-1)).toEqual([selection])
     }
-    await wrapper.getComponent('[data-testid="chart-sort"]').setValue('passing')
-    expect(wrapper.get('[data-testid="language-sort-passing"]').attributes('aria-sort')).toBe('descending')
-    await wrapper.get('[data-testid="language-chart"] [data-testid="chart-sort-direction"]').trigger('click')
-    expect(wrapper.get('[data-testid="language-sort-passing"]').attributes('aria-sort')).toBe('ascending')
-    expect(names()).toEqual(['Low', 'Middle', 'High'])
-    await wrapper.get('[data-testid="language-query"]').setValue('Low')
-    expect(names()).toEqual(['Low'])
     expect(fetch).toHaveBeenCalledOnce()
   })
-  it('shows a dated comparison with all denominators and explicit interpretations', async () => {
-    const wrapper = start()
-    expect(wrapper.get('[role="status"]').text()).toContain('Reading the language analysis')
-    await flushPromises()
-    expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 10:01 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:00:00 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:18:33 UTC')
-    expect(wrapper.text()).toContain('121 Gold projects, of which 118 have a language entry')
-    expect(wrapper.text()).toContain('66 distinct recorded labels')
-    expect(wrapper.get('[data-testid="language-row"]').text()).toContain('JavaScript')
-    expect(wrapper.get('[data-testid="language-table"] thead').text()).toContain('4,838 projects')
-    expect(wrapper.findAll('[data-testid="language-row"]')).toHaveLength(FINDING_TABLE_LIMITS.languages)
-    expect(wrapper.get('[data-testid="table-note"]').text()).toContain('including missing language entries')
-    expect(wrapper.get('[data-testid="table-note"]').text()).toContain('Equal counts share a rank')
-    expect(wrapper.get('[data-testid="language-method"]').text()).toContain('“-(None)” remain separate labels')
-    expect(wrapper.get('[data-testid="language-method"]').text()).not.toContain('snapshot-hash')
-    await wrapper.get('[data-testid="language-show-all"]').trigger('click')
-    expect(wrapper.findAll('[data-testid="language-row"]')).toHaveLength(current.languages.filter(row => row.levels.gold.projects > 0).length)
-    await wrapper.get('[data-testid="language-show-all"]').trigger('click')
-    expect(wrapper.findAll('[data-testid="language-row"]')).toHaveLength(FINDING_TABLE_LIMITS.languages)
-    await wrapper.get('[data-testid="language-sort-passing"] button').trigger('click')
-    expect(wrapper.get('[data-testid="language-row"]').text()).toContain('Python')
-    expect(wrapper.get('[data-testid="language-sort-passing"]').attributes('aria-sort')).toBe('descending')
-    await wrapper.get('[data-testid="language-query"]').setValue('No Gold')
-    expect(wrapper.get('[data-testid="language-empty"]').text()).toContain('No language labels match')
-    await wrapper.getComponent('[data-testid="language-scope"]').setValue(false)
-    expect(wrapper.findAll('[data-testid="language-row"]')).toHaveLength(1)
-    expect(wrapper.get('[data-testid="language-row"]').text()).toContain('Unranked')
-    await wrapper.get('[data-testid="language-query"]').setValue('missing')
-    await wrapper.get('[data-testid="language-empty"] button').trigger('click')
-    expect(wrapper.find('[data-testid="language-empty"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="language-query"]').element).toHaveProperty('value', '')
-    await wrapper.getComponent('[data-testid="grouping-control"]').setValue('cumulative'); await flushPromises()
-    expect(fetch.mock.calls.at(-1)![0]).toContain('grouping=cumulative')
-    expect(wrapper.get('[data-testid="grouping-note"]').text()).toContain('Badge groups overlap')
-  })
-  it('opens original evidence, paginates with retry, escapes text, and restores focus', async () => {
+
+  it('preserves ties and handles missing featured labels without inventing an observation', async () => {
+    current.languages = [row('Alpha', 9), row('Beta', 8), row('<script>unsafe</script>', 7), row('Delta', 7), row('Zero', 0)]
     const wrapper = start(); await flushPromises()
-    const trigger = wrapper.get('[data-testid="language-inspect-JavaScript-gold"]')
-    ;(trigger.element as HTMLElement).focus()
-    await trigger.trigger('click'); await flushPromises()
-    expect(fetch.mock.calls.at(-1)![0]).toContain('level=gold&language=JavaScript&after=0')
-    expect(wrapper.get('[data-testid="raw-language"]').text()).toContain('<script>untrusted</script>')
-    expect(wrapper.findAll('script')).toHaveLength(0)
-    expect(wrapper.get('[data-testid="annotation-note"]').text()).toContain('(CII estimate)')
-    expect(wrapper.get('[data-testid="evidence-status"]').text()).toBe('53 assessments; showing 1')
-    expect(wrapper.get('[data-testid="assessment-link"]').attributes('href')).toBe('https://www.bestpractices.dev/en/projects/101')
-    fetch.mockRejectedValueOnce(new Error('Page unavailable'))
-    await wrapper.get('[data-testid="language-evidence-more"]').trigger('click'); await flushPromises()
-    expect(wrapper.get('[data-testid="language-evidence"] [role="alert"]').text()).toContain('Page unavailable')
-    evidence = page(200, false); evidence.projects[0]!.name = null; evidence.projects[0]!.raw = null
-    evidence.projects[0]!.repo_url = 'javascript:alert(1)'; evidence.projects[0]!.annotations = []
-    await wrapper.get('[data-testid="language-evidence-retry"]').trigger('click'); await flushPromises()
-    expect(fetch.mock.calls.at(-1)![0]).toContain('after=101')
-    expect(wrapper.findAll('[data-testid="evidence-entry"]')).toHaveLength(2)
-    expect(wrapper.text()).toContain('Project 200')
-    expect(wrapper.text()).toContain('No language entry provided.')
-    expect(wrapper.findAll('[data-testid="assessment-link"]')).toHaveLength(2)
-    await wrapper.get('[data-testid="close-evidence"]').trigger('click'); await flushPromises()
-    expect(wrapper.find('[data-testid="language-evidence"]').exists()).toBe(false)
-    expect(document.activeElement).toBe(trigger.element)
-    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })))
-    await wrapper.get('[data-testid="language-unknown-passing"]').trigger('click'); await flushPromises()
-    expect(fetch.mock.calls.at(-1)![0]).toContain('language=%40unknown')
-    await wrapper.get('[data-testid="language-none-passing"]').trigger('click'); await flushPromises()
-    expect(fetch.mock.calls.at(-1)![0]).toContain('language=%40none')
+    expect(wrapper.get('[data-testid="gold-languages"]').findAll('.share-row')).toHaveLength(4)
+    expect(wrapper.get('[data-testid="gold-languages"]').text()).toContain('<script>unsafe</script>')
+    expect(wrapper.find('script').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="language-observation"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="language-badges"]').attributes('aria-label')).toBe('Alpha by highest badge')
+    expect(leadingGoldLanguages([])).toEqual([])
+    expect(leadingGoldLanguages([row('One', 2)])).toHaveLength(1)
   })
-  it('handles unavailable analysis, empty cohorts, and snapshot-tagged export', async () => {
+
+  it('keeps the observation true if new data ties or reverses the comparison', () => {
+    expect(shellComparison([row('shell', 2), row('javascript', 2)])).toContain('same number')
+    expect(shellComparison([row('shell', 3), row('javascript', 2)])).toBe('Shell is listed by one more Gold project than JavaScript.')
+    expect(shellComparison([row('shell', 1), row('javascript', 4)])).toContain('3 fewer Gold projects')
+    expect(shellComparison([row('shell', 6), row('javascript', 2)])).toContain('4 more Gold projects')
+    expect(shellComparison([row('shell')])).toBe('')
+    expect(shellComparison([row('shell', 0), row('javascript', 0)])).toBe('')
+  })
+
+  it('recovers from a failed request and distinguishes no members from no matching language', async () => {
     fetch.mockRejectedValueOnce(new Error('Unavailable snapshot'))
     const wrapper = start(); await flushPromises()
     expect(wrapper.get('[role="alert"]').text()).toContain('Unavailable snapshot')
     current.cohorts.silver = { projects: 0, reported: 0, unknown: 0, none: 0, labels: 0 }
-    current.languages.forEach(item => { item.levels.silver.percent = null })
+    current.languages.forEach(item => { item.levels.silver.projects = 0; item.levels.gold.projects = 0 })
     await wrapper.get('[data-testid="language-retry"]').trigger('click'); await flushPromises()
-    expect(wrapper.get('[data-testid="language-cell-silver"] [data-testid="language-share"]').text()).toBe('—')
-    const create = vi.fn(() => 'blob:languages'), revoke = vi.fn()
-    vi.stubGlobal('URL', class extends URL { static createObjectURL = create; static revokeObjectURL = revoke })
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
-    await wrapper.get('[data-testid="export-languages"]').trigger('click')
-    expect(create).toHaveBeenCalledOnce(); expect(click).toHaveBeenCalledOnce()
-    expect(revoke).toHaveBeenCalledWith('blob:languages')
-    await wrapper.getComponent('[data-testid="language-scope"]').setValue(false)
-    await wrapper.get('[data-testid="export-languages"]').trigger('click')
-    expect(create).toHaveBeenCalledTimes(2)
+    const silver = wrapper.get('[data-testid="language-badge-silver"]')
+    expect(silver.text()).toContain('—')
+    expect(silver.text()).toContain('No projects in this group')
+    expect(silver.find('.study-chart-track i').exists()).toBe(false)
+    const gold = wrapper.get('[data-testid="language-badge-gold"]')
+    expect(gold.text()).toContain('0.0%')
+    expect(gold.text()).toContain('No projects list this entry')
+    expect(gold.find('a').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="language-empty"]').text()).toContain('No recorded languages')
   })
-  it('presents loading, empty, singular, and cumulative evidence states', async () => {
+
+  it('handles an empty publication or languages only outside Gold', async () => {
+    current.languages = []; current.cohorts.gold.projects = 0
+    const wrapper = start(); await flushPromises()
+    expect(wrapper.find('[data-testid="language-badges"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="language-empty"]').exists()).toBe(true)
+    wrapper.unmount()
+    current.languages = [row('outside-gold', 0, 4)]
+    const fallback = start(); await flushPromises()
+    expect(fallback.get('[data-testid="language-badges"]').attributes('aria-label')).toBe('outside-gold by highest badge')
+    expect(fallback.get('[data-testid="language-badge-passing"]').text()).toContain('4 of 4,838')
+  })
+})
+
+describe('retained language evidence component', () => {
+  it('presents loading, retry, empty and cumulative states and escapes recorded entries', async () => {
     const wrapper = mount(LanguageEvidence, { props: { selected: { id: 'c++', label: 'C++', level: 'gold' }, grouping: 'highest', projects: [], busy: true, error: '', total: 0, hasMore: false } })
     wrappers.push(wrapper)
     expect(wrapper.text()).toContain('Opening the assessments')
     await wrapper.setProps({ busy: false })
     expect(wrapper.text()).toContain('No assessments match')
-    await wrapper.setProps({ total: 1, projects: page().projects, grouping: 'cumulative' })
-    expect(wrapper.get('[data-testid="evidence-status"]').text()).toBe('1 assessment')
+    await wrapper.setProps({ error: 'Unavailable' })
+    await wrapper.get('[data-testid="language-evidence-retry"]').trigger('click')
+    expect(wrapper.emitted('retry')).toHaveLength(1)
+    await wrapper.setProps({ error: '', total: 2, projects: page().projects, grouping: 'cumulative', hasMore: true })
+    expect(wrapper.get('[data-testid="evidence-status"]').text()).toBe('2 assessments; showing 1')
     expect(wrapper.text()).toContain('At least Gold')
-    await wrapper.setProps({ busy: true, hasMore: true })
+    expect(wrapper.text()).toContain('<script>untrusted</script>')
+    expect(wrapper.find('script').exists()).toBe(false)
+    await wrapper.get('[data-testid="language-evidence-more"]').trigger('click')
+    expect(wrapper.emitted('more')).toHaveLength(1)
+    await wrapper.setProps({ busy: true })
     expect(wrapper.get('[data-testid="language-evidence-more"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-testid="language-evidence-more"]').text()).toBe('Loading assessments…')
+    const emptyProject = { ...page().projects[0]!, name: null, raw: null, annotations: [] }
+    await wrapper.setProps({ busy: false, total: 1, projects: [emptyProject] })
+    expect(wrapper.get('[data-testid="evidence-status"]').text()).toBe('1 assessment')
+    expect(wrapper.text()).toContain('Project 101')
+    expect(wrapper.text()).toContain('No language entry provided.')
+    await wrapper.get('[data-testid="close-evidence"]').trigger('click')
+    expect(wrapper.emitted('close')).toHaveLength(1)
   })
 })
 

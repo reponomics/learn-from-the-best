@@ -2,9 +2,13 @@
 
 Which mechanically unsatisfied conditions occur most often among assessments close to their next Metal badge? The unit is an assessment ID; the analysis reconstructs scoring before defining cohorts.
 
+The web finding, **The last hurdle**, compares the leading final conditions at each badge level, shows the Silver access-continuity count alongside the criterion's wording, and compares the overlapping one-to-three and one-to-five Silver groups. A full table provides badge and remaining-count selections, sorting, criterion wording, CSV export, and links into Responses for the exact selected project group. Counts and shares come from five cohort responses pinned to the same published analysis. The scoring and cohort definitions below also support percentage-based API queries.
+
 ## Scoring
 
 The analysis reconstructs scoring in BadgeApp, the software behind the OpenSSF Best Practices badge website, using the level-specific definitions in the [reviewed catalog](../catalog/README.md). Shared criterion IDs can have different rules at different levels. A different catalog revision requires review of the scoring implementation.
+
+The [API export](https://github.com/ossf/best-practices-badge/blob/32447ea1c63d44c6b8bb749779979d5781d5a773/app/views/projects/_project.json.jbuilder#L12) includes individual answers and aggregate percentages, but not each criterion's scoring result. Applying BadgeApp's rules identifies the remaining criteria; comparison with its recorded percentage checks consistency. The site's [“Show only incomplete criteria” toggle](https://github.com/ossf/best-practices-badge/blob/32447ea1c63d44c6b8bb749779979d5781d5a773/app/assets/javascripts/project-form.js#L338) has different semantics: it also retains some Unmet answers that receive credit, such as a justified Unmet SHOULD answer.
 
 | Recorded answer | Condition for scoring credit |
 | --- | --- |

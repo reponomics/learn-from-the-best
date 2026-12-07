@@ -1,6 +1,8 @@
 import { computed, ref } from 'vue'
 import { defaults, removeFilter, projectResults } from './search'
 import type { Criterion, Filters, Project, SearchTarget, Suggestion } from './types'
+import type { ResponseGroup } from './response-selection'
+import { languageResponseRange, type LanguageResponseSelection } from './language-response-selection'
 
 export function useExplorer() {
   const filters = ref<Filters>(defaults()), query = ref(''), input = ref('')
@@ -29,6 +31,15 @@ export function useExplorer() {
   }
   function reset() { query.value = ''; clearFilters() }
   function browse(project: Project) { reset(); filters.value.projects = [project] }
+  function openResponseGroup(group: ResponseGroup) {
+    reset()
+    filters.value = { ...defaults(), responseGroup: { ...group }, criteria: [{ id: group.criterion }],
+      metalLevel: [group.level], baselineLevel: 'none', includeEmpty: true }
+  }
+  function openLanguageResponses(value: LanguageResponseSelection) {
+    reset()
+    filters.value = { ...defaults(), languages: [{ ...value.language }], metal: languageResponseRange(value.level) }
+  }
   function filterProject(project: Project) {
     if (!filters.value.projects.some(item => item.id === project.id)) filters.value.projects.push(project)
   }
@@ -47,5 +58,5 @@ export function useExplorer() {
     } else if (wasProjects !== isProjects.value) returnToSearch()
   }
   return { filters, query, input, target, selection, isProjects, changeInput, find, choose, clearFilters, reset, browse,
-    filterProject, filterCriterion, remove, updateFilters }
+    filterProject, filterCriterion, remove, updateFilters, openResponseGroup, openLanguageResponses }
 }

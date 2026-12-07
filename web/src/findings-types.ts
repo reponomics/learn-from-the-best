@@ -1,4 +1,5 @@
 import type { AnalysisTiming } from './provenance'
+import type { CriterionRuleMetadata } from './criterion-rules'
 export type FindingLevel = 'passing' | 'silver' | 'gold'
 export type FindingStudy = 'requirements' | 'languages' | 'mappings' | 'coupling' | 'mentions' | 'missing-urls'
 export type FindingPage = 'overview' | FindingStudy
@@ -7,6 +8,7 @@ export interface FindingSelection { level: FindingLevel; mode: FindingMode; valu
 export interface FindingRow {
   criterion: string; description: string; projects: number; percent_of_cohort: number | null;
   sole_remaining: number; reasons: Record<string, number>;
+  rules?: CriterionRuleMetadata;
 }
 export interface FindingsResult {
   snapshot: AnalysisTiming & { sha256: string; acquired_at: string; projects: number; catalog_revision: string; generation?: string };

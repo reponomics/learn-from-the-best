@@ -2,9 +2,11 @@
 import { ElButton } from 'element-plus'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AnimatedDisclosure from './AnimatedDisclosure.vue'
+import CriterionRules from './CriterionRules.vue'
+import type { CriterionRuleMetadata } from '../criterion-rules'
 
 const props = defineProps<{ criterion: string; level?: string }>()
-type Variant = { level: string; description: string; details?: string; description_html?: string; details_html?: string }
+type Variant = Partial<CriterionRuleMetadata> & { level: string; description: string; details?: string; description_html?: string; details_html?: string }
 type CriterionResponse = { variants: Variant[] }
 const variants = ref<Variant[]>([])
 const displayedVariants = computed(() => variants.value.filter(variant => !props.level || variant.level === props.level))
@@ -63,6 +65,7 @@ onBeforeUnmount(() => controller?.abort())
         <!-- HTML fields are rebuilt through the server's reference-only tag/link allowlist. -->
         <div v-if="variant.description_html" class="reference-prose" data-testid="criterion-description" v-html="variant.description_html" />
         <p v-else>{{ variant.description }}</p>
+        <CriterionRules :rules="variant" />
         <div v-if="variant.details_html" class="reference-prose" data-testid="criterion-guidance" v-html="variant.details_html" />
         <p v-else-if="variant.details">{{ variant.details }}</p>
       </section>

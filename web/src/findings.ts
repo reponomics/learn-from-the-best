@@ -46,7 +46,7 @@ export function rankingCsv(result: FindingsResult): string {
   return rows.map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n') + '\r\n'
 }
 
-export function useFindings() {
+export function useFindings(snapshot?: FindingsResult['snapshot']) {
   const selection = ref<FindingSelection>({ level: 'silver', mode: 'remaining', value: 1 })
   const result = ref<FindingsResult | null>(null), busy = ref(false), error = ref('')
   const selected = ref<FindingRow | null>(null), reason = ref(''), sole = ref(false)
@@ -66,7 +66,10 @@ export function useFindings() {
     summaryController?.abort(); summaryController = new AbortController()
     closeEvidence(); busy.value = true; error.value = ''; result.value = null
     try {
-      const response = await request<FindingsResult>(`/api/findings?${findingParams(selection.value)}`, summaryController.signal)
+      const params = findingParams(selection.value)
+      pinStudy(params, snapshot)
+      const response = await request<FindingsResult>(`/api/findings?${params}`, summaryController.signal)
+      if (snapshot) checkStudySnapshot(snapshot, response.snapshot)
       if (token === summaryGeneration) result.value = response
     } catch (cause) {
       if (token === summaryGeneration) error.value = (cause as Error).message

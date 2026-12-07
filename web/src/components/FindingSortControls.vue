@@ -23,5 +23,9 @@ label { font: 600 .875rem/1.4 var(--font-control); color: var(--rr-muted); }
 .finding-select { width: min(100%, 15rem); }
 .reverse-sort { height: 36px; white-space: nowrap; }
 .reverse-sort span { margin-right: var(--space-2); }
-@media (max-width: 560px) { .finding-select { flex: 1; } }
+@media (max-width: 560px) {
+  .finding-sort-controls { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2); }
+  .finding-select { width: 100%; }
+  .reverse-sort { grid-column: 2; justify-self: start; max-width: 100%; }
+}
 </style>

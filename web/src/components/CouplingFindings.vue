@@ -197,7 +197,8 @@ function outcome(value: string) { state.filterEvidence({ outcome: value as Coupl
         :label="label"
         @select="inspect"
       />
-      <table v-if="rows.length" class="research-table coupling-table" data-testid="coupling-table">
+      <p v-if="rows.length" class="table-scroll-hint">Scroll the table to see all columns →</p>
+      <div v-if="rows.length" class="study-table-scroll" tabindex="0" role="region" aria-label="Criterion pair comparisons"><table class="research-table coupling-table" data-testid="coupling-table">
         <caption>
           {{
             result.pairs.length.toLocaleString()
@@ -240,7 +241,7 @@ function outcome(value: string) { state.filterEvidence({ outcome: value as Coupl
             <td>{{ pair.n.toLocaleString() }}</td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
       <div v-if="result.pairs.length > FINDING_TABLE_LIMITS.coupling" class="research-more">
         <ElButton data-testid="coupling-show-all" native-type="button" @click="showAll = !showAll">{{
           showAll ? `Show first ${FINDING_TABLE_LIMITS.coupling}` : `Show all ${result.pairs.length} returned pairs`
