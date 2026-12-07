@@ -28,6 +28,47 @@ beforeEach(() => {
 afterEach(() => { scopes.forEach(scope => scope.stop()); vi.useRealTimers(); vi.unstubAllGlobals() })
 
 describe('search lifecycle', () => {
+  it('blocks an invalid shared link, aborts pending pages, and ignores late results', async () => {
+    const enabled = ref(false), selection = ref<Selection>({ query: 'reproducible builds', filters: defaults() })
+    const scope = effectScope(); scopes.push(scope)
+    const state = scope.run(() => useSearch(selection, enabled))!
+    await beginSearch()
+    expect(requests).toHaveLength(0)
+    expect(state.pending.value).toBe(false)
+    enabled.value = true; await beginSearch()
+    expect(requests).toHaveLength(1)
+    enabled.value = false; await flush()
+    expect(requests[0]!.signal?.aborted).toBe(true)
+    expect(state.busy.value).toBe(false)
+    await respond(0, page(1, true))
+    expect(state.rows.value).toEqual([])
+    expect(state.displayed.value).toBeNull()
+    expect(requests).toHaveLength(1)
+    state.more(); state.retry(); state.retryCount()
+    expect(requests).toHaveLength(1)
+  })
+
+  it.each([false, true])('clears previous results and ignores outstanding counts when a link is blocked (projects=%s)', async isProjects => {
+    const enabled = ref(true), filters = defaults()
+    if (isProjects) filters.conditions = [{ criterion: 'license', status: 'Met' }]
+    const selection = ref<Selection>({ query: '', filters })
+    const scope = effectScope(); scopes.push(scope)
+    const state = scope.run(() => useSearch(selection, enabled))!
+    await beginSearch()
+    await respond(0, isProjects ? { projects: [{ id: 1, name: 'One' }], has_more: true, next_after: 1 } : page(1, true))
+    enabled.value = false; await flush()
+    expect(requests[1]!.signal?.aborted).toBe(true)
+    await respond(1, { total: 100, projects_total: 99 })
+    expect(state.rows.value).toEqual([])
+    expect(state.projects.value).toEqual([])
+    expect(state.total.value).toBeNull()
+    expect(state.projectsTotal.value).toBeNull()
+    expect(state.hasMore.value).toBe(false)
+    expect(state.countError.value).toBe(false)
+    enabled.value = true; await beginSearch()
+    expect(requests).toHaveLength(3)
+  })
+
   it('retains multiple facets and global justification mode in page, count and cursor requests', async () => {
     const filters = { ...defaults(), includeEmpty: true,
       projects: [{ id: 1, name: 'One' }, { id: 2, name: 'Two' }],

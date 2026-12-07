@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defaults, removeFilter, projectResults } from './search'
-import type { Criterion, Filters, Project, SearchTarget, Suggestion } from './types'
+import type { Criterion, Filters, Project, SearchTarget, Selection, Suggestion } from './types'
 import type { ResponseGroup } from './response-selection'
 import { languageResponseRange, type LanguageResponseSelection } from './language-response-selection'
 
@@ -20,6 +20,10 @@ export function useExplorer() {
     target.value = kind; input.value = kind === 'responses' ? query.value : ''
   }
   function returnToSearch() { target.value = isProjects.value ? 'projects' : 'responses'; input.value = isProjects.value ? '' : query.value }
+  function restore(value: Selection) {
+    filters.value = value.filters; query.value = value.query
+    returnToSearch()
+  }
   function choose(option: Suggestion) {
     if (option.project) filterProject(option.project)
     if (option.language && !filters.value.languages.some(item => item.id === option.language!.id)) filters.value.languages.push(option.language)
@@ -58,5 +62,5 @@ export function useExplorer() {
     } else if (wasProjects !== isProjects.value) returnToSearch()
   }
   return { filters, query, input, target, selection, isProjects, changeInput, find, choose, clearFilters, reset, browse,
-    filterProject, filterCriterion, remove, updateFilters, openResponseGroup, openLanguageResponses }
+    filterProject, filterCriterion, remove, updateFilters, openResponseGroup, openLanguageResponses, restore }
 }

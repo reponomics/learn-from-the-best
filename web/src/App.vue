@@ -8,27 +8,33 @@ import ProjectCard from './components/ProjectCard.vue'
 import WorkspaceTabs from './components/WorkspaceTabs.vue'
 import FindingsWorkspace from './components/FindingsWorkspace.vue'
 import DataProvenance from './components/DataProvenance.vue'
+import ShareSearch from './components/ShareSearch.vue'
 import { timestampLabel, timestampValue, type AnalysisTiming } from './provenance'
 import type { FindingPage } from './findings-types'
 import { useSearch } from './useSearch'
 import { useExplorer } from './useExplorer'
+import { useSearchSharing } from './useSearchSharing'
 import { projectResults } from './search'
 import { request } from './api'
 import { projectMethodologyUrl, projectRepositoryUrl } from './project-links'
 import { responseGroupFromHash, responseGroupHash, type ResponseGroup } from './response-selection'
 import { languageResponseFromFilters, languageResponseFromHash, languageResponseHash, type LanguageResponseSelection } from './language-response-selection'
 const explorer = useExplorer()
-const initialResponseGroup = responseGroupFromHash(window.location.hash)
-const initialLanguageSelection = languageResponseFromHash(window.location.hash)
-if (initialResponseGroup) explorer.openResponseGroup(initialResponseGroup)
-else if (initialLanguageSelection) explorer.openLanguageResponses(initialLanguageSelection)
 const { filters, input, target, selection } = explorer
+const sharing = useSearchSharing(selection, explorer.restore)
+if (!sharing.restoreLocation()) {
+  const initialResponseGroup = responseGroupFromHash(window.location.hash)
+  const initialLanguageSelection = languageResponseFromHash(window.location.hash)
+  if (initialResponseGroup) explorer.openResponseGroup(initialResponseGroup)
+  else if (initialLanguageSelection) explorer.openLanguageResponses(initialLanguageSelection)
+}
 const languageSelection = computed(() => languageResponseFromFilters(filters.value))
 const responseHash = computed(() => {
+  if (sharing.enabled.value) return sharing.hash.value
   if (filters.value.responseGroup) return responseGroupHash(filters.value.responseGroup)
   return languageSelection.value ? languageResponseHash(languageSelection.value) : '#responses'
 })
-const { rows, projects, busy, total, projectsTotal, error, countError, hasMore, displayed, pending, more, canRetry, retry, retryCount } = useSearch(selection)
+const { rows, projects, busy, total, projectsTotal, error, countError, hasMore, displayed, pending, more, canRetry, retry, retryCount } = useSearch(selection, computed(() => !sharing.importError.value))
 const about = ref(false)
 const aboutLauncher = ref<ButtonInstance>()
 function studyFromLocation(): FindingPage | undefined {
@@ -40,8 +46,10 @@ const activeView = ref<'responses' | 'findings'>(isFindingsLink() ? 'findings' :
 const selectedStudy = ref<FindingPage>(studyFromLocation() || 'overview')
 const findingsVisited = ref(activeView.value === 'findings')
 function syncView() {
+  sharing.cancel()
   activeView.value = isFindingsLink() ? 'findings' : 'responses'
   if (activeView.value === 'findings') {
+    sharing.importError.value = ''
     findingsVisited.value = true
     selectedStudy.value = studyFromLocation() || 'overview'
     void nextTick(() => {
@@ -51,33 +59,40 @@ function syncView() {
   } else syncResponseLocation()
 }
 function syncResponseLocation() {
+  if (sharing.restoreLocation()) return
   const group = responseGroupFromHash(window.location.hash)
   const language = languageResponseFromHash(window.location.hash)
   if (group) {
-    if (responseGroupHash(group) !== responseHash.value) explorer.openResponseGroup(group)
-  } else if (language) {
-    if (languageResponseHash(language) !== responseHash.value) explorer.openLanguageResponses(language)
-  } else if (filters.value.responseGroup) explorer.remove('responseGroup')
+    if (responseGroupHash(group) !== (filters.value.responseGroup && responseGroupHash(filters.value.responseGroup))) explorer.openResponseGroup(group)
+  } else if (language) syncLanguageLocation(language)
+  else if (filters.value.responseGroup) explorer.remove('responseGroup')
   else if (languageSelection.value) {
     explorer.remove('languages'); explorer.remove('metal')
   }
 }
+function syncLanguageLocation(language: LanguageResponseSelection) {
+  const current = languageSelection.value
+  if (filters.value.responseGroup || !current || languageResponseHash(language) !== languageResponseHash(current)) explorer.openLanguageResponses(language)
+}
 function updateLocation() {
   const studyHash = selectedStudy.value === 'overview' ? '#findings' : `#findings/${selectedStudy.value}`
   const hash = activeView.value === 'responses' ? responseHash.value : studyHash
-  if (window.location.hash !== hash) window.history.pushState(null, '', hash)
+  if (hash && window.location.hash !== hash) window.history.pushState(null, '', hash)
 }
 function chooseView(view: 'responses' | 'findings') {
+  if (activeView.value === 'responses' && sharing.enabled.value) sharing.replace()
   activeView.value = view
   if (view === 'findings') findingsVisited.value = true
   updateLocation()
 }
 function chooseStudy(study: FindingPage) { selectedStudy.value = study; updateLocation() }
 function openResponses(group: ResponseGroup) {
+  sharing.importError.value = ''
   explorer.openResponseGroup(group)
   showResponses()
 }
 function openLanguageResponses(value: LanguageResponseSelection) {
+  sharing.importError.value = ''
   explorer.openLanguageResponses(value)
   showResponses()
 }
@@ -90,11 +105,17 @@ function showResponses() {
 }
 watch(responseHash, hash => {
   if (activeView.value !== 'responses') return
-  if (window.location.hash !== hash) window.history.replaceState(null, '', hash)
-})
+  if (sharing.enabled.value) sharing.schedule()
+  else if (window.location.hash !== hash) window.history.replaceState(null, '', hash)
+}, { immediate: sharing.enabled.value })
+function startNewSearch() {
+  explorer.reset()
+  sharing.importError.value = ''
+  sharing.replace()
+}
 function focusWorkspace() { document.getElementById('workspace')?.focus() }
-onMounted(() => window.addEventListener('hashchange', syncView))
-onBeforeUnmount(() => window.removeEventListener('hashchange', syncView))
+onMounted(() => { window.addEventListener('hashchange', syncView); window.addEventListener('popstate', syncView) })
+onBeforeUnmount(() => { window.removeEventListener('hashchange', syncView); window.removeEventListener('popstate', syncView) })
 const datasetTiming = ref<AnalysisTiming>({})
 const datasetRequest = new AbortController()
 const retrievalLabel = computed(() => {
@@ -148,8 +169,10 @@ function groupHeading(index: number): string {
           <ElSwitch data-testid="justification-toggle" :model-value="!filters.includeEmpty" :active-text="filters.includeEmpty ? 'All responses' : 'Justifications'" aria-label="Only responses with justifications" @update:model-value="explorer.updateFilters({ ...filters, includeEmpty: !$event })" />
         </template>
       </FilterPanel>
+      <ShareSearch v-if="sharing.enabled.value" :link="sharing.link.value" :problem="sharing.importError.value ? '' : sharing.problem.value" :disabled="Boolean(sharing.importError.value || busy || pending || error || !displayed)" />
     </section>
     <section data-testid="search-results" class="results-region" aria-label="Search results" :aria-busy="busy">
+      <div v-if="sharing.importError.value" data-testid="shared-search-error" role="alert" class="message">This search link could not be opened: {{ sharing.importError.value }} <ElButton text type="primary" @click="startNewSearch">Start a new search</ElButton></div>
       <div v-if="displayed || busy" class="results-heading" data-testid="results-heading">
         <div data-testid="results-summary" class="results-summary" role="status" aria-live="polite" :aria-busy="busy || Boolean(displayed && total === null && !countError)">
           <h2 v-if="displayed && total !== null">{{ total.toLocaleString() }} {{ unit }}<span v-if="!displayedProjects && projectsTotal !== null" data-testid="results-project-count"><span aria-hidden="true">{{ ' | ' }}</span>{{ projectsTotal.toLocaleString() }} {{ projectsTotal === 1 ? 'project' : 'projects' }}</span><span v-if="displayedProjects && displayed.filters.conditions.length"> matching every condition</span></h2>
