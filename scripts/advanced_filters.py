@@ -73,7 +73,10 @@ def justification_predicate(filters, assessments=False):
         return "1=1", []
     text = ("coalesce((SELECT e.text FROM justifications e WHERE e.project_id=j.project_id "
             "AND e.criterion=j.criterion LIMIT 1),'')") if assessments else "j.text"
-    expressions = (f"length({text}) > 0", f"length({text}) >= 5", f"has_url({text})")
+    # BadgeApp treats the entire field as a generic comment only at this exact prefix.
+    rationale = f"substr({text},1,3) <> '// '"
+    expressions = (f"{rationale} AND length({text}) > 0",
+                   f"{rationale} AND length({text}) >= 5", f"{rationale} AND has_url({text})")
     terms, values = [], []
     for expression, value in zip(expressions, filters[4:], strict=True):
         if value is not None:
@@ -102,5 +105,7 @@ def filter_advanced_rows(connection, rows, filters, track="all", level=None, ser
 
 
 def matches_justification(text, filters):
+    if text.startswith("// "):
+        text = ""
     actual = (bool(text), len(text) >= 5, bool(URL_PATTERN.search(text)))
     return all(expected is None or expected == value for expected, value in zip(filters[4:], actual, strict=True))

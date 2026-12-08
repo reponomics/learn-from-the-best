@@ -37,17 +37,17 @@ class AdvancedFilterTests(unittest.TestCase):
         return result
 
     def test_nested_text_properties_and_pagination(self):
-        self.assertEqual(self.ids("justification_present=0"), [1])
-        self.assertEqual(self.ids("justification_present=1"), list(range(2, 10)))
+        self.assertEqual(self.ids("justification_present=0"), [1, 7])
+        self.assertEqual(self.ids("justification_present=1"), [2, 3, 4, 5, 6, 8, 9])
         self.assertEqual(self.ids("justification_present=1&justification_length=0"), [2])
-        self.assertEqual(self.ids("justification_present=1&justification_length=1"), list(range(3, 10)))
-        self.assertEqual(self.ids("justification_present=1&justification_length=1&justification_url=1"), [4, 7, 9])
+        self.assertEqual(self.ids("justification_present=1&justification_length=1"), [3, 4, 5, 6, 8, 9])
+        self.assertEqual(self.ids("justification_present=1&justification_length=1&justification_url=1"), [4, 9])
         self.assertEqual(self.ids("justification_present=1&justification_length=1&justification_url=0"), [3, 5, 6, 8])
-        self.assertEqual(self.ids("justification_url=0"), [1, 2, 3, 5, 6, 8])
-        self.assertEqual(self.ids("justification_length=0"), [1, 2])
+        self.assertEqual(self.ids("justification_url=0"), [1, 2, 3, 5, 6, 7, 8])
+        self.assertEqual(self.ids("justification_length=0"), [1, 2, 7])
 
     def test_single_project_and_multi_project_paths_agree(self):
-        for project_id in (1, 2, 4):
+        for project_id in (1, 2, 4, 7):
             for flags in ("justification_present=0", "justification_present=1&justification_url=0", "justification_url=1"):
                 with self.subTest(project_id=project_id, flags=flags):
                     self.assertEqual(self.ids(flags, project_id=project_id), self.ids(flags, project_id=(project_id,)))
@@ -84,13 +84,54 @@ class AdvancedFilterTests(unittest.TestCase):
                 self.assertEqual(self.ids(f"{key}=0"), [])
 
     def test_negative_counts_include_populated_responses_without_status_rows(self):
-        self.connection.execute("DELETE FROM criterion_statuses WHERE project_id IN (2,4)")
-        self.assertEqual(self.ids("justification_url=0"), [1, 2, 3, 5, 6, 8])
-        self.assertEqual(self.ids("justification_present=0"), [1])
-        self.assertEqual(self.ids("justification_length=0"), [1, 2])
+        self.connection.execute("DELETE FROM criterion_statuses WHERE project_id IN (2,4,7)")
+        self.assertEqual(self.ids("justification_url=0"), [1, 2, 3, 5, 6, 7, 8])
+        self.assertEqual(self.ids("justification_present=0"), [1, 7])
+        self.assertEqual(self.ids("justification_length=0"), [1, 2, 7])
         self.assertEqual(self.ids("justification_url=0", project_id=(2, 4)), [2])
         self.assertEqual(self.ids("justification_present=0", project_id=(2, 4)), [])
-        self.assertEqual(self.ids("justification_length=0&justification_url=0"), [1, 2])
+        self.assertEqual(self.ids("justification_length=0&justification_url=0"), [1, 2, 7])
+
+    def test_comment_marker_applies_only_to_the_start_of_the_whole_response(self):
+        cases = [
+            ("// https://example.org", False),
+            ("// comment\nReal rationale https://example.org", False),
+            (" // https://example.org", True),
+            ("\n// https://example.org", True),
+            ("//https://example.org", True),
+            ("//\thttps://example.org", True),
+            ("Rationale // https://example.org", True),
+            ("Rationale\n// https://example.org", True),
+            ("https://example.org", True),
+        ]
+        for text, eligible in cases:
+            self.connection.execute("UPDATE justifications SET text=? WHERE project_id=7", (text,))
+            for selection in (7, (7,)):
+                for key in ADVANCED_PROPERTIES[4:]:
+                    for value in (False, True):
+                        with self.subTest(text=text, project=selection, key=key, value=value):
+                            expected = [7] if value == eligible else []
+                            self.assertEqual(self.ids(f"{key}={int(value)}", project_id=selection), expected)
+
+    def test_comments_remain_searchable_and_visible_without_qualifying_as_evidence(self):
+        text = self.texts[6]
+        for selection in (7, (7,)):
+            for include_empty in (False, True):
+                filters = {"project_id": selection, "include_empty": include_empty,
+                           "advanced": parse_advanced_filters(
+                               "justification_present=0&justification_length=0&justification_url=0")}
+                with self.subTest(project=selection, include_empty=include_empty):
+                    page = search(self.connection, "https", **filters)
+                    self.assertEqual([row["text"] for row in page["rows"]], [text])
+                    self.assertFalse(page["has_more"])
+                    self.assertEqual(count_summary(self.connection, "https", **filters),
+                                     {"total": 1, "projects_total": 1})
+                    self.assertEqual(count_matches(self.connection, "https", **filters), 1)
+                    self.assertEqual(count_matches(self.connection, "https", distinct_projects=True, **filters), 1)
+                    filters["advanced"] = parse_advanced_filters("justification_url=1")
+                    self.assertEqual(search(self.connection, "https", **filters)["rows"], [])
+                    self.assertEqual(count_summary(self.connection, "https", **filters),
+                                     {"total": 0, "projects_total": 0})
 
     def test_invalid_and_conflicting_parameters(self):
         self.assertIsNone(parse_advanced_filters("q=test"))

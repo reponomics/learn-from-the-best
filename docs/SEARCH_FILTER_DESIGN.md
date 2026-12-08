@@ -18,6 +18,8 @@ Retain native disclosure keyboard behavior, explicit toggle-group names, pressed
 
 ## Text semantics
 
-Presence means nonempty indexed justification text; indexing omits whitespace-only responses. Length counts retained text without trimming. URL-like text uses the case-sensitive pattern `https?://[^/. ]+\.[^ ]`. These properties describe text, including a `// ` prefix; BadgeApp separately rejects that prefix when awarding points.
+Justification properties follow BadgeApp's generic-comment rule: when the entire response begins with the literal prefix `// ` (two slashes followed by a space), presence, length, and URL properties are all false. This applies to the whole response, including subsequent lines. Leading whitespace before the prefix, `//` without the space, and markers inline or on later lines do not trigger this rule. Ordinary `https://` URLs remain eligible. See the pinned BadgeApp [justification check](https://github.com/ossf/best-practices-badge/blob/32447ea1c63d44c6b8bb749779979d5781d5a773/app/models/project.rb#L1861) and [URL check](https://github.com/ossf/best-practices-badge/blob/32447ea1c63d44c6b8bb749779979d5781d5a773/app/models/project.rb#L480).
+
+For other responses, presence means nonempty indexed justification text; indexing omits whitespace-only responses. Length counts retained text without trimming. URL-like text uses the case-sensitive pattern `https?://[^/. ]+\.[^ ]`. Original response text, including generic comments, remains available for display and literal text search; the comment rule applies to the three justification-property filters. These filters check mechanical text requirements, not the quality of the evidence.
 
 Maintain parity between single-project and SQL paths, results and counts, and pagination under combined filters. Cover aliases, level-specific definitions, missing status rows, text boundaries, and supported status representations with focused fixtures.
