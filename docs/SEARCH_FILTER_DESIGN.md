@@ -4,7 +4,7 @@ Interaction model for criterion requirements and justification filters. The exis
 
 ## Criterion properties
 
-Provide four dropdowns, each with **Any / Yes / No**, defaulting to **Any**:
+Provide four **Yes / No** toggle pairs, initially unselected:
 
 | Label | Catalog field |
 | --- | --- |
@@ -13,11 +13,11 @@ Provide four dropdowns, each with **Any / Yes / No**, defaulting to **Any**:
 | Justification required for Met | `met_justification_required` |
 | URL required for Met | `met_url_required` |
 
-Any leaves the property unconstrained. Yes requires it; No excludes it. Conditions intersect and must match the same criterion-level definition within the selected badge levels.
+Neither button selected leaves the property unconstrained. Yes requires it; No excludes it. Clicking the selected button clears it; clicking the other switches the choice. Conditions intersect and must match the same criterion-level definition within the selected badge levels.
 
 The catalog enforces two implications: **N/A justification required → N/A allowed** and **Met URL required → Met justification required**. Selecting the stronger requirement as Yes sets the broader one to Yes; selecting the broader one as No sets the stronger one to No. Other compatible choices are preserved.
 
-Choosing Any or removing a pill also clears a companion that would force that choice back: clearing N/A allowed clears N/A justification Yes, for example. Shared links infer omitted companions and reject contradictory pairs. Criterion requirements and response-text filters remain independent.
+Releasing a selected button or removing a pill also clears a companion that would force that choice back: clearing N/A allowed clears N/A justification Yes, for example. Shared links infer omitted companions and reject contradictory pairs. Criterion requirements and response-text filters remain independent.
 
 ## Justification filters
 
@@ -52,7 +52,7 @@ The latest conflicting action takes precedence:
 - Typing search text changes **Has justification: No** to **Any**. Other compatible selections are preserved. This happens as typing begins, before the query reaches the minimum search length.
 - Selecting **Has justification: No** clears the search text and all follow-up selections.
 
-Controls and the shared-search URL update together to represent the resulting selection. The Advanced filters row shows active choices as check/× pills; Any is omitted. Clicking a pill removes its constraint and any dependent selections. The disclosure toggles from the remaining row area or its arrow; including its label; the criterion labels remain inert. These controls and their menus update without animation.
+Controls and the shared-search URL update together to represent the resulting selection. The Advanced filters row shows active choices as check/× pills; Any is omitted. Clicking a pill removes its constraint and any dependent selections. The disclosure toggles from the remaining row area or its arrow; including its label; the criterion labels remain inert. Both sections use the shared YesNoToggle component with immediate state changes. N/A and Met each occupy a row on desktop and stack within their groups on mobile.
 
 ## Text matching
 

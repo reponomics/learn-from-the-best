@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { ElSelect } from 'element-plus'
+import YesNoToggle from './YesNoToggle.vue'
+import { requirementPairs } from '../advanced-filters'
 import AdvancedFilters from './AdvancedFilters.vue'
 import { defaults } from '../search'
 import type { AdvancedFilters as AdvancedFilterValues, Filters } from '../types'
@@ -31,13 +32,28 @@ describe('advanced filter controls', () => {
     }
   })
 
+  it.each(requirementPairs)('preserves dependencies when toggling %s and %s', async (broader, stronger) => {
+    const wrapper = start({ justification_present: 'yes' })
+    await select(wrapper, stronger, 'yes')
+    for (const field of [broader, stronger]) expect(wrapper.get(`[data-testid="advanced-${field}"] [data-value="yes"]`).attributes('aria-pressed')).toBe('true')
+    const released = await select(wrapper, broader, 'yes')
+    expect(released.advanced).toEqual({ justification_present: 'yes' })
+    await select(wrapper, broader, 'no')
+    for (const field of [broader, stronger]) expect(wrapper.get(`[data-testid="advanced-${field}"] [data-value="no"]`).attributes('aria-pressed')).toBe('true')
+    const cleared = await select(wrapper, stronger, 'no')
+    expect(cleared.advanced).toEqual({ justification_present: 'yes' })
+    await select(wrapper, broader, 'no')
+    const switched = await select(wrapper, stronger, 'yes')
+    expect(switched.advanced).toEqual({ justification_present: 'yes', [broader]: 'yes', [stronger]: 'yes' })
+  })
+
   it('starts collapsed with neutral criterion controls and only the first justification question', async () => {
     const wrapper = start()
     expect(wrapper.get('[data-testid="advanced-toggle"]').attributes('aria-expanded')).toBe('false')
     await wrapper.get('[data-testid="advanced-toggle"]').trigger('click')
     expect(wrapper.get('[data-testid="advanced-toggle"]').attributes('aria-expanded')).toBe('true')
-    expect(wrapper.findAllComponents(ElSelect)).toHaveLength(4)
-    expect(wrapper.findAllComponents(ElSelect).every(field => field.props('modelValue') === 'any')).toBe(true)
+    expect(wrapper.findAllComponents(YesNoToggle)).toHaveLength(5)
+    expect(wrapper.findAllComponents(YesNoToggle).every(field => field.props('modelValue') === 'any')).toBe(true)
     expect(wrapper.find('[data-testid="advanced-justification_present"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="advanced-justification_length"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="advanced-justification_url"]').exists()).toBe(false)
@@ -51,7 +67,7 @@ describe('advanced filter controls', () => {
     await toggle.trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('true')
     expect(wrapper.find('.requirement-field label').exists()).toBe(false)
-    expect(wrapper.findAll('.requirement-field [role="combobox"]').map(control => control.attributes('aria-label'))).toEqual([
+    expect(wrapper.findAll('.requirement-field [role="group"]').map(control => wrapper.get(`#${control.attributes('aria-labelledby')}`).text())).toEqual([
       'N/A allowed', 'Justification required for N/A', 'Justification required for Met', 'URL required for Met',
     ])
     const pill = wrapper.get('[data-testid="advanced-pill-justification_length"]')
@@ -94,7 +110,7 @@ describe('advanced filter controls', () => {
     expect(neutral.advanced).toEqual({ met_justification_required: 'yes', met_url_required: 'yes', justification_present: 'yes' })
     expect(neutral.statuses).toEqual(['Met'])
     expect(wrapper.get('[data-testid="advanced-pill-met_url_required"]').attributes('aria-label')).toBe('Remove URL required for Met: Yes')
-    wrapper.findAllComponents(ElSelect)[0]!.vm.$emit('update:modelValue', 'no')
+    await select(wrapper, 'na_allowed', 'no')
     expect((wrapper.emitted('update:filters')!.at(-1)![0] as Filters).advanced?.na_allowed).toBe('no')
     await wrapper.get('[data-testid="advanced-clear"]').trigger('click')
     const cleared = wrapper.emitted('update:filters')!.at(-1)![0] as Filters

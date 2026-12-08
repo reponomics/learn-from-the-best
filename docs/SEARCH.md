@@ -10,7 +10,7 @@ An empty search browses responses with or without justification; entering text m
 
 **Responses** matches literal, case-insensitive substrings of 3–200 characters. With justifications required, global results preserve project order from the snapshot (starting from 1, ascending; this generally corresponds to the date that the project was registered on the website) and follow upstream criterion presentation order within each project, with 30 responses per page. If a criterion ID is shared across multiple levels, it will appear in the order of its lowest applicable level.
 
-**Advanced filters** provides Any / Yes / No controls for criterion requirements and justification properties. The justification questions reveal successive constraints: any text, at least five characters, and URL-like text. Compact pills show active choices. Selecting no justification clears search text; typing clears that conflicting choice. See [the interaction model](SEARCH_FILTER_DESIGN.md).
+**Advanced filters** provides Yes / No toggle buttons for criterion requirements and justification properties; neither selected means unconstrained. The justification questions reveal successive constraints: any text, at least five characters, and URL-like text. Compact pills show active choices. Selecting no justification clears search text; typing clears that conflicting choice. See [the interaction model](SEARCH_FILTER_DESIGN.md).
 
 **Answer status** filters the recorded answer: Met, Unmet, N/A, `?` (unanswered), or No status. Multiple choices match any selected status.
 
