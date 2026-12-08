@@ -18,6 +18,10 @@ const requirements = [
   { key: 'met_justification_required', label: 'Justification required for Met', short: 'Met justification' },
   { key: 'met_url_required', label: 'URL required for Met', short: 'Met URL' },
 ] as const
+const requirementGroups = [
+  { label: 'N/A', fields: requirements.slice(0, 2) },
+  { label: 'Met', fields: requirements.slice(2) },
+]
 const questions = [
   { key: 'justification_present', label: 'Has justification?', short: 'Justification' },
   { key: 'justification_length', label: 'Has 5+ characters?', short: '5+' },
@@ -30,6 +34,10 @@ const pills = computed(() => fields.flatMap(field => {
   const value = values.value[field.key]
   return value === 'yes' || value === 'no' ? [{ ...field, value, description: `${field.label.replace(/\?$/, '')}: ${value === 'yes' ? 'Yes' : 'No'}` }] : []
 }))
+const pillGroups = computed(() => [
+  { label: 'Criterion requirements', pills: pills.value.filter(pill => requirements.some(field => field.key === pill.key)) },
+  { label: 'Justification', pills: pills.value.filter(pill => questions.some(field => field.key === pill.key)) },
+].filter(group => group.pills.length))
 function change(key: keyof AdvancedFilterValues, value: TriState) {
   emit('update:filters', { ...props.filters, advanced: changeAdvanced(values.value, key, value) })
 }
@@ -49,27 +57,32 @@ function clear() { emit('update:filters', { ...props.filters, advanced: {} }) }
       </ElButton>
       <span class="advanced-title" data-testid="advanced-label">Advanced filters</span>
       <span v-if="pills.length" class="advanced-pills" data-testid="advanced-filter-pills">
-        <ElButton v-for="pill in pills" :key="pill.key" class="advanced-pill" size="small" round :title="`Remove ${pill.description}`" :aria-label="`Remove ${pill.description}`" :data-testid="`advanced-pill-${pill.key}`" @click="remove(pill.key)">
-          <span aria-hidden="true">{{ pill.short }} {{ pill.value === 'yes' ? '✓' : '×' }}</span>
-        </ElButton>
+        <span v-for="group in pillGroups" :key="group.label" class="pill-group" role="group" :aria-label="group.label">
+          <span class="pill-group-label">{{ group.label }}</span>
+          <ElButton v-for="pill in group.pills" :key="pill.key" class="advanced-pill" size="small" round :title="`Remove ${pill.description}`" :aria-label="`Remove ${pill.description}`" :data-testid="`advanced-pill-${pill.key}`" @click="remove(pill.key)">
+            <span aria-hidden="true">{{ pill.short }} {{ pill.value === 'yes' ? '✓' : '×' }}</span>
+          </ElButton>
+        </span>
       </span>
     </div>
     <div v-show="expanded" :id="panelId" class="advanced-content" role="region" aria-label="Advanced filters">
         <fieldset class="requirement-fields">
           <legend>Criterion requirements</legend>
           <div class="requirement-grid">
-            <div v-for="field in requirements" :key="field.key" class="requirement-field">
-              <span>{{ field.label }}</span>
-              <ElSelect popper-class="instant-controls" :id="`advanced-${field.key}`" :data-testid="`advanced-${field.key}`" :model-value="values[field.key] || 'any'" :aria-label="field.label" @update:model-value="change(field.key, $event as TriState)">
-                <ElOption v-for="option in options" :key="option.value" :value="option.value" :label="option.label" />
-              </ElSelect>
+            <div v-for="group in requirementGroups" :key="group.label" class="requirement-group" role="group" :aria-label="group.label">
+              <div v-for="field in group.fields" :key="field.key" class="requirement-field">
+                <span>{{ field.label }}</span>
+                <ElSelect popper-class="instant-controls" :id="`advanced-${field.key}`" :data-testid="`advanced-${field.key}`" :model-value="values[field.key] || 'any'" :aria-label="field.label" @update:model-value="change(field.key, $event as TriState)">
+                  <ElOption v-for="option in options" :key="option.value" :value="option.value" :label="option.label" />
+                </ElSelect>
+              </div>
             </div>
           </div>
         </fieldset>
         <fieldset class="justification-fields">
           <legend>Justification</legend>
           <div class="justification-questions">
-            <div v-for="(question, index) in visibleQuestions" :key="question.key" class="justification-question" :class="{ 'follow-up': index > 0 }">
+            <div v-for="(question, index) in visibleQuestions" :key="question.key" class="justification-question" :class="{ 'follow-up': index > 0 }" :style="{ '--question-depth': index }">
               <span :id="`advanced-label-${question.key}`">{{ question.label }}</span>
               <ElRadioGroup :data-testid="`advanced-${question.key}`" :model-value="values[question.key] || 'any'" :aria-labelledby="`advanced-label-${question.key}`" @update:model-value="change(question.key, $event as TriState)">
                 <ElRadioButton v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</ElRadioButton>
@@ -85,29 +98,32 @@ function clear() { emit('update:filters', { ...props.filters, advanced: {} }) }
 <style scoped>
 .advanced-filters { margin-top: var(--space-2); border-top: 1px solid var(--rr-line); }
 .advanced-header { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 44px; padding: var(--space-2) calc(20px + var(--control-inset)) var(--space-2) var(--control-inset); }
-.advanced-toggle.el-button { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0 var(--control-inset); justify-content: flex-end; color: var(--rr-muted); border-radius: 0; }
+.advanced-toggle.el-button { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: var(--space-2) var(--control-inset); justify-content: flex-end; align-items: flex-start; color: var(--rr-muted); border-radius: 0; }
 .advanced-toggle.el-button:focus-visible { outline: 2px solid var(--rr-accent); outline-offset: 2px; }
 .disclosure-arrow { width: 16px; height: 16px; }
 .disclosure-arrow.expanded { transform: rotate(90deg); }
 .advanced-title { position: relative; flex: none; color: var(--rr-muted); font: var(--type-control); pointer-events: none; }
-.advanced-pills { position: relative; display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.advanced-pills { position: relative; display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: var(--space-2) var(--space-4); pointer-events: none; }
+.pill-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.pill-group-label { color: var(--rr-muted); font: var(--type-caption); margin-right: var(--space-1); }
+.advanced-pill { pointer-events: auto; }
 .advanced-pill.el-button { margin: 0; padding: 2px 8px; height: auto; min-height: 24px; font: var(--type-caption); color: var(--rr-accent); border-color: var(--el-color-primary-light-8); background: var(--el-color-primary-light-9); }
 .advanced-pill.el-button:hover { border-color: var(--rr-accent); }
 .advanced-content { display: grid; gap: var(--space-4); padding: var(--space-2) var(--space-1); }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 legend { padding: 0; margin-bottom: var(--space-2); color: var(--rr-muted); font: var(--type-caption); }
-.requirement-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); }
+.requirement-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-6); }
+.requirement-group { display: grid; align-content: start; gap: var(--space-2); }
 .requirement-field { display: grid; grid-template-columns: minmax(0, 1fr) 88px; align-items: center; gap: var(--space-2); }
 .requirement-field .el-select { width: 100%; }
 .justification-questions { display: grid; gap: var(--space-2); }
 .justification-question { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); max-width: 440px; }
-.justification-question.follow-up { margin-left: var(--space-3); padding-left: var(--space-3); border-left: 2px solid var(--rr-line); }
+.justification-question.follow-up { margin-left: calc(var(--question-depth) * var(--space-3)); padding-left: var(--space-3); border-left: 2px solid var(--rr-line); }
 .justification-question .el-radio-group { flex: none; }
 .justification-question :deep(.el-radio-button__inner) { padding: 9px 12px; }
 .clear-advanced.el-button { justify-self: start; height: auto; color: var(--rr-accent); font: var(--type-caption); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 640px) {
   .requirement-grid { grid-template-columns: minmax(0, 1fr); }
-  .advanced-pills { flex: 1 1 45%; }
 }
 @media (max-width: 400px) {
   .justification-question { align-items: start; flex-direction: column; }
