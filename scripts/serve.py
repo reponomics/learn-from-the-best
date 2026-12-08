@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from advanced_filters import parse_advanced_filters
 from assessment_tracks import (
     BASELINE_PARAMETERS,
     matches_scope,
@@ -30,6 +31,7 @@ from project_dates import date_metadata, parse_date_filter
 from project_finder import load_project_options, suggest_projects
 from project_languages import load_language_options, parse_language_filter, suggest_languages
 from project_query import parse_conditions, project_count, project_search, validate_project_selection
+from query_deadline import set_query_deadline
 from response_groups import resolve_response_group
 from response_statuses import parse_response_statuses
 from search_core import (
@@ -102,6 +104,7 @@ def parse_search(query_string: str) -> tuple[str, int, str | tuple[str, ...] | N
     parse_language_filter(query_string)
     parse_category_filter(query_string)
     parse_response_statuses(query_string)
+    parse_advanced_filters(query_string)
     validate_project_query(query, criterion)
     if query and not 3 <= len(query) <= 200:
         raise ValueError("Enter between 3 and 200 characters, or leave search text empty to browse.")
@@ -332,14 +335,14 @@ class SearchHandler(BaseHTTPRequestHandler):
             track_filters["language"] = parse_language_filter(query_string)
             track_filters["category"] = parse_category_filter(query_string)
             track_filters["statuses"] = parse_response_statuses(query_string)
+            track_filters["advanced"] = parse_advanced_filters(query_string)
         except ValueError as error:
             self.respond_json(400, {"error": str(error)})
             return
         try:
             track_filters["project_group"] = resolve_response_group(query_string, self.server.findings, self.server.dataset_metadata.get("snapshot_sha256"))
             with closing(connect_database(self.server.database)) as connection:
-                deadline = time.monotonic() + 5
-                connection.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
+                set_query_deadline(connection)
                 if count_only:
                     result = count_response(connection, query, criterion, project_id, include_empty, tiered_range, date_filter, **track_filters)
                 else:
@@ -360,8 +363,7 @@ class SearchHandler(BaseHTTPRequestHandler):
         try:
             conditions, after, filters = parse_project_query(query_string)
             with closing(connect_database(self.server.database)) as connection:
-                deadline = time.monotonic() + 5
-                connection.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
+                set_query_deadline(connection)
                 result = (project_count_response(connection, conditions, filters) if count_only else
                           project_search(connection, conditions, after=after, limit=10, **filters))
         except ValueError as error:

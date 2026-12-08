@@ -53,7 +53,9 @@ Current captures remain available through the images used by the deployed Machin
 
 Production uses two always-running Machines in `iad`, each with one shared CPU and 512 MB RAM. Both serve the same immutable image, including the database and Findings. Rolling deployments update at most one Machine at a time.
 
-Database queries have a 10-second deadline. At startup, each service process computes the default unfiltered response and project counts for Justifications and All responses, retaining them in a separate cache for its lifetime.
+Database queries have a 10-second deadline. Both the development server (`make serve`) and the service (`make service`) apply this deadline through `scripts/query_deadline.py`, which owns the timeout and SQLite progress handler. Index preparation computes the unfiltered response and project counts with and without empty justifications and stores them in the database's `default_search_counts` table. Offline refresh validation reconciles these totals with the indexed responses before publishing the artifact. Each service process reads the two prepared rows into a separate cache for its lifetime; startup does not run the aggregate queries or depend on their fitting within an HTTP query deadline.
+
+Existing artifacts without prepared totals must pass through `make refresh-index` before starting the updated service. Both deployment workflows already run that step; changes to the index builder fingerprint force older artifacts to rebuild. Missing or malformed totals fail startup with a rebuild instruction rather than triggering an expensive fallback scan.
 
 Machine count is managed by Fly's scaling state. To establish this configuration, run `fly scale count 2 --region iad --app APP_NAME`. Subsequent deployments preserve that count, and the deployment targets enable Fly's default redundancy when creating Machines. `min_machines_running = 2` does not create Machines; it sets the minimum to retain if autostop is enabled later. Autostop is currently disabled.
 

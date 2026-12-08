@@ -8,6 +8,7 @@ import { findingStudies } from './finding-studies'
 import { projectMethodologyUrl, projectRepositoryUrl } from './project-links'
 import { responseGroupHash, type ResponseGroup } from './response-selection'
 import { languageResponseHash, type LanguageResponseSelection } from './language-response-selection'
+import { readSharedSearch } from './search-sharing'
 
 let mountedApp: ReturnType<typeof mount> | undefined
 let findingsMounts = 0
@@ -45,6 +46,10 @@ function createApp() {
   })
   return mountedApp
 }
+async function settleSharing() {
+  await vi.advanceTimersByTimeAsync(160)
+  await flushPromises()
+}
 beforeEach(() => {
   findingsMounts = 0
   languageMounts = 0
@@ -74,7 +79,7 @@ describe('workspace tabs', () => {
     const language: LanguageResponseSelection = { language: { id: 'shell', label: 'Shell' }, level: 'gold' }
     app.getComponent(LanguagesStub).vm.$emit('language-responses', language)
     await flushPromises()
-    expect(window.location.hash).toBe(languageResponseHash(language))
+    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { languages: [{ id: 'shell' }], metal: [300, 300], responseGroup: null, statuses: [] } })
     expect(app.get('[data-testid="panel-responses"]').isVisible()).toBe(true)
     expect(document.activeElement).toBe(app.get('#workspace').element)
     const panel = app.getComponent(FilterPanel)
@@ -84,7 +89,7 @@ describe('workspace tabs', () => {
     expect(app.get('[data-testid="language-study-filter"]').isVisible()).toBe(true)
     await app.get('[data-testid="view-responses"]').trigger('click')
     expect(panel.props('filters').statuses).toEqual(['Met'])
-    expect(window.location.hash).toBe(languageResponseHash(language))
+    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { languages: [{ id: 'shell' }], metal: [300, 300], responseGroup: null, statuses: ['Met'] } })
   })
 
   it('restores language links on reload and history navigation without reapplying unchanged selections', async () => {
@@ -105,17 +110,17 @@ describe('workspace tabs', () => {
     expect(panel.props('filters')).toMatchObject({ languages: [], metal: null })
   })
 
-  it('updates language URLs when filters change and removes them when their selection is cleared', async () => {
+  it('serializes language refinements and removes only the cleared language constraint', async () => {
     const language: LanguageResponseSelection = { language: { id: 'shell', label: 'Shell' }, level: 'gold' }
     window.history.replaceState(null, '', `/${languageResponseHash(language)}`)
     const app = createApp()
     const panel = app.getComponent(FilterPanel)
     panel.vm.$emit('update:filters', { ...panel.props('filters'), metal: [200, 299], statuses: ['Met'] })
-    await flushPromises()
-    expect(window.location.hash).toBe(languageResponseHash({ ...language, level: 'silver' }))
+    await settleSharing()
+    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { languages: [{ id: 'shell' }], metal: [200, 299], statuses: ['Met'] } })
     panel.vm.$emit('update:filters', { ...panel.props('filters'), languages: [] })
-    await flushPromises()
-    expect(window.location.hash).toBe('#responses')
+    await settleSharing()
+    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { languages: [], metal: [200, 299], statuses: ['Met'] } })
     expect(panel.props('filters')).toMatchObject({ metal: [200, 299], statuses: ['Met'] })
     await app.get('[data-testid="view-findings"]').trigger('click')
     await app.get('[data-testid="view-responses"]').trigger('click')
@@ -158,7 +163,7 @@ describe('workspace tabs', () => {
     const group: ResponseGroup = { study: 'requirements', level: 'silver', remaining: 1, criterion: 'access_continuity', generation: 'a'.repeat(64) }
     app.getComponent(FindingsStub).vm.$emit('responses', group)
     await flushPromises()
-    expect(window.location.hash).toBe(responseGroupHash(group))
+    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { responseGroup: group, criteria: [{ id: group.criterion }], metalLevel: ['silver'], baselineLevel: 'none', statuses: [] } })
     expect(app.get('[data-testid="panel-responses"]').isVisible()).toBe(true)
     expect(document.activeElement).toBe(app.get('#workspace').element)
     const panel = app.getComponent(FilterPanel)
@@ -169,7 +174,7 @@ describe('workspace tabs', () => {
     expect(app.get('[data-testid="requirement-selection"]').element).toHaveProperty('value', 'gold')
     await app.get('[data-testid="view-responses"]').trigger('click')
     expect(panel.props('filters').statuses).toEqual(['Unmet'])
-    expect(window.location.hash).toBe(responseGroupHash(group))
+    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { responseGroup: group, criteria: [{ id: group.criterion }], metalLevel: ['silver'], baselineLevel: 'none', statuses: ['Unmet'] } })
   })
 
   it('restores a response-group link on reload and does not resurrect it after removing the group', async () => {
@@ -183,9 +188,11 @@ describe('workspace tabs', () => {
     window.dispatchEvent(new HashChangeEvent('hashchange')); await flushPromises()
     expect(panel.props('filters').responseGroup).toEqual(replacement)
     panel.vm.$emit('update:filters', { ...panel.props('filters'), responseGroup: null })
-    await flushPromises()
-    expect(window.location.hash).toBe('#responses')
+    await settleSharing()
+    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { responseGroup: null, criteria: [{ id: 'maintained' }], metalLevel: ['passing'], baselineLevel: 'none' } })
     expect(panel.props('filters').criteria).toEqual([{ id: 'maintained' }])
+    window.dispatchEvent(new HashChangeEvent('hashchange')); await flushPromises()
+    expect(panel.props('filters').responseGroup).toBeNull()
   })
 
   it('skips to the workspace without leaving the selected study', async () => {
@@ -212,7 +219,7 @@ describe('workspace tabs', () => {
     expect(app.find('[data-testid="search-retrieval"]').exists()).toBe(false)
     expect(app.get('[data-testid="findings-index"]').isVisible()).toBe(true)
     expect(findingsMounts).toBe(0)
-    await app.getComponent(ElSelect).setValue('requirements')
+    await app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).setValue('requirements')
     await app.get('[data-testid="requirement-selection"]').setValue('gold')
     await app.get('[data-testid="view-responses"]').trigger('click')
     expect(app.get('[data-testid="response-search"]').element).toHaveProperty('value', 'security')
@@ -259,7 +266,7 @@ describe('workspace tabs', () => {
     window.dispatchEvent(new HashChangeEvent('hashchange'))
     await flushPromises()
     expect(app.get('[data-testid="panel-findings"]').isVisible()).toBe(true)
-    expect(app.getComponent(ElSelect).props('modelValue')).toBe('overview')
+    expect(app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).props('modelValue')).toBe('overview')
     window.history.replaceState(null, '', '/#unknown')
     window.dispatchEvent(new HashChangeEvent('hashchange'))
     await flushPromises()
@@ -274,25 +281,25 @@ describe('workspace tabs', () => {
     const app = createApp()
     await app.get('[data-testid="view-findings"]').trigger('click')
     expect(languageMounts).toBe(0)
-    await app.getComponent(ElSelect).setValue('requirements')
+    await app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).setValue('requirements')
     await app.get('[data-testid="requirement-selection"]').setValue('gold')
-    await app.getComponent(ElSelect).setValue('languages')
+    await app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).setValue('languages')
     expect(window.location.hash).toBe('#findings/languages')
     expect(app.get('[data-testid="requirement-selection"]').isVisible()).toBe(false)
     await app.get('[data-testid="language-study-filter"]').setValue('Rust')
-    await app.getComponent(ElSelect).setValue('overview')
+    await app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).setValue('overview')
     expect(window.location.hash).toBe('#findings')
     expect(app.get('[data-testid="findings-index"]').isVisible()).toBe(true)
     expect(app.get('[data-testid="language-study-filter"]').isVisible()).toBe(false)
-    await app.getComponent(ElSelect).setValue('requirements')
+    await app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).setValue('requirements')
     expect(window.location.hash).toBe('#findings/requirements')
     expect(app.get('[data-testid="requirement-selection"]').element).toHaveProperty('value', 'gold')
-    await app.getComponent(ElSelect).setValue('languages')
+    await app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).setValue('languages')
     expect(app.get('[data-testid="language-study-filter"]').element).toHaveProperty('value', 'Rust')
     await app.get('[data-testid="view-responses"]').trigger('click')
     await app.get('[data-testid="view-findings"]').trigger('click')
     expect(window.location.hash).toBe('#findings/languages')
-    expect(app.getComponent(ElSelect).props('modelValue')).toBe('languages')
+    expect(app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).props('modelValue')).toBe('languages')
     expect(findingsMounts).toBe(1)
     expect(languageMounts).toBe(1)
   })
@@ -302,7 +309,7 @@ describe('workspace tabs', () => {
     const app = createApp()
     const index = app.get('[data-testid="findings-index"]')
     expect(index.isVisible()).toBe(true)
-    expect(app.getComponent(ElSelect).props('modelValue')).toBe('overview')
+    expect(app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).props('modelValue')).toBe('overview')
     const overviewOption = app.findAllComponents(ElOption).find(option => option.props('value') === 'overview')!
     expect(index.get('[data-testid="findings-index-title"]').text()).toBe(overviewOption.props('label'))
     const methodology = index.get('[data-testid="findings-methodology"]')
@@ -331,7 +338,7 @@ describe('workspace tabs', () => {
     window.history.replaceState(null, '', href)
     window.dispatchEvent(new HashChangeEvent('hashchange'))
     await flushPromises()
-    expect(app.getComponent(ElSelect).props('modelValue')).toBe('requirements')
+    expect(app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).props('modelValue')).toBe('requirements')
     expect(app.get('[data-testid="requirement-selection"]').isVisible()).toBe(true)
     expect(app.find('[data-testid="findings-index"]').exists()).toBe(false)
     expect(document.activeElement).toBe(app.get('#selected-study').element)
@@ -340,7 +347,7 @@ describe('workspace tabs', () => {
     window.dispatchEvent(new HashChangeEvent('hashchange'))
     await flushPromises()
     expect(app.get('[data-testid="findings-index"]').isVisible()).toBe(true)
-    await app.getComponent(ElSelect).setValue('requirements')
+    await app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).setValue('requirements')
     expect(app.get('[data-testid="requirement-selection"]').element).toHaveProperty('value', 'gold')
     expect(findingsMounts).toBe(1)
   })
@@ -351,7 +358,7 @@ describe('workspace tabs', () => {
     expect(findingsMounts).toBe(0)
     expect(languageMounts).toBe(1)
     expect(app.get('[data-testid="panel-findings"]').isVisible()).toBe(true)
-    expect(app.getComponent(ElSelect).props('modelValue')).toBe('languages')
+    expect(app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).props('modelValue')).toBe('languages')
     const push = vi.spyOn(window.history, 'pushState')
     await app.get('[data-testid="view-findings"]').trigger('click')
     expect(push).not.toHaveBeenCalled()
@@ -360,7 +367,7 @@ describe('workspace tabs', () => {
       window.history.replaceState(null, '', hash)
       window.dispatchEvent(new HashChangeEvent('hashchange'))
       await flushPromises()
-      expect(app.getComponent(ElSelect).props('modelValue')).toBe(study.id)
+      expect(app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).props('modelValue')).toBe(study.id)
     }
     expect(findingsMounts).toBe(1)
     expect(languageMounts).toBe(1)
@@ -370,14 +377,14 @@ describe('workspace tabs', () => {
   it('links to mappings and preserves visited study selections', async () => {
     window.history.replaceState(null, '', '/#findings/mappings')
     const app = createApp()
-    expect(app.getComponent(ElSelect).props('modelValue')).toBe('mappings')
+    expect(app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).props('modelValue')).toBe('mappings')
     expect(findingsMounts).toBe(0)
     await app.get('[data-testid="mapping-study-filter"]').setValue('test')
-    await app.getComponent(ElSelect).setValue('requirements')
+    await app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).setValue('requirements')
     await app.get('[data-testid="requirement-selection"]').setValue('gold')
     await flushPromises()
     expect(app.get('[data-testid="requirement-selection"]').element).toHaveProperty('value', 'gold')
-    await app.getComponent(ElSelect).setValue('mappings')
+    await app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).setValue('mappings')
     expect(app.get('[data-testid="mapping-study-filter"]').element).toHaveProperty('value', 'test')
     await app.get('[data-testid="view-responses"]').trigger('click')
     await app.get('[data-testid="view-findings"]').trigger('click')
@@ -388,12 +395,12 @@ describe('workspace tabs', () => {
   it.each(['coupling', 'mentions', 'missing-urls'])('links directly to %s and preserves its filters on study changes', async study => {
     window.history.replaceState(null, '', `/#findings/${study}`)
     const app = createApp()
-    expect(app.getComponent(ElSelect).props('modelValue')).toBe(study)
+    expect(app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).props('modelValue')).toBe(study)
     expect(findingsMounts).toBe(0)
     await app.get(`[data-testid="${study}-study-filter"]`).setValue('tests')
-    await app.getComponent(ElSelect).setValue('requirements')
+    await app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).setValue('requirements')
     await flushPromises()
-    await app.getComponent(ElSelect).setValue(study)
+    await app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).setValue(study)
     expect(app.get(`[data-testid="${study}-study-filter"]`).element).toHaveProperty('value', 'tests')
     expect(window.location.hash).toBe(`#findings/${study}`)
   })

@@ -41,5 +41,5 @@ function expand(event: MouseEvent | KeyboardEvent) {
 <style scoped>
 .response-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--space-2) 0; padding: var(--space-2) 0 var(--space-2) var(--space-4); border-left: 2px solid var(--rr-blue-200); max-width: 85ch; font: var(--type-body); }
 .response-text.truncated { cursor: pointer; }
-.expand-button { margin-top: var(--space-2); padding: 0; background: transparent; border: 0; color: var(--rr-accent); font: var(--type-control); text-decoration: underline; text-underline-offset: 3px; }
+.expand-button { margin-top: var(--space-2); background: transparent; border: 0; color: var(--rr-accent); font: var(--type-control); text-decoration: underline; text-underline-offset: 3px; }
 </style>

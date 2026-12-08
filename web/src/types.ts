@@ -15,7 +15,14 @@ export interface Answer {
   track: string; track_label?: string; level?: string; level_label?: string; also_levels?: string[]; category?: string;
 }
 export interface Condition { criterion: string; status?: string; text?: string }
+export type TriState = 'any' | 'yes' | 'no'
+export interface AdvancedFilters {
+  na_allowed?: TriState; na_justification_required?: TriState;
+  met_justification_required?: TriState; met_url_required?: TriState;
+  justification_present?: TriState; justification_length?: TriState; justification_url?: TriState;
+}
 export interface Filters {
+  advanced?: AdvancedFilters;
   projects: Project[]; criteria: Criterion[]; categories: string[]; languages: Language[]; statuses: RecordedStatus[]; responseGroup: ResponseGroup | null;
   metalLevel: SeriesSelection<MetalLevel>; baselineLevel: SeriesSelection<BaselineLevel>; metal: Range | null; baseline: Range | null;
   baselineAnswered: '' | '0' | '1'; dateField: 'updated_at' | 'created_at'; dateFrom: string; dateTo: string;

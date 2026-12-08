@@ -63,6 +63,9 @@
 /* Actions wrap with their surrounding layout; Element's sibling margins do not. */
 .el-button + .el-button { margin-left: 0; }
 .el-button { font-weight: 500; --el-button-outline-color: var(--rr-focus); --el-button-hover-link-text-color: var(--rr-accent-hover); }
+/* Text actions and tab focus borders share an inset, including first/last tabs. */
+.el-button.is-text, .el-button.is-link, .text-action { padding: var(--space-1) var(--control-inset); }
+.el-tabs.el-tabs--top > .el-tabs__header .el-tabs__item.is-top { padding-inline: var(--control-inset); }
 /* Element's default primary hover tint is too light for white button text. */
 .el-button--primary { --el-button-hover-bg-color: var(--rr-accent-hover); --el-button-hover-border-color: var(--rr-accent-hover); }
 .el-button.is-link { height: auto; white-space: normal; text-align: inherit; justify-content: flex-start; }
@@ -81,3 +84,6 @@
 @media (prefers-reduced-motion: reduce) {
   .el-tabs__active-bar, .el-switch__core, .el-switch__action { transition: none; }
 }
+
+/* Advanced filters update immediately, including menus teleported to body. */
+.instant-controls, .instant-controls *, .instant-controls *::before, .instant-controls *::after { transition: none !important; animation: none !important; }

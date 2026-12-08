@@ -1,3 +1,4 @@
+import { advancedKeys, conflictingRequirements, normalizeAdvanced } from './advanced-filters'
 import { defaults, projectResults, searchParams, validate } from './search'
 import { responseGroupFromHash } from './response-selection'
 import { MAX_CONDITIONS, MAX_QUERY_LENGTH } from './search-limits'
@@ -7,7 +8,7 @@ const prefix = '#responses?'
 const maxFragment = 32_768
 const repeated = new Set(['project', 'criterion', 'language', 'category', 'status'])
 const groupKeys = ['response_group', 'group_level', 'group_remaining', 'group_criterion', 'group_generation']
-const responseKeys = ['q', 'track', 'metal_level', 'baseline_level', 'criterion', 'category', 'status', 'include_empty', ...groupKeys]
+const responseKeys = ['q', 'track', 'metal_level', 'baseline_level', 'criterion', 'category', 'status', 'include_empty', ...advancedKeys, ...groupKeys]
 const allowed = new Set(['search', 'conditions', 'project', 'language', 'gteq', 'lteq', 'baseline_gteq', 'baseline_lteq',
   'baseline_answered', 'date_field', 'date_from', 'date_to', ...responseKeys])
 const statuses: RecordedStatus[] = ['Met', 'Unmet', 'N/A', '?', 'No status']
@@ -100,7 +101,18 @@ function responseFilters(params: URLSearchParams, f: Filters): string {
   f.categories = params.getAll('category').map(value => text(value, 'Category', 200))
   f.statuses = params.getAll('status').map(value => choice(value, statuses, 'answer status'))
   f.includeEmpty = choice(params.get('include_empty') ?? '0', ['0', '1'], 'justification setting') === '1'
-  requireValue(!f.includeEmpty || query === '', 'Clear response text before including all responses.')
+  const advanced: NonNullable<Filters['advanced']> = {}
+  for (const key of advancedKeys) {
+    if (params.has(key)) advanced[key] = choice(params.get(key)!, ['0', '1'], key) === '1' ? 'yes' : 'no'
+  }
+  // Earlier shared searches used include_empty=0 for the justification-only view.
+  if (!f.includeEmpty && !params.has('justification_present')) advanced.justification_present = 'yes'
+  requireValue(!conflictingRequirements(advanced), 'Criterion requirements conflict.')
+  const normalized = normalizeAdvanced(advanced)
+  requireValue(Object.keys(advanced).every(key => advanced[key as keyof typeof advanced] === normalized[key as keyof typeof advanced]), 'Justification filters require their parent selections.')
+  requireValue(advanced.justification_present !== 'no' || !query, 'Search text conflicts with no justification.')
+  if (Object.keys(normalized).length) f.advanced = normalized
+  f.includeEmpty = true
   if (groupKeys.some(key => params.has(key))) {
     f.responseGroup = responseGroupFromHash(`${prefix}${params}`)
     requireValue(f.responseGroup !== null, 'Invalid or incomplete response group.')
@@ -159,7 +171,7 @@ export function sharedSearchHash(selection: Selection): string {
     text(item.criterion, 'Criterion', 100)
     if (item.text !== undefined) text(item.text, 'Condition text', MAX_QUERY_LENGTH, true)
   }
-  requireValue(!selection.filters.includeEmpty || !selection.query, 'Clear response text before including all responses.')
+  requireValue(selection.filters.advanced?.justification_present !== 'no' || !selection.query, 'Search text conflicts with no justification.')
   const params = searchParams(selection)
   params.delete('after')
   const hash = `${prefix}search=1&${params}`

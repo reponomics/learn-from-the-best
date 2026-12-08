@@ -12,8 +12,9 @@ from pathlib import Path
 
 from build_index import build
 from criterion_catalog import validate_catalog
+from default_counts import read_default_counts
 from provenance import acquisition_fields
-from search_core import INDEX_SCHEMA, SCHEMA
+from search_core import INDEX_SCHEMA, SCHEMA, connect_database, count_summary
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT_TABLES = (
@@ -91,6 +92,15 @@ def validate_database(database, expected_projects):
         # rank=1 also checks the external-content table against the FTS index.
         connection.execute("INSERT INTO substrings(substrings, rank) VALUES ('integrity-check', 1)")
         connection.rollback()
+    validate_default_counts(database)
+
+
+def validate_default_counts(database):
+    """Reconcile prepared totals offline, outside HTTP query deadlines."""
+    with closing(connect_database(database)) as connection:
+        for include_empty, stored in read_default_counts(connection).items():
+            if stored != count_summary(connection, "", include_empty=include_empty):
+                raise ValueError("Default search counts do not match the indexed responses; run make refresh-index.")
 
 
 def write_json(path, value):

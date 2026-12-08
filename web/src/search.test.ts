@@ -78,15 +78,15 @@ describe('search selection contracts', () => {
     expect(searchParams(selection({ metalLevel: ['gold'] })).get('baseline_level')).toBe('all')
     const excluded = selection({ metalLevel: 'none', baselineLevel: 'none' })
     expect(validate(excluded)).toBe('')
-    expect(Object.fromEntries(searchParams(excluded))).toEqual({ after: '0', q: '', metal_level: 'none', baseline_level: 'none' })
+    expect(Object.fromEntries(searchParams(excluded))).toEqual({ after: '0', q: '', metal_level: 'none', baseline_level: 'none', include_empty: '1' })
   })
 
-  it('ignores justification globally, clearing serialized text even without a project selection', () => {
+  it('searches text while all responses are included', () => {
     const params = searchParams(selection({ includeEmpty: true }, 'abc'))
     expect(params.get('include_empty')).toBe('1')
-    expect(params.get('q')).toBe('')
+    expect(params.get('q')).toBe('abc')
     expect(params.has('project')).toBe(false)
-    expect(validate(selection({ includeEmpty: true }, 'a'))).toBe('')
+    expect(validate(selection({ includeEmpty: true }, 'a'))).toContain('at least')
     expect(searchParams(selection({ projects: [{ id: 1, name: null }], includeEmpty: true })).get('include_empty')).toBe('1')
   })
 
@@ -145,7 +145,7 @@ describe('active-filter chips', () => {
       metalLevel: 'none', baselineLevel: ['baseline-1'], metal: [300, 300], baseline: [0, 100], baselineAnswered: '0',
       dateFrom: '2026-01-01', includeEmpty: true, projectsOnly: true }).filters
     expect(chips(f).map(c => c.label)).toEqual(['VLC', 'license', 'C', 'Exclude Metal', 'Baseline: Level 1', 'Gold', 'Baseline 0–100%',
-      'No Baseline answers', 'Updated 2026-01-01 → now', 'Ignore justification', 'Projects'])
+      'No Baseline answers', 'Updated 2026-01-01 → now', 'Projects'])
     expect(chips(selection({ projects: [{ id: 7, name: null }], metal: [99, 100], baselineLevel: 'none', baselineAnswered: '1',
       dateField: 'created_at', dateTo: '2026-11-30' }).filters).map(c => c.label)).toEqual([
       'Project 7', 'Exclude Baseline', 'Metal 99–100%', 'Has Baseline answers', 'Created any time → 2026-11-30',

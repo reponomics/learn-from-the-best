@@ -25,7 +25,7 @@ defineExpose({ focus: () => props.target === 'responses' ? input.value?.focus() 
 </template>
 <style scoped>
 .search-shell { min-width: 0; }
-.search-shell :deep(.el-input__wrapper) { min-height: 58px; padding-inline: var(--space-4); border-radius: 8px; }
+.search-shell :deep(.el-input__wrapper) { min-height: 44px; padding-inline: var(--space-4); border-radius: var(--card-radius); }
 .search-shell :deep(.el-input__inner) { font: var(--type-search); }
 .search-shell svg { width: 20px; height: 20px; }
 @media (max-width: 700px) {

@@ -1,10 +1,11 @@
+import { advancedParams, conflictingRequirements, hasAdvanced } from './advanced-filters'
 import { responseGroupLabel, responseGroupParams } from './response-selection'
 import { MAX_CONDITIONS, MAX_QUERY_LENGTH, MIN_QUERY_LENGTH } from './search-limits'
 import type { Filters, Selection, Range, Condition } from './types'
 
 export function defaults(): Filters {
   return { projects: [], criteria: [], categories: [], languages: [], statuses: [], responseGroup: null, metalLevel: 'all', baselineLevel: 'all', metal: null, baseline: null,
-    baselineAnswered: '', dateField: 'updated_at', dateFrom: '', dateTo: '', includeEmpty: false, conditions: [], projectsOnly: false }
+    baselineAnswered: '', dateField: 'updated_at', dateFrom: '', dateTo: '', includeEmpty: true, conditions: [], projectsOnly: false }
 }
 
 export function projectResults(filters: Filters): boolean {
@@ -20,7 +21,7 @@ export function hasResponseScope(f: Filters): boolean {
 }
 
 function hasResponseFilters(f: Filters): boolean {
-  return Boolean(f.criteria.length || f.categories.length || f.statuses.length || f.responseGroup || hasResponseScope(f))
+  return Boolean(f.criteria.length || f.categories.length || f.statuses.length || f.responseGroup || hasResponseScope(f) || hasAdvanced(f))
 }
 
 export function hasFilters(f: Filters): boolean {
@@ -33,13 +34,14 @@ export function validate(selection: Selection): string {
 }
 
 function validateSharedFilters(f: Filters): string {
+  if (conflictingRequirements(f.advanced || {})) return 'Criterion requirements conflict. Choose compatible requirements.'
   if (f.dateFrom && f.dateTo && f.dateFrom > f.dateTo) return 'The start date must be on or before the end date.'
   if ([f.metal, f.baseline].some(r => r && !validRange(r))) return 'Progress must be between 0 and 300, with minimum no greater than maximum.'
   return ''
 }
 
-function validateResponses({ query, filters }: Selection): string {
-  const length = filters.includeEmpty ? 0 : [...query].length
+function validateResponses({ query }: Selection): string {
+  const length = [...query].length
   if (length > MAX_QUERY_LENGTH) return `Use at most ${MAX_QUERY_LENGTH} characters.`
   if (length > 0 && length < MIN_QUERY_LENGTH) return `Type at least ${MIN_QUERY_LENGTH} characters, or clear the text to browse responses.`
   return ''
@@ -78,7 +80,8 @@ export function searchParams(selection: Selection, after = 0): URLSearchParams {
 }
 
 function addResponseParams(params: URLSearchParams, { query, filters: f }: Selection) {
-  params.set('q', f.includeEmpty ? '' : query)
+  params.set('q', query)
+  advancedParams(params, f)
   if (hasResponseScope(f)) {
     params.set('metal_level', Array.isArray(f.metalLevel) ? f.metalLevel.join(',') : f.metalLevel)
     params.set('baseline_level', Array.isArray(f.baselineLevel) ? f.baselineLevel.join(',') : f.baselineLevel)
@@ -167,7 +170,6 @@ function dateChips(f: Filters): FilterChip[] {
 
 function displayChips(f: Filters): FilterChip[] {
   const items: FilterChip[] = []
-  if (f.includeEmpty) items.push({ key: 'includeEmpty', label: 'Ignore justification' })
   if (f.projectsOnly && !f.conditions.length) items.push({ key: 'projectsOnly', label: 'Projects' })
   return items
 }

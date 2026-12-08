@@ -6,6 +6,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from default_counts import refresh_default_counts
 from project_query import STATUS_SCHEMA, insert_statuses
 
 
@@ -25,6 +26,7 @@ def index_statuses(database):
             if observed != expected:
                 raise ValueError("Recorded assessments and projects differ; run index-projects with the matching snapshot.")
             total = connection.execute("SELECT count(*) FROM criterion_statuses").fetchone()[0]
+            refresh_default_counts(connection)
         print(f"Indexed {total:,} recorded criterion statuses for {len(observed):,} projects.")
 
 

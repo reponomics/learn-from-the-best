@@ -2,6 +2,8 @@
 import { handleTabNavigation } from '../tab-keyboard'
 import { computed, nextTick, ref, watch } from 'vue'
 import { ElButton, ElCheckbox, ElDatePicker, ElRadioButton, ElRadioGroup, ElTabs, ElTabPane } from 'element-plus'
+import AdvancedFilters from './AdvancedFilters.vue'
+import { hasAdvanced } from '../advanced-filters'
 import ProgressFilter from './ProgressFilter.vue'
 import LookupField from './LookupField.vue'
 import CategoryFilter from './CategoryFilter.vue'
@@ -24,8 +26,8 @@ watch(() => [props.filters.criteria.length, props.filters.languages.length, prop
 const terms = ref({ criterion: '', language: '', project: '' })
 const answerStatuses: { value: RecordedStatus; label: string; id: string }[] = [
   { value: 'Met', label: 'Met', id: 'met' }, { value: 'Unmet', label: 'Unmet', id: 'unmet' },
-  { value: 'N/A', label: 'N/A', id: 'na' }, { value: '?', label: '? (unanswered)', id: 'unknown' },
-  { value: 'No status', label: 'No status recorded', id: 'none' },
+  { value: 'N/A', label: 'N/A', id: 'na' }, { value: '?', label: 'Unanswered', id: 'unknown' },
+  { value: 'No status', label: 'No status', id: 'none' },
 ]
 function toggleStatus(status: RecordedStatus, checked: boolean) {
   patch({ statuses: checked ? [...props.filters.statuses, status] : props.filters.statuses.filter(value => value !== status) })
@@ -104,41 +106,41 @@ function language(label: string) {
       <span>Project group</span>
       <SelectionChip :label="responseGroupLabel(filters.responseGroup)" remove-label="Remove project group" remove-test-id="filter-response-group-remove" @remove="patch({ responseGroup: null })" />
     </div>
-    <div class="filter-toolbar">
-      <slot name="controls" />
-      <div class="filter-actions">
-        <span class="group-action"><ElButton
-            v-if="groupValues[active]"
-            :data-testid="`filter-${groupIds[active]}-clear`"
-            text
-            class="text-button"
-            :aria-label="`Clear ${groups[active]?.toLowerCase()}`"
-            :title="`Clear ${groups[active]?.toLowerCase()}`"
-            @click="clearGroup(active)"><span class="action-label">Clear</span><svg class="action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path
-                d="m5 5 10 10M15 5 5 15"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-              /></svg></ElButton></span>
-        <span class="all-action"><ElButton
-            v-if="groupValues.some(Boolean) || filters.conditions.length || filters.responseGroup"
-            data-testid="filters-clear-all"
-            text
-            class="text-button"
-            aria-label="Clear all filters"
-            title="Clear all filters"
-            @click="emit('clear-filters')"><span class="action-label">Clear all</span><svg class="action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path
-                d="M4 7a6 6 0 1 1 0 6M4 3v4h4"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              /></svg></ElButton></span>
-      </div>
-    </div>
     <div class="filter-content">
+      <div class="filter-toolbar">
+
+        <div class="filter-actions">
+          <span class="group-action"><ElButton
+              :disabled="!groupValues[active]"
+              :data-testid="`filter-${groupIds[active]}-clear`"
+              text
+              class="text-button"
+              :aria-label="`Clear ${groups[active]?.toLowerCase()}`"
+              :title="`Clear ${groups[active]?.toLowerCase()}`"
+              @click="clearGroup(active)"><span class="action-label">Clear</span><svg class="action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path
+                  d="m5 5 10 10M15 5 5 15"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                /></svg></ElButton></span>
+          <span class="all-action"><ElButton
+              :disabled="!(groupValues.some(Boolean) || filters.conditions.length || filters.responseGroup || hasAdvanced(filters))"
+              data-testid="filters-clear-all"
+              text
+              class="text-button"
+              aria-label="Clear all filters"
+              title="Clear all filters"
+              @click="emit('clear-filters')"><span class="action-label">Clear all</span><svg class="action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path
+                  d="M4 7a6 6 0 1 1 0 6M4 3v4h4"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                /></svg></ElButton></span>
+        </div>
+      </div>
       <span class="filter-icon" title="Narrow by"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <path
             d="M3 4h14l-5.5 6.5V16l-3-1.5v-4L3 4Z"
@@ -249,8 +251,6 @@ function language(label: string) {
                 <div class="radio-row" role="group" aria-label="Answer status">
                   <ElCheckbox v-for="status in answerStatuses" :key="status.value" :data-testid="`filter-status-${status.id}`" :model-value="filters.statuses.includes(status.value)" @update:model-value="toggleStatus(status.value, Boolean($event))">{{ status.label }}</ElCheckbox>
                 </div>
-                <p class="control-note">{{ filters.statuses.length ? 'Match any selected status.' : 'All answer statuses. Select one or more to narrow the results.' }}</p>
-                <p v-if="!filters.includeEmpty" class="status-empty-note">To include answers without text, switch to All responses.</p>
               </template>
             </div>
             <div v-else-if="index === 4" class="lookup-panel">
@@ -346,20 +346,21 @@ function language(label: string) {
         </ElTabPane>
       </ElTabs>
     </div>
+    <AdvancedFilters v-if="!matching" :filters="filters" @update:filters="emit('update:filters', $event)" />
   </div>
 </template>
 <style scoped>
-.inline-filters { --filter-label-width: 88px; --filter-row-gap: var(--space-3); --filter-panel-height: 144px; margin-top: var(--space-2); font: var(--type-control); }
+.inline-filters { --filter-label-width: 88px; --filter-row-gap: var(--space-3); --filter-panel-height: 96px; position: relative; margin-top: var(--space-2); font: var(--type-control); }
 .response-group-context { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); color: var(--rr-muted); font: var(--type-caption); }
 .response-group-context .selection-chip { justify-self: start; }
 .response-group-context :deep(.selection-chip-label) { white-space: normal; overflow-wrap: anywhere; }
-.filter-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 32px; margin-bottom: var(--space-4); }
+.filter-toolbar { position: absolute; top: 0; right: 0; z-index: 1; display: flex; align-items: center; height: 44px; }
 .filter-content { position: relative; }
 .filter-icon { position: absolute; left: 0; top: 13px; display: flex; color: var(--rr-muted); }
 .filter-icon svg { width: 18px; height: 18px; }
 .filter-tabs { min-width: 0; }
-.filter-tabs :deep(.el-tabs__header) { margin: 0 0 0 30px; }
-.filter-tabs :deep(.el-tabs__item) { height: 44px; padding-inline: 14px; font-weight: 400; color: var(--rr-muted); }
+.filter-tabs :deep(.el-tabs__header) { margin: 0 76px 0 26px; }
+.filter-tabs :deep(.el-tabs__item) { height: 44px; font-weight: 400; color: var(--rr-muted); }
 .filter-tabs :deep(.el-tabs__item:hover) { color: var(--rr-accent); background: var(--el-color-primary-light-9); }
 .filter-tabs :deep(.el-tabs__item.is-active) { color: var(--rr-ink); font-weight: var(--weight-strong); }
 .filter-tabs :deep(.el-tabs__active-bar) { height: 2px; background: var(--rr-accent); }
@@ -367,20 +368,23 @@ function language(label: string) {
 .filter-tabs :deep(.el-tabs__item span[data-testid]) { display: inline-flex; align-items: center; gap: 5px; }
 .filter-set-description { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .set-dot { color: var(--rr-accent); font-size: 8px; }
-.text-button { padding: 0; border: 0; background: none; color: var(--rr-accent); font: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.filter-actions { margin-left: auto; display: flex; align-items: center; min-height: 1lh; gap: var(--space-3); white-space: nowrap; }
-.group-action { width: 5ch; min-height: 1lh; }
-.all-action { width: 9ch; min-height: 1lh; }
+.text-button { border: 0; background: none; color: var(--rr-accent); font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.filter-actions { margin-left: auto; display: flex; align-items: center; min-height: 1lh; gap: 0; white-space: nowrap; }
+.filter-actions > span { width: 36px; }
+.filter-actions .el-button { width: 36px; height: 36px; padding: 0; }
+.action-label { display: none; }
 /* Reserve a steady minimum while allowing expanded content to grow. */
 .filter-panel { display: grid; align-content: start; min-height: var(--filter-panel-height); padding: var(--space-3) var(--space-1) var(--space-1); outline-offset: 3px; }
 .radio-row { display: flex; gap: var(--space-2) var(--space-4); flex-wrap: wrap; }
 .radio-row :deep(.el-checkbox) { margin-right: 0; height: 32px; }
 .series-fields, .score-rows, .lookup-panel, .date-panel, .status-panel { display: grid; gap: var(--space-2); }
+@media (min-width: 700px) {
+  .score-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-6); }
+}
 .series-row { display: grid; grid-template-columns: var(--filter-label-width) minmax(0, 1fr); align-items: start; gap: var(--filter-row-gap); }
 .series-row .radio-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 22rem; }
-.series-choice.el-button { justify-self: start; padding: 0; border: 0; background: none; color: var(--rr-ink); font: var(--type-label); }
+.series-choice.el-button { justify-self: start; border: 0; background: none; color: var(--rr-ink); font: var(--type-label); }
 .series-choice:hover { text-decoration: underline; text-underline-offset: 3px; }
-.status-empty-note { margin: 0; font: var(--type-caption); color: var(--rr-muted); }
 .control-note, .scope-note { margin: 0; font: var(--type-helper); color: var(--rr-muted); }
 .scope-note { max-width: 550px; }
 .lookup-panel { min-width: 0; gap: var(--space-2); }
@@ -390,42 +394,29 @@ function language(label: string) {
 .date-panel { gap: var(--space-2); }
 .date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 440px; gap: var(--space-4); }
 .date-fields :deep(.el-date-editor) { width: 100%; min-width: 0; }
-.action-icon { display: none; }
-@media (max-width: 760px) {
-  .action-label { display: none; }
-  .action-icon { display: block; width: 18px; height: 18px; }
-  .filter-actions > span { width: 40px; }
-  .filter-actions .el-button { width: 40px; height: 32px; padding: 0; text-decoration: none; }
-  .filter-actions { gap: 0; }
-}
+.action-icon { display: block; width: 18px; height: 18px; }
 @media (max-width: 640px) {
   .filter-panel { align-content: start; }
+  .status-panel .radio-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .criterion-fields { grid-template-columns: minmax(0, 1fr); }
-  .inline-filters { --filter-row-gap: var(--space-2); --filter-panel-height: 144px; }
+  .inline-filters { --filter-row-gap: var(--space-2); --filter-panel-height: 96px; }
   .date-fields { gap: var(--space-2); }
   .radio-row { gap: var(--space-2) var(--space-4); }
   .series-row { align-items: center; }
   .series-row .radio-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); }
   .series-row :deep(.el-checkbox__label) { padding-left: 5px; font-size: 13px; }
 }
-@media (max-width: 480px) {
-  .inline-filters { --filter-panel-height: 184px; }
-}
 @media (max-width: 360px) {
-  .date-fields { grid-template-columns: minmax(0, 1fr); }
-  .series-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
-  .series-choice { font: var(--type-caption); }
-  .series-choice { font-weight: var(--weight-strong); }
+  .series-row { grid-template-columns: 64px minmax(0, 1fr); }
+  .series-row :deep(.el-checkbox) { flex-direction: column; justify-content: center; gap: var(--space-1); height: 44px; }
+  .series-row :deep(.el-checkbox__label) { padding-left: 0; line-height: 1.2; }
+  .series-choice { font: var(--type-caption); font-weight: var(--weight-strong); }
 }
 @media (pointer: coarse) {
-  .inline-filters { --filter-panel-height: 144px; }
-  .filter-actions > span { min-height: 44px; }
+  .inline-filters { --filter-panel-height: 96px; }
+  .filter-actions > span { width: 44px; min-height: 44px; }
+  .filter-actions .el-button { width: 44px; min-height: 44px; }
+  .filter-tabs :deep(.el-tabs__header) { margin-right: 92px; }
   .radio-row :deep(.el-checkbox), .language-chips > .el-button { min-height: 44px; }
-}
-@media (pointer: coarse) and (max-width: 480px) {
-  .inline-filters { --filter-panel-height: 184px; }
-}
-@media (pointer: coarse) and (max-width: 360px) {
-  .inline-filters { --filter-panel-height: 216px; }
 }
 </style>

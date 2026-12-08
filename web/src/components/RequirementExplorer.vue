@@ -100,7 +100,7 @@ function download() {
 <style scoped>
 .explorer-heading { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); margin-bottom: var(--space-5); }
 h3 { margin: 0; font: var(--type-title); }
-.explorer-heading .el-button { flex-shrink: 0; padding-inline: 0; font: var(--type-caption); }
+.explorer-heading .el-button { flex-shrink: 0; font: var(--type-caption); }
 .findings-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); padding: var(--space-4); background: var(--rr-blue-50); border: 1px solid var(--rr-line); }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { font: var(--type-control); margin-bottom: var(--space-2); }

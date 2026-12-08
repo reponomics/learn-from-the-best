@@ -88,3 +88,40 @@ it('settles rapid clicks in the latest requested state', async () => {
   expect(wrapper.emitted('update:open')).toEqual([[true], [false]])
   wrapper.unmount()
 })
+
+it('opens and closes immediately when animation is disabled', async () => {
+  const wrapper = mount(AnimatedDisclosure, { props: { label: 'Advanced filters', animated: false } })
+  const element = wrapper.get('details').element as HTMLDetailsElement
+  const summary = wrapper.get('summary').element as HTMLElement
+  const animate = vi.fn<Element['animate']>()
+  element.animate = animate
+  summary.click()
+  expect(element.open).toBe(true)
+  summary.click()
+  expect(element.open).toBe(false)
+  await nextTick()
+  expect(animate).not.toHaveBeenCalled()
+  expect(element.style.overflow).toBe('')
+  expect(wrapper.emitted('update:open')).toEqual([[true], [false]])
+  wrapper.unmount()
+})
+
+it('exposes summary focus and preserves native toggle state for immediate disclosures', async () => {
+  const wrapper = mount(AnimatedDisclosure, {
+    attachTo: document.body,
+    props: { label: 'Advanced filters', animated: false },
+    slots: { summary: '<span>Advanced filters</span>' },
+  })
+  const element = wrapper.get('details').element as HTMLDetailsElement
+  wrapper.vm.focus()
+  expect(document.activeElement).toBe(wrapper.get('summary').element)
+  // jsdom does not implement summary keyboard activation; exercise its native
+  // toggle event contract without introducing a separate keyboard handler.
+  element.open = true
+  await wrapper.trigger('toggle')
+  await wrapper.trigger('toggle')
+  element.open = false
+  await wrapper.trigger('toggle')
+  expect(wrapper.emitted('update:open')).toEqual([[true], [false]])
+  wrapper.unmount()
+})

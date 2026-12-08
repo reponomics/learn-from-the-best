@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_index import insert_project
+from default_counts import read_default_counts
 from index_statuses import index_statuses
 from project_query import parse_conditions, project_count, project_search
 from search_core import INDEX_SCHEMA, SCHEMA
@@ -142,6 +143,21 @@ class ProjectQueryTests(unittest.TestCase):
 
 
 class StatusMigrationTests(unittest.TestCase):
+    def test_status_rebuild_refreshes_prepared_counts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "search.sqlite"
+            with sqlite3.connect(database) as connection:
+                populate(connection)
+                original = read_default_counts(connection)
+                connection.execute("UPDATE project_assessments SET statuses=? WHERE project_id=5",
+                                   (json.dumps({"test_policy": "Met"}),))
+            index_statuses(database)
+            with sqlite3.connect(database) as connection:
+                prepared = read_default_counts(connection)
+            self.assertEqual(prepared[False], original[False])
+            self.assertEqual(prepared[True], {"total": original[True]["total"] + 1,
+                                              "projects_total": original[True]["projects_total"] + 1})
+
     def test_repeatable_migration_and_coverage_rollback(self):
         with tempfile.TemporaryDirectory() as directory:
             database = Path(directory) / "search.sqlite"
