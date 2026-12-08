@@ -4,7 +4,16 @@ import { defaults, hasFilters, searchParams, validate } from './search'
 import { readSharedSearch, sharedSearchHash } from './search-sharing'
 import type { AdvancedFilters } from './types'
 
+const expectedRequirementPairs = [
+  ['na_allowed', 'na_justification_required'],
+  ['met_justification_required', 'met_url_required'],
+] as const
+
 describe('advanced response filters', () => {
+  it('defines both criterion implications in the broader-to-stronger direction', () => {
+    expect(requirementPairs).toEqual(expectedRequirementPairs)
+  })
+
   it.each<AdvancedFilters>([
     { justification_present: 'no' }, { justification_present: 'yes' },
     { justification_present: 'yes', justification_length: 'no' },
@@ -49,7 +58,7 @@ describe('advanced response filters', () => {
 })
 
 // All nine prior pairs and all six edits: the latest choice wins and no reverse implication is invented.
-describe.each(requirementPairs)('%s / %s requirement relations', (broader, stronger) => {
+describe.each(expectedRequirementPairs)('%s / %s requirement relations', (broader, stronger) => {
   const choices = ['any', 'yes', 'no'] as const
   for (const b of choices) for (const s of choices) {
     for (const key of [broader, stronger]) for (const value of choices) {

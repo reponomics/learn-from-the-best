@@ -20,4 +20,35 @@ describe('YesNoToggle', () => {
     expect(wrapper.get('[data-value="yes"]').attributes('aria-pressed')).toBe('true')
     expect(wrapper.get('[data-value="no"]').attributes('aria-pressed')).toBe('false')
   })
+
+  it('describes selecting and clearing each choice while preserving the group label', async () => {
+    const wrapper = mount(YesNoToggle, { attrs: { 'aria-labelledby': 'filter-question' } })
+    expect(wrapper.attributes('aria-labelledby')).toBe('filter-question')
+    const yes = wrapper.get('[data-value="yes"]'), no = wrapper.get('[data-value="no"]')
+    expect(yes.text()).toBe('Yes')
+    expect(no.text()).toBe('No')
+    expect(yes.attributes('title')).toBe('Select Yes')
+    expect(no.attributes('title')).toBe('Select No')
+    await wrapper.setProps({ modelValue: 'yes' })
+    expect(yes.attributes('title')).toBe('Clear Yes filter')
+    expect(no.attributes('title')).toBe('Select No')
+    await wrapper.setProps({ modelValue: 'no' })
+    expect(yes.attributes('title')).toBe('Select Yes')
+    expect(no.attributes('title')).toBe('Clear No filter')
+  })
+
+  it.each(['any', 'yes', 'no'] as const)('disables both native controls without emitting for %s', async modelValue => {
+    const wrapper = mount(YesNoToggle, { props: { modelValue, disabled: true } })
+    for (const button of wrapper.findAll('button')) {
+      expect(button.element.disabled).toBe(true)
+      button.element.click()
+      await button.trigger('click')
+    }
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    await wrapper.setProps({ disabled: false })
+    const yes = wrapper.get('button[data-value="yes"]')
+    expect((yes.element as HTMLButtonElement).disabled).toBe(false)
+    await yes.trigger('click')
+    expect(wrapper.emitted('update:modelValue')).toEqual([[modelValue === 'yes' ? 'any' : 'yes']])
+  })
 })

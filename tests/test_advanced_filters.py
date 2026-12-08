@@ -104,3 +104,74 @@ class AdvancedFilterTests(unittest.TestCase):
         for values in ((), (1,) * 7, [None] * 7):
             with self.assertRaises(ValueError):
                 validate_advanced_filters(values)
+
+
+class MixedResponseCountTests(unittest.TestCase):
+    def setUp(self):
+        self.connection = sqlite3.connect(":memory:")
+        self.connection.row_factory = sqlite3.Row
+        self.addCleanup(self.connection.close)
+        self.connection.executescript(SCHEMA)
+        # Project 2 has only URLs, so every negative text predicate excludes it.
+        # Fields without a status exercise populated responses absent from criterion_statuses.
+        records = [
+            {"id": 1, "empty_a_status": "Met", "empty_a_justification": "",
+             "empty_b_status": "Unmet", "empty_b_justification": " ",
+             "short_status": "Met", "short_justification": "abcd",
+             "long_status": "Met", "long_justification": "No link here",
+             "linked_status": "Met", "linked_justification": "https://example.org",
+             "orphan_short_justification": "abc", "orphan_long_justification": "Evidence without link",
+             "orphan_link_justification": "https://example.org"},
+            {"id": 2, "linked_status": "Met", "linked_justification": "https://example.org",
+             "orphan_link_justification": "https://example.org"},
+            {"id": 3, "empty_status": "?", "empty_justification": "",
+             "short_status": "Met", "short_justification": "a",
+             "long_status": "Met", "long_justification": "No URL in this answer",
+             "orphan_short_justification": "ab"},
+        ]
+        for record in records:
+            insert_project(self.connection, record)
+        self.connection.executescript(INDEX_SCHEMA)
+
+    def paged_keys(self, **filters):
+        keys, after = [], 0
+        for _ in range(20):
+            page = search(self.connection, "", limit=2, after=after, include_empty=True, **filters)
+            keys.extend((row["project_id"], row["criterion"]) for row in page["rows"])
+            if not page["has_more"]:
+                self.assertEqual(len(keys), len(set(keys)), "Pagination must not repeat a response")
+                return sorted(keys)
+            self.assertGreater(page["next_after"], after)
+            after = page["next_after"]
+        self.fail("Pagination did not terminate for the small fixture")
+
+    def test_negative_filters_count_responses_and_distinct_projects(self):
+        empty = [(1, "empty_a"), (1, "empty_b"), (3, "empty")]
+        short = [*empty, (1, "short"), (1, "orphan_short"), (3, "short"), (3, "orphan_short")]
+        without_urls = [*short, (1, "long"), (1, "orphan_long"), (3, "long")]
+        cases = [
+            ("justification_present=0", None, empty, 3),
+            ("justification_length=0", None, short, 7),
+            ("justification_url=0", None, without_urls, 10),
+            ("justification_length=0&justification_url=0", None, short, 7),
+            ("justification_url=0", ("No status",),
+             [(1, "orphan_short"), (1, "orphan_long"), (3, "orphan_short")], 3),
+            ("justification_url=0", ("Met",),
+             [(1, "empty_a"), (1, "short"), (1, "long"), (3, "short"), (3, "long")], 5),
+        ]
+        for flags, statuses, expected, total in cases:
+            filters = {"advanced": parse_advanced_filters(flags), "statuses": statuses}
+            with self.subTest(flags=flags, statuses=statuses):
+                self.assertEqual(self.paged_keys(**filters), sorted(expected))
+                self.assertEqual(count_summary(self.connection, "", include_empty=True, **filters),
+                                 {"total": total, "projects_total": 2})
+                self.assertEqual(count_matches(self.connection, "", include_empty=True, **filters), total)
+                self.assertEqual(count_matches(self.connection, "", include_empty=True,
+                                               distinct_projects=True, **filters), 2)
+                for project_id in (1, 2, 3):
+                    project_keys = sorted(key for key in expected if key[0] == project_id)
+                    for selection in (project_id, (project_id,)):
+                        self.assertEqual(self.paged_keys(project_id=selection, **filters), project_keys)
+                        self.assertEqual(count_summary(self.connection, "", project_id=selection,
+                                                       include_empty=True, **filters),
+                                         {"total": len(project_keys), "projects_total": int(bool(project_keys))})

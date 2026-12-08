@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onUpdated, ref } from 'vue'
 
-defineProps<{ label?: string }>()
+const props = withDefaults(defineProps<{ label?: string; animated?: boolean }>(), { animated: true })
 const emit = defineEmits<{ 'update:open': [boolean] }>()
 const open = ref(false)
 const details = ref<HTMLDetailsElement>()
 const summary = ref<HTMLElement>()
 const content = ref<HTMLElement>()
+defineExpose({ focus: () => summary.value?.focus() })
 let animation: Animation | undefined
 let motionPending = false
 let motionRevision = 0
@@ -29,7 +30,7 @@ function animateHeight(from: number) {
   const element = details.value
   if (!element || !summary.value || !content.value) return
   cancelAnimation()
-  if (!element.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  if (!props.animated || !element.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     finishMotion()
     return
   }
@@ -50,11 +51,16 @@ async function expandOrCollapse() {
   const from = element.getBoundingClientRect().height
   const revision = ++motionRevision
   open.value = !open.value
-  motionPending = true
   cancelAnimation()
+  emit('update:open', open.value)
+  if (!props.animated) {
+    motionPending = false
+    finishMotion()
+    return
+  }
+  motionPending = true
   // Native content stays visible until the closing animation finishes.
   element.open = true
-  emit('update:open', open.value)
   await nextTick()
   if (revision !== motionRevision) return
   motionPending = false
