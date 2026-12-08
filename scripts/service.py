@@ -98,10 +98,24 @@ class SearchApplication:
         with closing(self.connection()) as connection:
             validate_catalog(connection)
         self.health_response("")  # Fail startup if the artifact is missing or incompatible.
+        self.default_count_cache = self.load_default_counts()
+
+    def load_default_counts(self):
+        """Pin both browse totals before accepting requests for this fixed snapshot."""
+        counts = {}
+        for include_empty in (False, True):
+            with closing(self.connection()) as connection:
+                total = count_summary(connection, "", include_empty=include_empty)
+            # Both spellings select all badge levels and have identical totals.
+            for series_levels in (None, ("all", "all")):
+                key = ("", None, None, include_empty, None, None, "all", None, None,
+                       None, None, series_levels, None, None, None)
+                counts[key] = total
+        return counts
 
     def connection(self):
         connection = connect_database(self.database)
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 10
         connection.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
         return connection
 
@@ -132,6 +146,8 @@ class SearchApplication:
                           project_id=project_id, include_empty=include_empty, tiered_range=tiered_range, date_filter=date_filter, language=language, category=category, statuses=statuses, project_group=project_group, **track_filters)
 
     def cached_count(self, key):
+        if key in self.default_count_cache:
+            return self.default_count_cache[key]
         with self.cache_lock:
             value = self.count_cache.get(key)
             if value is not None:

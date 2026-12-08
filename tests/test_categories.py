@@ -99,7 +99,8 @@ class CategoryTests(unittest.TestCase):
         query = urlencode({"category": "Access Control", "include_empty": 1})
         self.assertEqual(self.app.count_response(query)["total"], 8)
         self.assertEqual(self.app.count_response("")["total"], 16)
-        self.assertEqual(len(self.app.count_cache), 2)
+        # The unfiltered total is pinned separately; only the category uses LRU space.
+        self.assertEqual(len(self.app.count_cache), 1)
         self.assertEqual(self.app.count_response(query)["projects_total"], 4)
         pairs, after = [], 0
         while True:
