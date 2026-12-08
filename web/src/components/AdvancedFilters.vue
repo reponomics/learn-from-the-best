@@ -84,8 +84,8 @@ function clear() { emit('update:filters', { ...props.filters, advanced: {} }) }
 
 <style scoped>
 .advanced-filters { margin-top: var(--space-2); border-top: 1px solid var(--rr-line); }
-.advanced-header { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 44px; padding: var(--space-2) 28px var(--space-2) 0; }
-.advanced-toggle.el-button { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0 var(--space-1); justify-content: flex-end; color: var(--rr-muted); border-radius: 0; }
+.advanced-header { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 44px; padding: var(--space-2) calc(20px + var(--control-inset)) var(--space-2) var(--control-inset); }
+.advanced-toggle.el-button { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0 var(--control-inset); justify-content: flex-end; color: var(--rr-muted); border-radius: 0; }
 .advanced-toggle.el-button:focus-visible { outline: 2px solid var(--rr-accent); outline-offset: 2px; }
 .disclosure-arrow { width: 16px; height: 16px; }
 .disclosure-arrow.expanded { transform: rotate(90deg); }
@@ -104,7 +104,7 @@ legend { padding: 0; margin-bottom: var(--space-2); color: var(--rr-muted); font
 .justification-question.follow-up { margin-left: var(--space-3); padding-left: var(--space-3); border-left: 2px solid var(--rr-line); }
 .justification-question .el-radio-group { flex: none; }
 .justification-question :deep(.el-radio-button__inner) { padding: 9px 12px; }
-.clear-advanced.el-button { justify-self: start; padding: 0; height: auto; color: var(--rr-accent); font: var(--type-caption); text-decoration: underline; text-underline-offset: 3px; }
+.clear-advanced.el-button { justify-self: start; height: auto; color: var(--rr-accent); font: var(--type-caption); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 640px) {
   .requirement-grid { grid-template-columns: minmax(0, 1fr); }
   .advanced-pills { flex: 1 1 45%; }

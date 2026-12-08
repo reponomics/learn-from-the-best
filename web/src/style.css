@@ -29,6 +29,7 @@
   /* Compact 4px spacing scale: controls 8/12, panels 16, card gutters 24. */
   --space-half: 2px; --space-1: 4px; --space-2: 8px; --space-3: 12px;
   --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --control-inset: var(--space-2);
   --card-radius: 3px; --card-inset: var(--space-5); --radius-round: 50%;
   /* Semantic text roles; all families and rhythms are shared by components. */
   --weight-regular: 400; --weight-strong: 700;
@@ -90,7 +91,7 @@ svg { width: 1em; height: 1em; flex-shrink: 0; }
 .search-introduction .eyebrow { margin-bottom: var(--space-2); }
 .search-introduction > p { margin: 0; color: var(--rr-muted); font: var(--type-helper); }
 .search-examples { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); align-items: center; padding: var(--space-2) 0; font: var(--type-caption); color: var(--rr-muted); }
-.search-examples .el-button { --el-button-text-color: var(--rr-accent); height: 32px; padding: 0; font: var(--type-caption); color: var(--rr-accent); }
+.search-examples .el-button { --el-button-text-color: var(--rr-accent); height: 32px; font: var(--type-caption); color: var(--rr-accent); }
 .search-examples .el-button:hover { text-decoration: underline; }
 .workspace-panel { min-width: 0; }
 .about-launcher.el-button { font: var(--type-control); color: var(--rr-muted); }

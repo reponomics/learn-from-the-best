@@ -25,7 +25,7 @@ onBeforeUnmount(stopListening)
     @before-show="listen"
     @hide="stopListening"
   >
-    <button type="button" data-testid="response-attribution" class="attribution-trigger" aria-label="Attribution" :aria-description="credit" @click="tooltip?.onOpen()">
+    <button type="button" data-testid="response-attribution" class="attribution-trigger text-action" aria-label="Attribution" :aria-description="credit" @click="tooltip?.onOpen()">
       <span class="attribution-label">Attribution</span>
       <svg class="attribution-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5" /><path d="M10 9v5" stroke="currentColor" stroke-width="1.5" /><circle cx="10" cy="6" r="1" fill="currentColor" /></svg>
     </button>
@@ -33,7 +33,7 @@ onBeforeUnmount(stopListening)
 </template>
 
 <style scoped>
-.attribution-trigger { border: 0; padding: 4px 0; background: transparent; color: var(--rr-muted); font: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+.attribution-trigger { border: 0; background: transparent; color: var(--rr-muted); font: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .attribution-trigger:hover { color: var(--rr-accent); }
 .attribution-icon { display: none; }
 @media (max-width: 600px) {

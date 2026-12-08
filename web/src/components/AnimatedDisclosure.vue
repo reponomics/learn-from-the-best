@@ -90,7 +90,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .animated-disclosure { min-width: 0; display: flow-root; }
-summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 0 var(--space-3); align-items: baseline; font: var(--type-control); color: var(--rr-muted); overflow-wrap: anywhere; list-style: none; padding-bottom: var(--space-1); }
+summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 0 var(--space-3); align-items: baseline; font: var(--type-control); color: var(--rr-muted); overflow-wrap: anywhere; list-style: none; padding: var(--space-1) var(--control-inset); }
 summary::-webkit-details-marker { display: none; }
 summary::before { content: '▸'; color: var(--rr-accent); }
 details[open] > summary::before { content: '▾'; }
