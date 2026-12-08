@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from 'vue'
-import { ElButton, ElOption, ElRadioButton, ElRadioGroup, ElSelect, type ButtonInstance } from 'element-plus'
+import { ElButton, ElOption, ElSelect, type ButtonInstance } from 'element-plus'
 import { changeAdvanced } from '../advanced-filters'
 import type { AdvancedFilters as AdvancedFilterValues, Filters, TriState } from '../types'
 
@@ -12,6 +12,7 @@ const panelId = useId()
 const options: { value: TriState; label: string }[] = [
   { value: 'any', label: 'Any' }, { value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' },
 ]
+const toggleOptions = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] as const
 const requirements = [
   { key: 'na_allowed', label: 'N/A allowed', short: 'N/A allowed' },
   { key: 'na_justification_required', label: 'Justification required for N/A', short: 'N/A justification' },
@@ -84,9 +85,9 @@ function clear() { emit('update:filters', { ...props.filters, advanced: {} }) }
           <div class="justification-questions">
             <div v-for="(question, index) in visibleQuestions" :key="question.key" class="justification-question" :class="{ 'follow-up': index > 0 }" :style="{ '--question-depth': index }">
               <span :id="`advanced-label-${question.key}`">{{ question.label }}</span>
-              <ElRadioGroup :data-testid="`advanced-${question.key}`" :model-value="values[question.key] || 'any'" :aria-labelledby="`advanced-label-${question.key}`" @update:model-value="change(question.key, $event as TriState)">
-                <ElRadioButton v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</ElRadioButton>
-              </ElRadioGroup>
+              <div class="justification-toggles" role="group" :data-testid="`advanced-${question.key}`" :aria-labelledby="`advanced-label-${question.key}`">
+                <ElButton v-for="option in toggleOptions" :key="option.value" class="justification-toggle" :data-value="option.value" :aria-pressed="values[question.key] === option.value" @click="change(question.key, values[question.key] === option.value ? 'any' : option.value)">{{ option.label }}</ElButton>
+              </div>
             </div>
           </div>
         </fieldset>
@@ -119,8 +120,15 @@ legend { padding: 0; margin-bottom: var(--space-2); color: var(--rr-muted); font
 .justification-questions { display: grid; gap: var(--space-2); }
 .justification-question { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); max-width: 440px; }
 .justification-question.follow-up { margin-left: calc(var(--question-depth) * var(--space-3)); padding-left: var(--space-3); border-left: 2px solid var(--rr-line); }
-.justification-question .el-radio-group { flex: none; }
-.justification-question :deep(.el-radio-button__inner) { padding: 9px 12px; }
+.justification-toggles { display: flex; flex: none; gap: var(--space-1); padding: var(--space-1); border-radius: var(--el-border-radius-base); background: var(--rr-sunk); }
+.justification-toggle.el-button { min-width: 48px; margin: 0; padding: 9px 12px; box-shadow: 0 2px 0 var(--rr-line); }
+.justification-toggle.el-button[aria-pressed="true"] { color: var(--rr-surface); background: var(--rr-accent); border-color: var(--rr-accent); box-shadow: inset 0 2px 3px rgb(0 0 0 / 20%); transform: translateY(1px); }
+.justification-toggle.el-button:active { transform: translateY(2px); box-shadow: inset 0 1px 2px rgb(0 0 0 / 20%); }
+@media (hover: hover) {
+  .justification-toggle.el-button[aria-pressed="false"]:hover { transform: translateY(-1px); border-color: var(--rr-accent); }
+  .justification-toggle.el-button[aria-pressed="true"]:hover { background: var(--rr-accent-hover); }
+  .justification-toggle.el-button:active { transform: translateY(2px); }
+}
 .clear-advanced.el-button { justify-self: start; height: auto; color: var(--rr-accent); font: var(--type-caption); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 640px) {
   .requirement-grid { grid-template-columns: minmax(0, 1fr); }
@@ -129,7 +137,7 @@ legend { padding: 0; margin-bottom: var(--space-2); color: var(--rr-muted); font
   .justification-question { align-items: start; flex-direction: column; }
 }
 @media (pointer: coarse) {
-  .justification-question :deep(.el-radio-button__inner) { min-height: 44px; display: flex; align-items: center; }
+  .justification-toggle.el-button { min-height: 44px; }
   .clear-advanced.el-button, .advanced-pill.el-button { min-height: 44px; }
 }
 </style>

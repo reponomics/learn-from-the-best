@@ -29,7 +29,7 @@ Has justification?               Yes / No
     If Yes: Contains URL-like text? Yes / No
 ```
 
-Each question can be left unconstrained (**Any**). Selecting Yes reveals the next question without selecting an answer for it. Changing a parent to No or Any clears and hides its follow-up questions.
+Each question has two toggle buttons, **Yes / No**. Clicking the selected button releases it; neither selected means unconstrained. Selecting the other button switches the answer. Selecting Yes reveals the next question without selecting an answer for it; switching a parent to No or releasing it clears and hides its follow-ups. Selected buttons appear pressed in, with immediate hover and press feedback.
 
 | Selection | Matches |
 | --- | --- |

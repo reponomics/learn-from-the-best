@@ -10,13 +10,27 @@ function start(advanced: AdvancedFilterValues = {}) {
   return mount(AdvancedFilters, { props: { filters: { ...defaults(), advanced } } })
 }
 async function select(wrapper: ReturnType<typeof start>, field: string, value: string) {
-  await wrapper.get(`[data-testid="advanced-${field}"] input[value="${value}"]`).setValue()
+  await wrapper.get(`[data-testid="advanced-${field}"] button[data-value="${value}"]`).trigger('click')
   const filters = wrapper.emitted('update:filters')!.at(-1)![0] as Filters
   await wrapper.setProps({ filters })
   return filters
 }
 
 describe('advanced filter controls', () => {
+  it.each(['justification_present', 'justification_length', 'justification_url'] as const)('toggles and switches %s with neither button selected for an unconstrained answer', async field => {
+    const wrapper = start(field === 'justification_present' ? {} : field === 'justification_length' ? { justification_present: 'yes' } : { justification_present: 'yes', justification_length: 'yes' })
+    const group = wrapper.get(`[data-testid="advanced-${field}"]`)
+    expect(group.attributes('role')).toBe('group')
+    expect(group.findAll('button')).toHaveLength(2)
+    expect(group.findAll('[aria-pressed="true"]')).toHaveLength(0)
+    for (const [click, selected] of [['yes', 'yes'], ['yes', undefined], ['no', 'no'], ['no', undefined], ['yes', 'yes'], ['no', 'no'], ['yes', 'yes']] as const) {
+      const filters = await select(wrapper, field, click)
+      expect(filters.advanced?.[field]).toBe(selected)
+      expect(group.findAll('[aria-pressed="true"]')).toHaveLength(selected ? 1 : 0)
+      if (selected) expect(group.get(`[data-value="${selected}"]`).attributes('aria-pressed')).toBe('true')
+    }
+  })
+
   it('starts collapsed with neutral criterion controls and only the first justification question', async () => {
     const wrapper = start()
     expect(wrapper.get('[data-testid="advanced-toggle"]').attributes('aria-expanded')).toBe('false')
@@ -57,9 +71,9 @@ describe('advanced filter controls', () => {
   it('reveals neutral follow-ups and clears descendants when their parent changes', async () => {
     const wrapper = start()
     await select(wrapper, 'justification_present', 'yes')
-    expect(wrapper.get('[data-testid="advanced-justification_length"] input[value="any"]').element).toHaveProperty('checked', true)
+    expect(wrapper.findAll('[data-testid="advanced-justification_length"] [aria-pressed="true"]')).toHaveLength(0)
     await select(wrapper, 'justification_length', 'yes')
-    expect(wrapper.get('[data-testid="advanced-justification_url"] input[value="any"]').element).toHaveProperty('checked', true)
+    expect(wrapper.findAll('[data-testid="advanced-justification_url"] [aria-pressed="true"]')).toHaveLength(0)
     await select(wrapper, 'justification_url', 'no')
     expect(wrapper.get('[data-testid="advanced-pill-justification_length"]').text()).toBe('5+ ✓')
     expect(wrapper.get('[data-testid="advanced-pill-justification_url"]').attributes('aria-label')).toBe('Remove Contains URL-like text: No')
@@ -69,14 +83,14 @@ describe('advanced filter controls', () => {
     const empty = await select(wrapper, 'justification_present', 'no')
     expect(empty.advanced).toEqual({ justification_present: 'no' })
     expect(wrapper.find('[data-testid="advanced-justification_length"]').exists()).toBe(false)
-    await select(wrapper, 'justification_present', 'any')
+    await select(wrapper, 'justification_present', 'no')
     expect(wrapper.find('[data-testid="advanced-filter-pills"]').exists()).toBe(false)
   })
 
   it('preserves criterion filters and other filters while changing justification or clearing advanced controls', async () => {
     const wrapper = start({ met_url_required: 'yes', justification_present: 'yes', justification_length: 'yes', justification_url: 'yes' })
     await wrapper.setProps({ filters: { ...wrapper.props('filters'), statuses: ['Met'] } })
-    const neutral = await select(wrapper, 'justification_length', 'any')
+    const neutral = await select(wrapper, 'justification_length', 'yes')
     expect(neutral.advanced).toEqual({ met_justification_required: 'yes', met_url_required: 'yes', justification_present: 'yes' })
     expect(neutral.statuses).toEqual(['Met'])
     expect(wrapper.get('[data-testid="advanced-pill-met_url_required"]').attributes('aria-label')).toBe('Remove URL required for Met: Yes')
