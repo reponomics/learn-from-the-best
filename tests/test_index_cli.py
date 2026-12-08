@@ -40,8 +40,8 @@ class IndexCommandTests(unittest.TestCase):
             connection.executescript("""
                 CREATE TABLE projects (id INTEGER PRIMARY KEY);
                 INSERT INTO projects VALUES (7), (12);
-                CREATE TABLE justifications (id INTEGER PRIMARY KEY, project_id INTEGER);
-                INSERT INTO justifications VALUES (1, 7), (2, 12);
+                CREATE TABLE justifications (id INTEGER PRIMARY KEY, project_id INTEGER, criterion TEXT);
+                INSERT INTO justifications VALUES (1, 7, 'test'), (2, 12, 'test');
             """)
 
     def run_cli(self, name, arguments):
@@ -79,6 +79,8 @@ class IndexCommandTests(unittest.TestCase):
             self.assertEqual(self.rows("SELECT * FROM criterion_statuses ORDER BY project_id,criterion"),
                              [(7, "OSPS-AC-01.01", "Unmet"), (7, "test", "Met"),
                               (12, "OSPS-AC-01.01", "?"), (12, "test", "No status")])
+            self.assertEqual(self.rows("SELECT * FROM default_search_counts ORDER BY include_empty"),
+                             [(0, 2, 2), (1, 4, 2)])
             self.assertEqual(self.rows("SELECT * FROM project_progress ORDER BY project_id"), [(7, 250), (12, None)])
             self.assertEqual(self.rows("SELECT * FROM baseline_progress ORDER BY project_id"),
                              [(7, 140, 100, 40, 0, 1), (12, None, None, None, None, 0)])

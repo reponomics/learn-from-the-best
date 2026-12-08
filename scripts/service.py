@@ -18,6 +18,7 @@ from coupling_findings import COUPLING_FINDINGS_PATH, CouplingFindings
 from criterion_catalog import category_options, matching_category_keys, parse_category_filter, validate_catalog
 from criterion_text import load_criteria
 from dataset_metadata import read_dataset_metadata
+from default_counts import read_default_counts
 from findings import FINDINGS_PATH, Findings, FindingsUnavailable
 from language_findings import LANGUAGE_FINDINGS_PATH, LanguageFindings
 from mapping_findings import MAPPING_FINDINGS_PATH, MappingFindings
@@ -103,11 +104,11 @@ class SearchApplication:
         self.default_count_cache = self.load_default_counts()
 
     def load_default_counts(self):
-        """Pin both browse totals before accepting requests for this fixed snapshot."""
+        """Pin prepared browse totals without executing aggregate queries at startup."""
+        with closing(self.connection()) as connection:
+            prepared = read_default_counts(connection)
         counts = {}
-        for include_empty in (False, True):
-            with closing(self.connection()) as connection:
-                total = count_summary(connection, "", include_empty=include_empty)
+        for include_empty, total in prepared.items():
             # Both spellings select all badge levels and have identical totals.
             for series_levels in (None, ("all", "all")):
                 key = ("", None, None, include_empty, None, None, "all", None, None,

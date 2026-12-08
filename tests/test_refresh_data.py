@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from dataset_metadata import read_dataset_metadata
+from default_counts import read_default_counts
 from refresh_data import PROJECT_TABLES, builder_fingerprint, file_sha256, refresh, validate_database
 
 
@@ -49,6 +50,41 @@ class RefreshTests(unittest.TestCase):
         with sqlite3.connect(self.database) as connection:
             self.assertEqual(connection.execute("SELECT count(*) FROM criterion_statuses").fetchone()[0], 1)
             self.assertEqual(connection.execute("SELECT language FROM project_languages").fetchone()[0], "python")
+            self.assertEqual(read_default_counts(connection), {
+                False: {"total": 1, "projects_total": 1}, True: {"total": 1, "projects_total": 1},
+            })
+
+    def test_invalid_prepared_counts_are_rejected_and_rebuilt_even_with_matching_checksum(self):
+        damages = [
+            "DROP TABLE default_search_counts",
+            "DELETE FROM default_search_counts WHERE include_empty=1",
+            "UPDATE default_search_counts SET total=99 WHERE include_empty=1",
+        ]
+        for damage in damages:
+            with self.subTest(damage=damage):
+                self.run_refresh()
+                with sqlite3.connect(self.database) as connection:
+                    connection.execute(damage)
+                with self.assertRaises(ValueError):
+                    validate_database(self.database, 1)
+                manifest_path = self.database.with_suffix(".refresh.json")
+                manifest = json.loads(manifest_path.read_text())
+                manifest["database_sha256"] = file_sha256(self.database)
+                manifest_path.write_text(json.dumps(manifest))
+                self.assertTrue(self.run_refresh()["rebuilt"])
+                validate_database(self.database, 1)
+
+    def test_failed_count_validation_preserves_published_artifacts(self):
+        self.run_refresh()
+        artifacts = {path: path.read_bytes() for path in self.root.glob("search.*")}
+        self.records[0]["build_reproducible_justification"] = "Changed evidence"
+        self.write_acquisition()
+        with patch("refresh_data.count_summary", side_effect=sqlite3.OperationalError("count validation failed")):
+            with self.assertRaisesRegex(sqlite3.OperationalError, "count validation failed"):
+                self.run_refresh()
+        for path, contents in artifacts.items():
+            self.assertEqual(path.read_bytes(), contents)
+        self.assertEqual(list(self.root.glob(".refresh-*")), [])
 
     def test_unchanged_data_reuses_index_and_publishes_latest_check(self):
         original = self.run_refresh()

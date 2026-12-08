@@ -8,7 +8,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from search_core import INDEX_SCHEMA, SCHEMA
+from default_counts import refresh_default_counts
+from search_core import INDEX_SCHEMA, SCHEMA, connect_database
 from service import SearchApplication
 
 
@@ -67,6 +68,7 @@ class ServiceTests(unittest.TestCase):
             connection.execute("INSERT INTO projects VALUES (2, 'No text', '')")
             connection.executemany("INSERT INTO criterion_statuses VALUES (?, ?, ?)",
                                    [(1, 'other', 'Met'), (2, 'build', '?')])
+            refresh_default_counts(connection)
         self.application = SearchApplication(self.database, count_cache_size=1)
         # Evict ordinary cached counts before requesting either default total.
         for query in ('q=security', 'q=absent'):
@@ -83,16 +85,52 @@ class ServiceTests(unittest.TestCase):
                         self.assertEqual(response['json']['projects_total'], projects)
             self.assertEqual(self.request('/api/count', 'criterion=other')['status'], 503)
 
-    def test_new_service_recomputes_default_counts_including_zero(self):
+    def test_new_service_loads_precomputed_zero_counts(self):
         with sqlite3.connect(self.database) as connection:
             connection.execute('DELETE FROM justifications')
-        self.application = SearchApplication(self.database)
-        with patch('service.count_summary', side_effect=AssertionError('Zero must be cached at startup')):
+            refresh_default_counts(connection)
+        with patch('service.count_summary', side_effect=AssertionError('Zero must be prepared before startup')):
+            self.application = SearchApplication(self.database)
             for query in ('', 'include_empty=1'):
                 response = self.request('/api/count', query)
                 self.assertEqual(response['status'], 200)
                 self.assertEqual(response['json']['total'], 0)
                 self.assertEqual(response['json']['projects_total'], 0)
+
+    def test_startup_and_default_requests_never_execute_count_queries(self):
+        def without_counts(database):
+            connection = connect_database(database)
+            connection.set_authorizer(
+                lambda action, first, second, database, trigger:
+                sqlite3.SQLITE_DENY if action == sqlite3.SQLITE_FUNCTION and second == 'count'
+                else sqlite3.SQLITE_OK
+            )
+            return connection
+
+        with patch('service.connect_database', side_effect=without_counts), patch(
+            'service.count_summary', side_effect=sqlite3.OperationalError('interrupted')
+        ):
+            self.application = SearchApplication(self.database)
+            self.assertEqual(self.request('/healthz')['status'], 200)
+            for scope in ('', '&track=all', '&metal_level=all&baseline_level=all'):
+                for include_empty in (0, 1):
+                    with self.subTest(scope=scope, include_empty=include_empty):
+                        result = self.request('/api/count', f'include_empty={include_empty}{scope}')
+                        self.assertEqual(result['status'], 200)
+                        self.assertEqual(result['json']['total'], 2)
+                        self.assertEqual(result['json']['projects_total'], 1)
+
+    def test_missing_or_incomplete_precomputed_counts_require_refresh_without_recomputing(self):
+        for damage in ('incomplete', 'missing'):
+            with self.subTest(damage=damage):
+                with sqlite3.connect(self.database) as connection:
+                    if damage == 'incomplete':
+                        connection.execute('DELETE FROM default_search_counts WHERE include_empty=1')
+                    else:
+                        connection.execute('DROP TABLE default_search_counts')
+                with patch('service.count_summary', side_effect=AssertionError('No startup recomputation')):
+                    with self.assertRaisesRegex(ValueError, 'make refresh-index'):
+                        SearchApplication(self.database)
 
     def test_query_deadline_allows_nine_seconds_and_interrupts_after_ten(self):
         query = '''WITH RECURSIVE numbers(n) AS (

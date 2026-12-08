@@ -25,6 +25,7 @@ from assessment_tracks import (
 )
 from criterion_catalog import category_predicate, filter_category_rows, initialized_catalog_schema, validate_category
 from criterion_text import display_metadata
+from default_counts import DEFAULT_COUNTS_SCHEMA, POPULATE_DEFAULT_COUNTS_SQL
 from project_attribution import ATTRIBUTION_SCHEMA, attribute_rows
 from project_dates import DATE_SCHEMA, date_metadata, date_predicate, project_in_dates, validate_date_filter
 from project_languages import (
@@ -55,6 +56,7 @@ SCHEMA += DATE_SCHEMA
 SCHEMA += STATUS_SCHEMA
 SCHEMA += LANGUAGE_SCHEMA
 SCHEMA += ATTRIBUTION_SCHEMA
+SCHEMA += DEFAULT_COUNTS_SCHEMA
 INDEX_SCHEMA = """
 CREATE VIRTUAL TABLE substrings USING fts5(
     search_text, content='justifications', content_rowid='id',
@@ -63,6 +65,7 @@ CREATE VIRTUAL TABLE substrings USING fts5(
 INSERT INTO substrings(substrings) VALUES ('rebuild');
 INSERT INTO substrings(substrings) VALUES ('optimize');
 """
+INDEX_SCHEMA += POPULATE_DEFAULT_COUNTS_SQL
 
 
 def connect_database(path: Path) -> sqlite3.Connection:
