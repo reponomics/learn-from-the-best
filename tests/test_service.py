@@ -3,6 +3,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -60,6 +61,50 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.request('/api/count')['json']['total'], 2)
         with patch('service.count_summary', side_effect=AssertionError('Browse count must be cached')):
             self.assertEqual(self.request('/api/count', 'q=&track=all')['json']['total'], 2)
+
+    def test_default_counts_are_ready_before_first_request_and_survive_eviction(self):
+        with sqlite3.connect(self.database) as connection:
+            connection.execute("INSERT INTO projects VALUES (2, 'No text', '')")
+            connection.executemany("INSERT INTO criterion_statuses VALUES (?, ?, ?)",
+                                   [(1, 'other', 'Met'), (2, 'build', '?')])
+        self.application = SearchApplication(self.database, count_cache_size=1)
+        # Evict ordinary cached counts before requesting either default total.
+        for query in ('q=security', 'q=absent'):
+            self.assertEqual(self.request('/api/count', query)['status'], 200)
+        with self.application.count_slot, patch.object(
+            self.application, 'connection', side_effect=AssertionError('Default counts must not query SQLite')
+        ):
+            for scope in ('', '&track=all', '&metal_level=all&baseline_level=all'):
+                for include_empty, total, projects in ((0, 2, 1), (1, 3, 2)):
+                    with self.subTest(scope=scope, include_empty=include_empty):
+                        response = self.request('/api/count', f'q=&include_empty={include_empty}{scope}')
+                        self.assertEqual(response['status'], 200)
+                        self.assertEqual(response['json']['total'], total)
+                        self.assertEqual(response['json']['projects_total'], projects)
+            self.assertEqual(self.request('/api/count', 'criterion=other')['status'], 503)
+
+    def test_new_service_recomputes_default_counts_including_zero(self):
+        with sqlite3.connect(self.database) as connection:
+            connection.execute('DELETE FROM justifications')
+        self.application = SearchApplication(self.database)
+        with patch('service.count_summary', side_effect=AssertionError('Zero must be cached at startup')):
+            for query in ('', 'include_empty=1'):
+                response = self.request('/api/count', query)
+                self.assertEqual(response['status'], 200)
+                self.assertEqual(response['json']['total'], 0)
+                self.assertEqual(response['json']['projects_total'], 0)
+
+    def test_query_deadline_allows_nine_seconds_and_interrupts_after_ten(self):
+        query = '''WITH RECURSIVE numbers(n) AS (
+            VALUES(1) UNION ALL SELECT n+1 FROM numbers WHERE n<10000
+        ) SELECT sum(n) FROM numbers'''
+        with patch('service.time.monotonic', return_value=0) as clock:
+            with closing(self.application.connection()) as connection:
+                clock.return_value = 9
+                self.assertEqual(connection.execute(query).fetchone()[0], 50005000)
+                clock.return_value = 11
+                with self.assertRaisesRegex(sqlite3.OperationalError, 'interrupted'):
+                    connection.execute(query).fetchone()
 
     def test_page_head_and_reference_routes(self):
         page = self.request("/")
