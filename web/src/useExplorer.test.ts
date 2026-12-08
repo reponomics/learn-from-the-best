@@ -70,7 +70,7 @@ describe('explorer transitions', () => {
     expect(e.input.value).toBe('')
     e.changeInput('a')
     expect(e.query.value).toBe('a')
-    expect(e.filters.value.advanced).toEqual({ met_url_required: 'yes' })
+    expect(e.filters.value.advanced).toEqual({ met_justification_required: 'yes', met_url_required: 'yes' })
     expect(e.filters.value.projects).toEqual([vlc])
     expect(validate(e.selection.value)).toContain('at least')
     e.changeInput('review')

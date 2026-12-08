@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from 'vue'
 import { ElButton, ElOption, ElRadioButton, ElRadioGroup, ElSelect, type ButtonInstance } from 'element-plus'
+import { changeAdvanced } from '../advanced-filters'
 import type { AdvancedFilters as AdvancedFilterValues, Filters, TriState } from '../types'
 
 const props = defineProps<{ filters: Filters }>()
@@ -30,10 +31,7 @@ const pills = computed(() => fields.flatMap(field => {
   return value === 'yes' || value === 'no' ? [{ ...field, value, description: `${field.label.replace(/\?$/, '')}: ${value === 'yes' ? 'Yes' : 'No'}` }] : []
 }))
 function change(key: keyof AdvancedFilterValues, value: TriState) {
-  const advanced = { ...values.value, [key]: value }
-  if (advanced.justification_present !== 'yes') delete advanced.justification_length
-  if (advanced.justification_present !== 'yes' || advanced.justification_length !== 'yes') delete advanced.justification_url
-  emit('update:filters', { ...props.filters, advanced })
+  emit('update:filters', { ...props.filters, advanced: changeAdvanced(values.value, key, value) })
 }
 async function remove(key: keyof AdvancedFilterValues) {
   change(key, 'any')
@@ -44,7 +42,7 @@ function clear() { emit('update:filters', { ...props.filters, advanced: {} }) }
 </script>
 
 <template>
-  <div class="advanced-filters" data-testid="advanced-filters">
+  <div class="advanced-filters instant-controls" data-testid="advanced-filters">
     <div class="advanced-header">
       <ElButton ref="disclosure" text class="advanced-toggle" data-testid="advanced-toggle" aria-label="Advanced filters" :aria-expanded="expanded" :aria-controls="panelId" @click="expanded = !expanded">
         <svg class="disclosure-arrow" :class="{ expanded }" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
@@ -62,7 +60,7 @@ function clear() { emit('update:filters', { ...props.filters, advanced: {} }) }
           <div class="requirement-grid">
             <div v-for="field in requirements" :key="field.key" class="requirement-field">
               <span>{{ field.label }}</span>
-              <ElSelect :id="`advanced-${field.key}`" :data-testid="`advanced-${field.key}`" :model-value="values[field.key] || 'any'" :aria-label="field.label" @update:model-value="change(field.key, $event as TriState)">
+              <ElSelect popper-class="instant-controls" :id="`advanced-${field.key}`" :data-testid="`advanced-${field.key}`" :model-value="values[field.key] || 'any'" :aria-label="field.label" @update:model-value="change(field.key, $event as TriState)">
                 <ElOption v-for="option in options" :key="option.value" :value="option.value" :label="option.label" />
               </ElSelect>
             </div>
@@ -91,7 +89,7 @@ function clear() { emit('update:filters', { ...props.filters, advanced: {} }) }
 .advanced-toggle.el-button:focus-visible { outline: 2px solid var(--rr-accent); outline-offset: 2px; }
 .disclosure-arrow { width: 16px; height: 16px; }
 .disclosure-arrow.expanded { transform: rotate(90deg); }
-.advanced-title { position: relative; flex: none; color: var(--rr-muted); font: var(--type-control); cursor: default; }
+.advanced-title { position: relative; flex: none; color: var(--rr-muted); font: var(--type-control); pointer-events: none; }
 .advanced-pills { position: relative; display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .advanced-pill.el-button { margin: 0; padding: 2px 8px; height: auto; min-height: 24px; font: var(--type-caption); color: var(--rr-accent); border-color: var(--el-color-primary-light-8); background: var(--el-color-primary-light-9); }
 .advanced-pill.el-button:hover { border-color: var(--rr-accent); }

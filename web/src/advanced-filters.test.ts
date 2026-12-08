@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeAdvanced } from './advanced-filters'
+import { changeAdvanced, normalizeAdvanced, requirementPairs } from './advanced-filters'
 import { defaults, hasFilters, searchParams, validate } from './search'
 import { readSharedSearch, sharedSearchHash } from './search-sharing'
 import type { AdvancedFilters } from './types'
@@ -11,7 +11,7 @@ describe('advanced response filters', () => {
     { justification_present: 'yes', justification_length: 'yes' },
     { justification_present: 'yes', justification_length: 'yes', justification_url: 'no' },
     { justification_present: 'yes', justification_length: 'yes', justification_url: 'yes' },
-    { na_allowed: 'no', na_justification_required: 'yes', met_justification_required: 'yes', met_url_required: 'no' },
+    { na_allowed: 'no', na_justification_required: 'no', met_justification_required: 'yes', met_url_required: 'no' },
   ])('preserves descriptive constraints in API and shared searches: %j', advanced => {
     const selection = { query: '', filters: { ...defaults(), advanced } }
     expect(hasFilters(selection.filters)).toBe(true)
@@ -45,5 +45,36 @@ describe('advanced response filters', () => {
 
   it.each(['justification_url=0', 'justification_present=0&justification_length=1', 'na_allowed=yes', 'q=security&justification_present=0'])('rejects invalid or hidden shared constraints: %s', params => {
     expect(() => readSharedSearch(`#responses?search=1&include_empty=1&${params}`)).toThrow()
+  })
+})
+
+// All nine prior pairs and all six edits: the latest choice wins and no reverse implication is invented.
+describe.each(requirementPairs)('%s / %s requirement relations', (broader, stronger) => {
+  const choices = ['any', 'yes', 'no'] as const
+  for (const b of choices) for (const s of choices) {
+    for (const key of [broader, stronger]) for (const value of choices) {
+      it(`${b}/${s}, then ${key}=${value}`, () => {
+        const current: AdvancedFilters = { [broader]: b, [stronger]: s, justification_present: 'no' }
+        const result = changeAdvanced(current, key, value)
+        const actualB = result[broader] || 'any', actualS = result[stronger] || 'any'
+        expect(result.justification_present).toBe('no')
+        expect(result[key] || 'any').toBe(value)
+        if (key === stronger && value === 'yes') expect(actualB).toBe('yes')
+        if (key === broader && value === 'no') expect(actualS).toBe('no')
+        if (key === broader && value === 'yes') expect(actualS).toBe(s)
+        if (key === stronger && value === 'no') expect(actualB).toBe(b)
+        if (key === broader && value === 'any') expect(actualS).toBe(s === 'yes' ? 'any' : s)
+        if (key === stronger && value === 'any') expect(actualB).toBe(b === 'no' ? 'any' : b)
+      })
+    }
+  }
+
+  it('infers implied selections when restoring a link', () => {
+    const yes = readSharedSearch(`#responses?search=1&include_empty=1&${stronger}=1`)!
+    expect(yes.filters.advanced).toEqual({ [broader]: 'yes', [stronger]: 'yes' })
+    const no = readSharedSearch(`#responses?search=1&include_empty=1&${broader}=0`)!
+    expect(no.filters.advanced).toEqual({ [broader]: 'no', [stronger]: 'no' })
+    expect(() => readSharedSearch(`#responses?search=1&include_empty=1&${broader}=0&${stronger}=1`)).toThrow(/conflict/)
+    expect(validate({ query: '', filters: { ...defaults(), advanced: { [broader]: 'no', [stronger]: 'yes' } } })).toContain('conflict')
   })
 })

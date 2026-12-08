@@ -30,13 +30,11 @@ describe('advanced filter controls', () => {
     expect(wrapper.find('[data-testid="advanced-filter-pills"]').exists()).toBe(false)
   })
 
-  it('keeps labels inert and removes pills without toggling the disclosure', async () => {
+  it('keeps criterion labels inert and removes pills without toggling the disclosure', async () => {
     const wrapper = start({ met_url_required: 'yes', justification_present: 'yes', justification_length: 'yes', justification_url: 'no' })
     const toggle = wrapper.get('[data-testid="advanced-toggle"]')
-    await wrapper.get('[data-testid="advanced-label"]').trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('false')
     await toggle.trigger('click')
-    await wrapper.get('[data-testid="advanced-label"]').trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('true')
     expect(wrapper.find('.requirement-field label').exists()).toBe(false)
     expect(wrapper.findAll('.requirement-field [role="combobox"]').map(control => control.attributes('aria-label'))).toEqual([
@@ -47,7 +45,7 @@ describe('advanced filter controls', () => {
     expect(toggle.element.contains(pill.element)).toBe(false)
     await pill.trigger('click')
     const updated = wrapper.emitted('update:filters')!.at(-1)![0] as Filters
-    expect(updated.advanced).toEqual({ met_url_required: 'yes', justification_present: 'yes', justification_length: 'any' })
+    expect(updated.advanced).toEqual({ met_justification_required: 'yes', met_url_required: 'yes', justification_present: 'yes' })
     await wrapper.setProps({ filters: updated })
     expect(wrapper.find('[data-testid="advanced-pill-justification_url"]').exists()).toBe(false)
     expect(toggle.attributes('aria-expanded')).toBe('true')
@@ -79,7 +77,7 @@ describe('advanced filter controls', () => {
     const wrapper = start({ met_url_required: 'yes', justification_present: 'yes', justification_length: 'yes', justification_url: 'yes' })
     await wrapper.setProps({ filters: { ...wrapper.props('filters'), statuses: ['Met'] } })
     const neutral = await select(wrapper, 'justification_length', 'any')
-    expect(neutral.advanced).toEqual({ met_url_required: 'yes', justification_present: 'yes', justification_length: 'any' })
+    expect(neutral.advanced).toEqual({ met_justification_required: 'yes', met_url_required: 'yes', justification_present: 'yes' })
     expect(neutral.statuses).toEqual(['Met'])
     expect(wrapper.get('[data-testid="advanced-pill-met_url_required"]').attributes('aria-label')).toBe('Remove URL required for Met: Yes')
     wrapper.findAllComponents(ElSelect)[0]!.vm.$emit('update:modelValue', 'no')

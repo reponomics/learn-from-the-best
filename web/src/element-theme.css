@@ -81,3 +81,6 @@
 @media (prefers-reduced-motion: reduce) {
   .el-tabs__active-bar, .el-switch__core, .el-switch__action { transition: none; }
 }
+
+/* Advanced filters update immediately, including menus teleported to body. */
+.instant-controls, .instant-controls *, .instant-controls *::before, .instant-controls *::after { transition: none !important; animation: none !important; }

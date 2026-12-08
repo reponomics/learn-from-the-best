@@ -1,4 +1,4 @@
-import { advancedParams, hasAdvanced } from './advanced-filters'
+import { advancedParams, conflictingRequirements, hasAdvanced } from './advanced-filters'
 import { responseGroupLabel, responseGroupParams } from './response-selection'
 import { MAX_CONDITIONS, MAX_QUERY_LENGTH, MIN_QUERY_LENGTH } from './search-limits'
 import type { Filters, Selection, Range, Condition } from './types'
@@ -34,6 +34,7 @@ export function validate(selection: Selection): string {
 }
 
 function validateSharedFilters(f: Filters): string {
+  if (conflictingRequirements(f.advanced || {})) return 'Criterion requirements conflict. Choose compatible requirements.'
   if (f.dateFrom && f.dateTo && f.dateFrom > f.dateTo) return 'The start date must be on or before the end date.'
   if ([f.metal, f.baseline].some(r => r && !validRange(r))) return 'Progress must be between 0 and 300, with minimum no greater than maximum.'
   return ''

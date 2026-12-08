@@ -15,6 +15,10 @@ Provide four dropdowns, each with **Any / Yes / No**, defaulting to **Any**:
 
 Any leaves the property unconstrained. Yes requires it; No excludes it. Conditions intersect and must match the same criterion-level definition within the selected badge levels.
 
+The catalog enforces two implications: **N/A justification required → N/A allowed** and **Met URL required → Met justification required**. Selecting the stronger requirement as Yes sets the broader one to Yes; selecting the broader one as No sets the stronger one to No. Other compatible choices are preserved.
+
+Choosing Any or removing a pill also clears a companion that would force that choice back: clearing N/A allowed clears N/A justification Yes, for example. Shared links infer omitted companions and reject contradictory pairs. Criterion requirements and response-text filters remain independent.
+
 ## Justification filters
 
 Replace the Justifications / All responses toggle with conditional questions under **Advanced filters → Justification**:
@@ -48,7 +52,7 @@ The latest conflicting action takes precedence:
 - Typing search text changes **Has justification: No** to **Any**. Other compatible selections are preserved. This happens as typing begins, before the query reaches the minimum search length.
 - Selecting **Has justification: No** clears the search text and all follow-up selections.
 
-Controls and the shared-search URL update together to represent the resulting selection. The Advanced filters row shows active choices as check/× pills; Any is omitted. Clicking a pill removes its constraint and any dependent selections. The disclosure toggles from the remaining row area or its arrow; its label and the criterion labels are inert.
+Controls and the shared-search URL update together to represent the resulting selection. The Advanced filters row shows active choices as check/× pills; Any is omitted. Clicking a pill removes its constraint and any dependent selections. The disclosure toggles from the remaining row area or its arrow; including its label; the criterion labels remain inert. These controls and their menus update without animation.
 
 ## Text matching
 

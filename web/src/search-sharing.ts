@@ -1,4 +1,4 @@
-import { advancedKeys, normalizeAdvanced } from './advanced-filters'
+import { advancedKeys, conflictingRequirements, normalizeAdvanced } from './advanced-filters'
 import { defaults, projectResults, searchParams, validate } from './search'
 import { responseGroupFromHash } from './response-selection'
 import { MAX_CONDITIONS, MAX_QUERY_LENGTH } from './search-limits'
@@ -107,6 +107,7 @@ function responseFilters(params: URLSearchParams, f: Filters): string {
   }
   // Earlier shared searches used include_empty=0 for the justification-only view.
   if (!f.includeEmpty && !params.has('justification_present')) advanced.justification_present = 'yes'
+  requireValue(!conflictingRequirements(advanced), 'Criterion requirements conflict.')
   const normalized = normalizeAdvanced(advanced)
   requireValue(Object.keys(advanced).every(key => advanced[key as keyof typeof advanced] === normalized[key as keyof typeof advanced]), 'Justification filters require their parent selections.')
   requireValue(advanced.justification_present !== 'no' || !query, 'Search text conflicts with no justification.')
