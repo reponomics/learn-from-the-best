@@ -21,7 +21,7 @@ function response(data: object) { return { ok: true, json: async () => data } }
 function fixture(withScore = true): Selection {
   return { query: 'reproducible builds', filters: { ...defaults(), criteria: [{ id: 'build_reproducible' }], metalLevel: ['gold'], metal: withScore ? [200, 300] : null } }
 }
-function start(path = '/?share=1') {
+function start(path = '/') {
   window.history.replaceState(null, '', path)
   const wrapper = mount(App, { attachTo: document.body, global: { stubs: { FindingsWorkspace: FindingsStub, ElDialog: true } } })
   wrappers.push(wrapper)
@@ -83,17 +83,19 @@ describe('shared search workflows', () => {
     expect(app.get('[data-testid="copy-search-link"]').attributes('disabled')).toBeUndefined()
   })
 
-  it('keeps sharing controls hidden on ordinary visits', async () => {
+  it('shares ordinary visits by default', async () => {
     const app = start('/')
+    expect(app.find('[data-testid="share-search"]').exists()).toBe(true)
     await app.get('[data-testid="response-search"]').setValue('ordinary search')
     await settle()
-    expect(app.find('[data-testid="share-search"]').exists()).toBe(false)
-    expect(window.location.hash).not.toContain('search=1')
+    expect(app.find('[data-testid="share-search"]').exists()).toBe(true)
+    expect(readSharedSearch(window.location.hash)?.query).toBe('ordinary search')
+    expect(new URL(app.getComponent(ShareSearch).props('link')).search).toBe('')
     expect(searchCalls()[0]!.searchParams.get('q')).toBe('ordinary search')
   })
 
   it('replaces the URL after edits and removes cleared filters without adding history entries', async () => {
-    const app = start(`/?share=1${sharedSearchHash(fixture())}`)
+    const app = start(`/?source=archive${sharedSearchHash(fixture())}`)
     await settle()
     const push = vi.spyOn(window.history, 'pushState')
     const before = window.location.hash
@@ -104,6 +106,7 @@ describe('shared search workflows', () => {
     expect(window.location.hash).toBe(before)
     await settle()
     expect(readSharedSearch(window.location.hash)).toMatchObject({ query: 'repeatable builds', filters: { statuses: ['Met', 'Unmet'], metal: [200, 300] } })
+    expect(window.location.search).toBe('?source=archive')
     expect(push).not.toHaveBeenCalled()
     await app.get('[data-testid="filters-clear-all"]').trigger('click')
     await settle()
@@ -111,7 +114,7 @@ describe('shared search workflows', () => {
   })
 
   it('holds the previous valid URL while a draft is invalid and disables copying', async () => {
-    const app = start(`/?share=1${sharedSearchHash(fixture())}`)
+    const app = start(`/${sharedSearchHash(fixture())}`)
     await settle()
     const before = window.location.hash
     await app.get('[data-testid="response-search"]').setValue('re')
@@ -128,7 +131,7 @@ describe('shared search workflows', () => {
   })
 
   it('cancels a queued URL edit on navigation and coalesces popstate/hashchange restoration', async () => {
-    const app = start(`/?share=1${sharedSearchHash(fixture())}`)
+    const app = start(`/${sharedSearchHash(fixture())}`)
     await settle()
     await app.get('[data-testid="response-search"]').setValue('Abandoned edit')
     const destination = sharedSearchHash({ query: 'Restored query', filters: { ...defaults(), languages: [{ id: 'c++', label: 'C++' }] } })
@@ -143,7 +146,7 @@ describe('shared search workflows', () => {
   })
 
   it('flushes edited filters before switching views and restores them on history navigation', async () => {
-    const app = start(`/?share=1${sharedSearchHash(fixture())}`)
+    const app = start(`/${sharedSearchHash(fixture())}`)
     await settle()
     await app.get('[data-testid="response-search"]').setValue('Final edit')
     const replace = vi.spyOn(window.history, 'replaceState')
@@ -160,7 +163,7 @@ describe('shared search workflows', () => {
   })
 
   it('opens a Findings group with its exact selection and retains subsequent refinements across views', async () => {
-    const app = start('/?share=1#findings/requirements')
+    const app = start('/#findings/requirements')
     const group: ResponseGroup = { study: 'requirements', level: 'gold', remaining: 1, criterion: 'build_reproducible', generation: 'a'.repeat(64) }
     app.getComponent(FindingsStub).vm.$emit('responses', group)
     await settle()
@@ -175,9 +178,9 @@ describe('shared search workflows', () => {
     expect(readSharedSearch(window.location.hash)?.filters).toMatchObject({ responseGroup: group, statuses: ['Unmet'] })
   })
 
-  it('supports legacy language and requirements links while sharing is enabled', async () => {
+  it.each(['', '?share=1'])('supports legacy language and requirements links with page query %s', async query => {
     const language = { language: { id: 'c++', label: 'C++' }, level: 'silver' as const }
-    const app = start(`/?share=1${languageResponseHash(language)}`)
+    const app = start(`/${query}${languageResponseHash(language)}`)
     await settle()
     expect(app.getComponent(FilterPanel).props('filters')).toMatchObject({ languages: [language.language], metal: [200, 299] })
     const group: ResponseGroup = { study: 'requirements', level: 'silver', remaining: 3, criterion: 'access_continuity', generation: 'b'.repeat(64) }
@@ -189,7 +192,7 @@ describe('shared search workflows', () => {
   it('leaves an exact response group when opening a standalone legacy language link with matching refinements', async () => {
     const group: ResponseGroup = { study: 'requirements', level: 'gold', remaining: 1, criterion: 'build_reproducible', generation: 'a'.repeat(64) }
     const language = { language: { id: 'c++', label: 'C++' }, level: 'gold' as const }
-    const app = start(`/?share=1${responseGroupHash(group)}`)
+    const app = start(`/${responseGroupHash(group)}`)
     const panel = app.getComponent(FilterPanel)
     panel.vm.$emit('update:filters', { ...panel.props('filters'), languages: [language.language], metal: [300, 300] })
     await settle()
@@ -214,7 +217,7 @@ describe('shared search workflows', () => {
   })
 
   it('clears old results on invalid navigation and recovers on a valid shared link', async () => {
-    const app = start(`/?share=1${sharedSearchHash(fixture())}`)
+    const app = start(`/${sharedSearchHash(fixture())}`)
     await settle()
     expect(app.find('[data-testid="response-card"]').exists()).toBe(true)
     await navigate('#responses?search=1&q=reproducible+builds&unexpected=ignored')
@@ -238,9 +241,11 @@ describe('shared search workflows', () => {
     const copied = new URL(writeText.mock.calls[0]![0])
     expect(copied.origin).toBe(window.location.origin)
     expect(copied.pathname).toBe('/explorer/')
-    expect(copied.search).toBe('?share=1')
+    expect(copied.search).toBe('')
+    expect(window.location.search).toBe('?share=1&unrelated=do-not-copy')
     expect(readSharedSearch(copied.hash)).toEqual(fixture())
-    expect(app.get('[data-testid="share-search"]').text()).toContain('Link copied.')
+    expect(app.get('[data-testid="copy-search-link"]').text()).toBe('Link copied.')
+    expect(app.get('[data-testid="share-search"] [role="status"]').text()).toBe('Link copied.')
     app.unmount()
     const fresh = start(copied.href)
     await settle()
@@ -248,23 +253,28 @@ describe('shared search workflows', () => {
     expect(fresh.getComponent(FilterPanel).props('filters')).toMatchObject(fixture().filters)
   })
 
-  it('offers a selectable link when the clipboard rejects a copy', async () => {
+  it.each(['Escape', 'close button'])('focuses the manual link after clipboard failure and returns focus when dismissed with %s', async dismiss => {
     writeText.mockRejectedValueOnce(new Error('Clipboard denied'))
-    const app = start(`/?share=1${sharedSearchHash(fixture())}`)
+    const app = start(`/${sharedSearchHash(fixture())}`)
     await settle()
-    await app.get('[data-testid="copy-search-link"]').trigger('click')
+    const copyButton = app.get('[data-testid="copy-search-link"]')
+    await copyButton.trigger('click')
     await flushPromises()
     const field = app.get<HTMLInputElement>('[data-testid="share-manual-link"]')
     expect(field.element.readOnly).toBe(true)
     expect(readSharedSearch(new URL(field.element.value).hash)).toEqual(fixture())
-    await field.trigger('focus')
+    expect(document.activeElement).toBe(field.element)
     expect(field.element.selectionStart).toBe(0)
     expect(field.element.selectionEnd).toBe(field.element.value.length)
     expect(app.get('[data-testid="share-search"]').text()).not.toContain('Link copied.')
+    if (dismiss === 'Escape') await field.trigger('keydown', { key: 'Escape' })
+    else await app.get('button[aria-label="Close search link"]').trigger('click')
+    expect(app.find('[data-testid="share-manual-link"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(copyButton.element)
   })
 
   it('cancels pending URL writes when the app unmounts', async () => {
-    const app = start('/?share=1')
+    const app = start('/')
     await app.get('[data-testid="response-search"]').setValue('Unsaved selection')
     app.unmount()
     window.history.replaceState(null, '', '/elsewhere')

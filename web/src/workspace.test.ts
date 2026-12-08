@@ -8,6 +8,7 @@ import { findingStudies } from './finding-studies'
 import { projectMethodologyUrl, projectRepositoryUrl } from './project-links'
 import { responseGroupHash, type ResponseGroup } from './response-selection'
 import { languageResponseHash, type LanguageResponseSelection } from './language-response-selection'
+import { readSharedSearch } from './search-sharing'
 
 let mountedApp: ReturnType<typeof mount> | undefined
 let findingsMounts = 0
@@ -45,6 +46,10 @@ function createApp() {
   })
   return mountedApp
 }
+async function settleSharing() {
+  await vi.advanceTimersByTimeAsync(160)
+  await flushPromises()
+}
 beforeEach(() => {
   findingsMounts = 0
   languageMounts = 0
@@ -74,7 +79,7 @@ describe('workspace tabs', () => {
     const language: LanguageResponseSelection = { language: { id: 'shell', label: 'Shell' }, level: 'gold' }
     app.getComponent(LanguagesStub).vm.$emit('language-responses', language)
     await flushPromises()
-    expect(window.location.hash).toBe(languageResponseHash(language))
+    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { languages: [{ id: 'shell' }], metal: [300, 300], responseGroup: null, statuses: [] } })
     expect(app.get('[data-testid="panel-responses"]').isVisible()).toBe(true)
     expect(document.activeElement).toBe(app.get('#workspace').element)
     const panel = app.getComponent(FilterPanel)
@@ -84,7 +89,7 @@ describe('workspace tabs', () => {
     expect(app.get('[data-testid="language-study-filter"]').isVisible()).toBe(true)
     await app.get('[data-testid="view-responses"]').trigger('click')
     expect(panel.props('filters').statuses).toEqual(['Met'])
-    expect(window.location.hash).toBe(languageResponseHash(language))
+    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { languages: [{ id: 'shell' }], metal: [300, 300], responseGroup: null, statuses: ['Met'] } })
   })
 
   it('restores language links on reload and history navigation without reapplying unchanged selections', async () => {
@@ -105,17 +110,17 @@ describe('workspace tabs', () => {
     expect(panel.props('filters')).toMatchObject({ languages: [], metal: null })
   })
 
-  it('updates language URLs when filters change and removes them when their selection is cleared', async () => {
+  it('serializes language refinements and removes only the cleared language constraint', async () => {
     const language: LanguageResponseSelection = { language: { id: 'shell', label: 'Shell' }, level: 'gold' }
     window.history.replaceState(null, '', `/${languageResponseHash(language)}`)
     const app = createApp()
     const panel = app.getComponent(FilterPanel)
     panel.vm.$emit('update:filters', { ...panel.props('filters'), metal: [200, 299], statuses: ['Met'] })
-    await flushPromises()
-    expect(window.location.hash).toBe(languageResponseHash({ ...language, level: 'silver' }))
+    await settleSharing()
+    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { languages: [{ id: 'shell' }], metal: [200, 299], statuses: ['Met'] } })
     panel.vm.$emit('update:filters', { ...panel.props('filters'), languages: [] })
-    await flushPromises()
-    expect(window.location.hash).toBe('#responses')
+    await settleSharing()
+    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { languages: [], metal: [200, 299], statuses: ['Met'] } })
     expect(panel.props('filters')).toMatchObject({ metal: [200, 299], statuses: ['Met'] })
     await app.get('[data-testid="view-findings"]').trigger('click')
     await app.get('[data-testid="view-responses"]').trigger('click')
@@ -158,7 +163,7 @@ describe('workspace tabs', () => {
     const group: ResponseGroup = { study: 'requirements', level: 'silver', remaining: 1, criterion: 'access_continuity', generation: 'a'.repeat(64) }
     app.getComponent(FindingsStub).vm.$emit('responses', group)
     await flushPromises()
-    expect(window.location.hash).toBe(responseGroupHash(group))
+    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { responseGroup: group, criteria: [{ id: group.criterion }], metalLevel: ['silver'], baselineLevel: 'none', statuses: [] } })
     expect(app.get('[data-testid="panel-responses"]').isVisible()).toBe(true)
     expect(document.activeElement).toBe(app.get('#workspace').element)
     const panel = app.getComponent(FilterPanel)
@@ -169,7 +174,7 @@ describe('workspace tabs', () => {
     expect(app.get('[data-testid="requirement-selection"]').element).toHaveProperty('value', 'gold')
     await app.get('[data-testid="view-responses"]').trigger('click')
     expect(panel.props('filters').statuses).toEqual(['Unmet'])
-    expect(window.location.hash).toBe(responseGroupHash(group))
+    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { responseGroup: group, criteria: [{ id: group.criterion }], metalLevel: ['silver'], baselineLevel: 'none', statuses: ['Unmet'] } })
   })
 
   it('restores a response-group link on reload and does not resurrect it after removing the group', async () => {
@@ -183,9 +188,11 @@ describe('workspace tabs', () => {
     window.dispatchEvent(new HashChangeEvent('hashchange')); await flushPromises()
     expect(panel.props('filters').responseGroup).toEqual(replacement)
     panel.vm.$emit('update:filters', { ...panel.props('filters'), responseGroup: null })
-    await flushPromises()
-    expect(window.location.hash).toBe('#responses')
+    await settleSharing()
+    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { responseGroup: null, criteria: [{ id: 'maintained' }], metalLevel: ['passing'], baselineLevel: 'none' } })
     expect(panel.props('filters').criteria).toEqual([{ id: 'maintained' }])
+    window.dispatchEvent(new HashChangeEvent('hashchange')); await flushPromises()
+    expect(panel.props('filters').responseGroup).toBeNull()
   })
 
   it('skips to the workspace without leaving the selected study', async () => {

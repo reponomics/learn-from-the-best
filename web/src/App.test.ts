@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import App from './App.vue'
-import AdvancedFilters from './components/AdvancedFilters.vue'
 import ProgressFilter from './components/ProgressFilter.vue'
 import { filterGroups } from './filter-groups'
 import type { Answer } from './types'
@@ -176,25 +175,59 @@ describe('explorer workflows', () => {
     expect(wrapper.text()).toContain('MUST have a reproducible build')
   })
 
-  it('browses all responses and keeps search enabled through advanced filter changes', async () => {
-    const wrapper = mount(App, { global })
-    await settle()
-    const advanced = wrapper.getComponent(AdvancedFilters)
-    const input = wrapper.get('[data-testid="response-search"]')
-    expect(input.element).toHaveProperty('disabled', false)
-    expect(wrapper.find('[data-testid="justification-toggle"]').exists()).toBe(false)
-    const browse = new URL(fetch.mock.calls.filter(([url]) => url.startsWith('/api/search?')).at(-1)![0], 'https://example.test')
-    expect(browse.searchParams.get('include_empty')).toBe('1')
-    await input.setValue('timestamps')
-    advanced.vm.$emit('update:filters', { ...advanced.props('filters'), advanced: { justification_present: 'no' } })
-    await settle()
-    expect(input.element).toHaveProperty('value', '')
-    expect(input.element).toHaveProperty('disabled', false)
-    await input.setValue('review')
-    await settle()
-    const search = new URL(fetch.mock.calls.filter(([url]) => url.startsWith('/api/search?')).at(-1)![0], 'https://example.test')
-    expect(search.searchParams.get('q')).toBe('review')
-    expect(search.searchParams.has('justification_present')).toBe(false)
+  it('keeps advanced controls, search requests, shared URLs, and focus in sync through real interactions', async () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const wrapper = mount(App, { attachTo: host, global })
+    const requestParams = () => new URL(fetch.mock.calls.filter(([url]) => url.startsWith('/api/search?')).at(-1)![0], 'https://example.test').searchParams
+    const sharedParams = () => new URLSearchParams(window.location.hash.slice('#responses?'.length))
+    try {
+      await settle()
+      const input = wrapper.get('[data-testid="response-search"]')
+      expect(input.element).toHaveProperty('disabled', false)
+      expect(requestParams().get('include_empty')).toBe('1')
+      const summary = wrapper.get('[data-testid="advanced-filters"] summary')
+      await summary.trigger('click')
+      expect(wrapper.get<HTMLDetailsElement>('[data-testid="advanced-filters"] details').element.open).toBe(true)
+      await input.setValue('timestamps')
+      const noJustification = wrapper.get('[data-testid="advanced-justification_present"] button[data-value="no"]')
+      expect(noJustification.isVisible()).toBe(true)
+      await noJustification.trigger('click')
+      await settle()
+      expect(input.element).toHaveProperty('value', '')
+      expect(input.element).toHaveProperty('disabled', false)
+      for (const params of [requestParams(), sharedParams()]) {
+        expect(params.get('q')).toBe('')
+        expect(params.get('justification_present')).toBe('0')
+      }
+      await input.setValue('review')
+      await settle()
+      expect(noJustification.attributes('aria-pressed')).toBe('false')
+      for (const params of [requestParams(), sharedParams()]) {
+        expect(params.get('q')).toBe('review')
+        expect(params.has('justification_present')).toBe(false)
+      }
+      await wrapper.get('[data-testid="advanced-met_url_required"] button[data-value="yes"]').trigger('click')
+      await settle()
+      for (const params of [requestParams(), sharedParams()]) {
+        expect(params.get('met_url_required')).toBe('1')
+        expect(params.get('met_justification_required')).toBe('1')
+      }
+      const clear = wrapper.get<HTMLButtonElement>('[data-testid="advanced-clear"]')
+      clear.element.focus()
+      await clear.trigger('click')
+      await settle()
+      expect(wrapper.find('[data-testid="advanced-clear"]').exists()).toBe(false)
+      expect(document.activeElement).toBe(summary.element)
+      for (const params of [requestParams(), sharedParams()]) {
+        expect(params.get('q')).toBe('review')
+        expect(params.has('met_url_required')).toBe(false)
+        expect(params.has('met_justification_required')).toBe(false)
+      }
+    } finally {
+      wrapper.unmount()
+      host.remove()
+    }
   })
 
   it('keeps score and project filters on response cards and filters criteria without changing result type', async () => {
@@ -258,7 +291,7 @@ describe('explorer workflows', () => {
     const wrapper = mount(App, { global })
     await wrapper.get('[data-testid="response-search"]').setValue('timestamps')
     await settle()
-    expect(wrapper.find('[data-testid="filters-clear-all"]').exists()).toBe(false)
+    expect(wrapper.get<HTMLButtonElement>('[data-testid="filters-clear-all"]').element.disabled).toBe(true)
     await wrapper.get('[data-testid="response-filter-project"]').trigger('click')
     await wrapper.get('[data-testid="filter-score-tab"]').trigger('click')
     wrapper.getComponent(ProgressFilter).vm.$emit('update:modelValue', [300, 300])
@@ -278,7 +311,7 @@ describe('explorer workflows', () => {
     await wrapper.get('[data-testid="filters-clear-all"]').trigger('click')
     await settle()
     expect(wrapper.get('[data-testid="response-search"]').element).toHaveProperty('value', 'timestamps')
-    expect(wrapper.find('[data-testid="filters-clear-all"]').exists()).toBe(false)
+    expect(wrapper.get<HTMLButtonElement>('[data-testid="filters-clear-all"]').element.disabled).toBe(true)
     const cleared = new URL(fetch.mock.calls.filter(([url]) => url.startsWith('/api/search?')).at(-1)![0], 'https://example.test').searchParams
     expect(Object.fromEntries(cleared)).toEqual({ after: '0', q: 'timestamps', include_empty: '1', track: 'all' })
   })

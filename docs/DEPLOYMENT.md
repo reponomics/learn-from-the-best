@@ -53,7 +53,7 @@ Current captures remain available through the images used by the deployed Machin
 
 Production uses two always-running Machines in `iad`, each with one shared CPU and 512 MB RAM. Both serve the same immutable image, including the database and Findings. Rolling deployments update at most one Machine at a time.
 
-Database queries have a 10-second deadline. At startup, each service process computes the default unfiltered response and project counts for Justifications and All responses, retaining them in a separate cache for its lifetime.
+Database queries have a 10-second deadline. At startup, each service process computes the unfiltered response and project counts with and without empty justifications, retaining them in a separate cache for its lifetime.
 
 Machine count is managed by Fly's scaling state. To establish this configuration, run `fly scale count 2 --region iad --app APP_NAME`. Subsequent deployments preserve that count, and the deployment targets enable Fly's default redundancy when creating Machines. `min_machines_running = 2` does not create Machines; it sets the minimum to retain if autostop is enabled later. Autostop is currently disabled.
 

@@ -10,7 +10,7 @@ An empty search browses responses with or without justification; entering text m
 
 **Responses** matches literal, case-insensitive substrings of 3–200 characters. With justifications required, global results preserve project order from the snapshot (starting from 1, ascending; this generally corresponds to the date that the project was registered on the website) and follow upstream criterion presentation order within each project, with 30 responses per page. If a criterion ID is shared across multiple levels, it will appear in the order of its lowest applicable level.
 
-**Advanced filters** provides Yes / No toggle buttons for criterion requirements and justification properties; neither selected means unconstrained. The justification questions reveal successive constraints: any text, at least five characters, and URL-like text. Compact pills show active choices. Selecting no justification clears search text; typing clears that conflicting choice. See [the interaction model](SEARCH_FILTER_DESIGN.md).
+**Advanced filters** provides Yes / No toggle buttons for criterion requirements and justification properties; neither selected means unconstrained. Justification constraints cover any text, at least five characters, and URL-like text; dependent controls require their parent to be Yes. Compact pills show active choices. Selecting no justification clears search text; typing clears that conflicting choice. See [the interaction model](SEARCH_FILTER_DESIGN.md).
 
 **Answer status** filters the recorded answer: Met, Unmet, N/A, `?` (unanswered), or No status. Multiple choices match any selected status.
 
@@ -20,17 +20,17 @@ Links from a finding can open Responses with an exact project group and its crit
 
 Responses are presented on separate cards with the full response text, criterion wording, and links to the assessment on bestpractices.dev. Cards with justification text include the author credit supplied by the BadgeApp API. The interface shows when the data was retrieved; the live assessment may have changed since then.
 
-## Experimental search links
+## Search links
 
-Add `?share=1` before the URL's `#` to enable search sharing. As valid search text and filters change, the Responses fragment updates automatically; **Copy search link** copies the current search once its results have loaded. Opening the link restores the filters and queries the database currently connected to the app. Pagination and expanded cards are not saved.
+Search sharing is always enabled. Valid selections replace the Responses fragment without adding history entries; invalid drafts retain the previous valid fragment and cannot be copied. Restore a shared selection before issuing requests, and reject invalid links without running a broader search. Pagination and expanded cards are not serialized.
 
 For example, this fragment selects the Passing `test_policy` criterion, searches for the literal text `automated tests`, and restricts Metal progress to an inclusive 100–199:
 
 ```text
-/?share=1#responses?search=1&q=automated+tests&metal_level=passing&baseline_level=all&criterion=test_policy&gteq=100&lteq=199
+/#responses?search=1&q=automated+tests&metal_level=passing&baseline_level=all&criterion=test_policy&gteq=100&lteq=199&include_empty=1
 ```
 
-The feature and link format are experimental. Links carry the current API filter parameters in the fragment; they are readable and editable, not private. Invalid or oversized shared searches show an error instead of running a partially restored search. Findings visibility is unchanged.
+Canonical copied links contain the origin, pathname, and search fragment. Address-bar updates preserve existing page query parameters; copies omit them. Older `?share=1` links and standalone Findings group/language links remain accepted. Flush pending selection edits before switching views and cancel queued writes on navigation or unmount. Links query the currently connected dataset and expose readable filter values; the format remains experimental.
 
 ## API
 
@@ -39,6 +39,8 @@ Response routes are `/api/search` and `/api/count`.
 The response search/count APIs accept repeated `project=<positive ID>` and `criterion=<identifier>` parameters, matching any value within each facet. `include_empty=1` includes recorded criteria without justification alongside populated responses, even without a project filter. A nonempty `q` requires matching justification text. Pagination uses opaque `next_after` values: row-ID cursors for ordinary global browsing, offsets for singleton project browsing and justification-optional browsing. Singleton projects use badge order; justification-optional browsing across projects uses project ID and criterion ID order.
 
 Advanced filters accept `0` (No) or `1` (Yes), with omission meaning Any: `na_allowed`, `na_justification_required`, `met_justification_required`, `met_url_required`, `justification_present`, `justification_length`, and `justification_url`. Criterion properties must match one definition within the selected levels; justification properties describe the indexed text. They apply to both search results and counts.
+
+The UI sends `include_empty=1`; the API retains its justification-only default when this parameter is omitted. For example, `/api/search?include_empty=1&justification_present=0` finds responses without justification. Direct API text-property predicates may be independent, such as `justification_url=0`; shared links follow the UI's normalized selection rules.
 
 Repeated `status` parameters select any of `Met`, `Unmet`, `N/A`, `?`, or `No status`. The filter applies consistently to populated and empty responses, counts, and pages. Numeric BadgeApp enum values are normalized to these names; the index builder's legacy `None` string is treated as No status.
 

@@ -7,14 +7,32 @@ import { defaults } from '../search'
 import type { AdvancedFilters as AdvancedFilterValues, Filters } from '../types'
 
 enableAutoUnmount(afterEach)
-function start(advanced: AdvancedFilterValues = {}) {
-  return mount(AdvancedFilters, { props: { filters: { ...defaults(), advanced } } })
+function start(advanced: AdvancedFilterValues = {}, attachTo?: HTMLElement) {
+  const wrapper = mount(AdvancedFilters, {
+    attachTo,
+    props: {
+      filters: { ...defaults(), advanced },
+      'onUpdate:filters': (filters: Filters) => { void wrapper.setProps({ filters }) },
+    },
+  })
+  return wrapper
+}
+async function open(wrapper: ReturnType<typeof start>) {
+  const details = wrapper.get('details').element as HTMLDetailsElement
+  if (!details.open) await wrapper.get('summary').trigger('click')
+  expect(details.open).toBe(true)
 }
 async function select(wrapper: ReturnType<typeof start>, field: string, value: string) {
-  await wrapper.get(`[data-testid="advanced-${field}"] button[data-value="${value}"]`).trigger('click')
+  await open(wrapper)
+  const button = wrapper.get<HTMLButtonElement>(`[data-testid="advanced-${field}"] button[data-value="${value}"]`)
+  expect(button.isVisible()).toBe(true)
+  expect(button.element.disabled).toBe(false)
+  await button.trigger('click')
   const filters = wrapper.emitted('update:filters')!.at(-1)![0] as Filters
-  await wrapper.setProps({ filters })
   return filters
+}
+function disabled(wrapper: ReturnType<typeof start>, field: string) {
+  return wrapper.get(`[data-testid="advanced-${field}"]`).findAll('button').every(button => button.element.disabled)
 }
 
 describe('advanced filter controls', () => {
@@ -47,58 +65,69 @@ describe('advanced filter controls', () => {
     expect(switched.advanced).toEqual({ justification_present: 'yes', [broader]: 'yes', [stronger]: 'yes' })
   })
 
-  it('starts collapsed with neutral criterion controls and only the first justification question', async () => {
+  it('starts collapsed and opens all questions with unavailable follow-ups disabled', async () => {
     const wrapper = start()
-    expect(wrapper.get('[data-testid="advanced-toggle"]').attributes('aria-expanded')).toBe('false')
-    await wrapper.get('[data-testid="advanced-toggle"]').trigger('click')
-    expect(wrapper.get('[data-testid="advanced-toggle"]').attributes('aria-expanded')).toBe('true')
-    expect(wrapper.findAllComponents(YesNoToggle)).toHaveLength(5)
+    expect(wrapper.get<HTMLDetailsElement>('details').element.open).toBe(false)
+    expect(wrapper.get('[data-testid="advanced-justification_present"]').isVisible()).toBe(false)
+    await open(wrapper)
+    expect(wrapper.findAllComponents(YesNoToggle)).toHaveLength(7)
     expect(wrapper.findAllComponents(YesNoToggle).every(field => field.props('modelValue') === 'any')).toBe(true)
-    expect(wrapper.find('[data-testid="advanced-justification_present"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="advanced-justification_length"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="advanced-justification_url"]').exists()).toBe(false)
+    for (const field of ['justification_present', 'justification_length', 'justification_url']) {
+      expect(wrapper.get(`[data-testid="advanced-${field}"]`).isVisible()).toBe(true)
+    }
+    expect(disabled(wrapper, 'justification_present')).toBe(false)
+    for (const field of ['justification_length', 'justification_url']) {
+      expect(disabled(wrapper, field)).toBe(true)
+      await wrapper.get(`[data-testid="advanced-${field}"] button[data-value="yes"]`).trigger('click')
+    }
+    expect(wrapper.emitted('update:filters')).toBeUndefined()
     expect(wrapper.find('[data-testid="advanced-filter-pills"]').exists()).toBe(false)
   })
 
   it('keeps criterion labels inert and removes pills without toggling the disclosure', async () => {
     const wrapper = start({ met_url_required: 'yes', justification_present: 'yes', justification_length: 'yes', justification_url: 'no' })
-    const toggle = wrapper.get('[data-testid="advanced-toggle"]')
-    expect(toggle.attributes('aria-expanded')).toBe('false')
-    await toggle.trigger('click')
-    expect(toggle.attributes('aria-expanded')).toBe('true')
-    expect(wrapper.find('.requirement-field label').exists()).toBe(false)
-    expect(wrapper.findAll('.requirement-field [role="group"]').map(control => wrapper.get(`#${control.attributes('aria-labelledby')}`).text())).toEqual([
+    const toggle = wrapper.get('summary'), details = wrapper.get<HTMLDetailsElement>('details').element
+    expect(details.open).toBe(false)
+    await open(wrapper)
+    const labels = wrapper.findAll('.requirement-field [role="group"]').map(control => wrapper.get(`[id="${control.attributes('aria-labelledby')}"]`))
+    expect(labels.map(label => label.text())).toEqual([
       'N/A allowed', 'Justification required for N/A', 'Justification required for Met', 'URL required for Met',
     ])
+    await labels[0]!.trigger('click')
+    expect(wrapper.emitted('update:filters')).toBeUndefined()
     const pill = wrapper.get('[data-testid="advanced-pill-justification_length"]')
     expect(pill.element.tagName).toBe('BUTTON')
     expect(toggle.element.contains(pill.element)).toBe(false)
     await pill.trigger('click')
     const updated = wrapper.emitted('update:filters')!.at(-1)![0] as Filters
     expect(updated.advanced).toEqual({ met_justification_required: 'yes', met_url_required: 'yes', justification_present: 'yes' })
-    await wrapper.setProps({ filters: updated })
     expect(wrapper.find('[data-testid="advanced-pill-justification_url"]').exists()).toBe(false)
-    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(details.open).toBe(true)
     await toggle.trigger('click')
+    expect(wrapper.get('[data-testid="advanced-filter-pills"]').isVisible()).toBe(true)
     await wrapper.get('[data-testid="advanced-pill-met_url_required"]').trigger('click')
-    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(details.open).toBe(false)
   })
 
-  it('reveals neutral follow-ups and clears descendants when their parent changes', async () => {
+  it('enables neutral follow-ups and clears and disables descendants when their parent changes', async () => {
     const wrapper = start()
     await select(wrapper, 'justification_present', 'yes')
+    expect(disabled(wrapper, 'justification_length')).toBe(false)
+    expect(disabled(wrapper, 'justification_url')).toBe(true)
     expect(wrapper.findAll('[data-testid="advanced-justification_length"] [aria-pressed="true"]')).toHaveLength(0)
     await select(wrapper, 'justification_length', 'yes')
+    expect(disabled(wrapper, 'justification_url')).toBe(false)
     expect(wrapper.findAll('[data-testid="advanced-justification_url"] [aria-pressed="true"]')).toHaveLength(0)
     await select(wrapper, 'justification_url', 'no')
-    expect(wrapper.get('[data-testid="advanced-pill-justification_length"]').text()).toBe('5+ ✓')
+    expect(wrapper.get('[data-testid="advanced-pill-justification_length"]').element.closest('.selection-chip')?.textContent).toContain('5+ ✓')
     expect(wrapper.get('[data-testid="advanced-pill-justification_url"]').attributes('aria-label')).toBe('Remove Contains URL-like text: No')
     const short = await select(wrapper, 'justification_length', 'no')
     expect(short.advanced).toEqual({ justification_present: 'yes', justification_length: 'no' })
-    expect(wrapper.find('[data-testid="advanced-justification_url"]').exists()).toBe(false)
+    expect(disabled(wrapper, 'justification_url')).toBe(true)
     const empty = await select(wrapper, 'justification_present', 'no')
     expect(empty.advanced).toEqual({ justification_present: 'no' })
-    expect(wrapper.find('[data-testid="advanced-justification_length"]').exists()).toBe(false)
+    expect(disabled(wrapper, 'justification_length')).toBe(true)
+    expect(disabled(wrapper, 'justification_url')).toBe(true)
     await select(wrapper, 'justification_present', 'no')
     expect(wrapper.find('[data-testid="advanced-filter-pills"]').exists()).toBe(false)
   })
@@ -116,5 +145,26 @@ describe('advanced filter controls', () => {
     const cleared = wrapper.emitted('update:filters')!.at(-1)![0] as Filters
     expect(cleared.advanced).toEqual({})
     expect(cleared.statuses).toEqual(['Met'])
+  })
+
+  it.each(['pill', 'clear'] as const)('restores summary focus after the final selection is removed using %s', async action => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const wrapper = start({ justification_present: 'no' }, host)
+    try {
+      await open(wrapper)
+      const button = wrapper.get<HTMLButtonElement>(`[data-testid="${action === 'pill' ? 'advanced-pill-justification_present' : 'advanced-clear'}"]`)
+      button.element.focus()
+      expect(document.activeElement).toBe(button.element)
+      await button.trigger('click')
+      expect(wrapper.props('filters').advanced).toEqual({})
+      expect(wrapper.find('[data-testid="advanced-filter-pills"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="advanced-clear"]').exists()).toBe(false)
+      expect(document.activeElement).toBe(wrapper.get('summary').element)
+      expect(wrapper.get<HTMLDetailsElement>('details').element.open).toBe(true)
+    } finally {
+      wrapper.unmount()
+      host.remove()
+    }
   })
 })

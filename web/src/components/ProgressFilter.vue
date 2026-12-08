@@ -23,7 +23,6 @@ const percentage = (value: number) => `${value}%`
 .progress-filter :deep(.el-slider__marks-text:first-child) { transform: none; }
 .progress-filter :deep(.el-slider__marks-text:last-child) { transform: translateX(-100%); }
 @media (max-width: 480px) {
-  .progress-filter { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
-  .progress-label { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+  .progress-filter { grid-template-columns: 72px minmax(0, 1fr); gap: var(--space-2); }
 }
 </style>

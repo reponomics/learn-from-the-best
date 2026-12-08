@@ -29,11 +29,7 @@ if (!sharing.restoreLocation()) {
   else if (initialLanguageSelection) explorer.openLanguageResponses(initialLanguageSelection)
 }
 const languageSelection = computed(() => languageResponseFromFilters(filters.value))
-const responseHash = computed(() => {
-  if (sharing.enabled.value) return sharing.hash.value
-  if (filters.value.responseGroup) return responseGroupHash(filters.value.responseGroup)
-  return languageSelection.value ? languageResponseHash(languageSelection.value) : '#responses'
-})
+const responseHash = sharing.hash
 const { rows, projects, busy, total, projectsTotal, error, countError, hasMore, displayed, pending, more, canRetry, retry, retryCount } = useSearch(selection, computed(() => !sharing.importError.value))
 const about = ref(false)
 const aboutLauncher = ref<ButtonInstance>()
@@ -80,7 +76,7 @@ function updateLocation() {
   if (hash && window.location.hash !== hash) window.history.pushState(null, '', hash)
 }
 function chooseView(view: 'responses' | 'findings') {
-  if (activeView.value === 'responses' && sharing.enabled.value) sharing.replace()
+  if (activeView.value === 'responses') sharing.replace()
   activeView.value = view
   if (view === 'findings') findingsVisited.value = true
   updateLocation()
@@ -103,11 +99,10 @@ function showResponses() {
     document.getElementById('workspace')?.scrollIntoView?.({ block: 'start' })
   })
 }
-watch(responseHash, hash => {
+watch(responseHash, () => {
   if (activeView.value !== 'responses') return
-  if (sharing.enabled.value) sharing.schedule()
-  else if (window.location.hash !== hash) window.history.replaceState(null, '', hash)
-}, { immediate: sharing.enabled.value })
+  sharing.schedule()
+}, { immediate: true })
 function startNewSearch() {
   explorer.reset()
   sharing.importError.value = ''
@@ -150,8 +145,8 @@ function groupHeading(index: number): string {
     <header class="masthead">
       <div class="publication-line"><a href="https://reponomics.org" target="_blank" rel="noopener noreferrer">Reponomics</a><span>Open source data</span><a class="publication-source" :href="projectRepositoryUrl" target="_blank" rel="noopener noreferrer">Source &amp; methods ↗</a></div>
       <div class="masthead-body">
-        <h1 data-testid="app-title" class="brand-title">Learn from <br>the <em>BEST</em><span class="brand-period">.</span></h1>
-        <div class="masthead-context"><p class="eyebrow">A public resource for open source</p><p class="lede">What can we learn from the way projects work?</p><p class="masthead-description">Explore the OpenSSF Best Practices assessments, from individual responses to patterns across projects.</p></div>
+        <h1 data-testid="app-title" class="brand-title">Learn from the <em>BEST</em><span class="brand-period">.</span></h1>
+        <p class="masthead-description">OpenSSF Best Practices assessment archive.</p>
       </div>
     </header>
     <WorkspaceTabs id="workspace" tabindex="-1" :model-value="activeView" @update:model-value="chooseView">
@@ -160,12 +155,11 @@ function groupHeading(index: number): string {
     <div data-testid="panel-responses" class="workspace-panel">
     <section class="workspace-toolbar" aria-label="Search and filters">
       <div class="search-primary">
-      <div class="search-introduction"><div><p class="eyebrow">The assessment archive</p><h2>Explore the responses</h2></div><p>Search what projects say about their practices.<br>Refine by badge, language, criterion, and more.</p></div>
       <SearchBar :model-value="input" :target="target" @update:model-value="explorer.changeInput" @choose="explorer.choose" />
       <div v-if="target === 'responses'" class="search-examples" aria-label="Example searches"><span>Try a topic</span><ElButton v-for="topic in ['code review', 'security', 'documentation']" :key="topic" :data-testid="`search-topic-${topic.replace(' ', '-')}`" text @click="explorer.changeInput(topic)">{{ topic }}</ElButton></div>
+      <ShareSearch :link="sharing.link.value" :problem="sharing.importError.value ? '' : sharing.problem.value" :disabled="Boolean(sharing.importError.value || busy || pending || error || !displayed)" />
       </div>
       <FilterPanel :filters="filters" @update:filters="explorer.updateFilters" @clear-filters="explorer.clearFilters" />
-      <ShareSearch v-if="sharing.enabled.value" :link="sharing.link.value" :problem="sharing.importError.value ? '' : sharing.problem.value" :disabled="Boolean(sharing.importError.value || busy || pending || error || !displayed)" />
     </section>
     <section data-testid="search-results" class="results-region" aria-label="Search results" :aria-busy="busy">
       <div v-if="sharing.importError.value" data-testid="shared-search-error" role="alert" class="message">This search link could not be opened: {{ sharing.importError.value }} <ElButton text type="primary" @click="startNewSearch">Start a new search</ElButton></div>
