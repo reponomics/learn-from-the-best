@@ -106,6 +106,28 @@ class ServiceTests(unittest.TestCase):
                 with self.assertRaisesRegex(sqlite3.OperationalError, 'interrupted'):
                     connection.execute(query).fetchone()
 
+    def test_advanced_filters_reach_search_counts_and_cache(self):
+        for suffix, expected in (("justification_present=1", 2), ("justification_present=0", 0),
+                                 ("justification_url=1", 0), ("justification_url=0", 2),
+                                 ("met_url_required=1", 1), ("met_url_required=0", 0)):
+            with self.subTest(suffix=suffix):
+                query = "include_empty=1&" + suffix
+                page = self.request("/api/search", query)
+                self.assertEqual(page["status"], 200)
+                self.assertEqual(len(page["json"]["rows"]), expected)
+                count = self.request("/api/count", query)
+                self.assertEqual(count["status"], 200)
+                self.assertEqual(count["json"]["total"], expected)
+                with patch("service.count_summary", side_effect=AssertionError("Must use cached filtered count")):
+                    self.assertEqual(self.request("/api/count", query)["json"]["total"], expected)
+        query = "include_empty=1&q=useful&justification_present=1"
+        self.assertEqual(len(self.request("/api/search", query)["json"]["rows"]), 1)
+        self.assertEqual(self.request("/api/count", query)["json"]["total"], 1)
+        for path in ("/api/search", "/api/count"):
+            self.assertEqual(self.request(path, "justification_length=bad")["status"], 400)
+            self.assertEqual(self.request(path, "justification_present=0&justification_url=1")["status"], 400)
+        self.assertEqual(self.request("/api/project-search", "justification_url=1")["status"], 400)
+
     def test_page_head_and_reference_routes(self):
         page = self.request("/")
         head = self.request("/", method="HEAD")
@@ -149,7 +171,7 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(cached["json"]["projects_total"], 1)
         self.request("/api/count", "q=security&criterion=other")
         self.request("/api/count", "q=absent")
-        self.assertEqual(list(self.application.count_cache), [("security", "other", None, False, None, None, "all", None, None, None, None, None, None, None, None), ("absent", None, None, False, None, None, "all", None, None, None, None, None, None, None, None)])
+        self.assertEqual(list(self.application.count_cache), [("security", "other", None, False, None, None, "all", None, None, None, None, None, None, None, None, None), ("absent", None, None, False, None, None, "all", None, None, None, None, None, None, None, None, None)])
         with patch("service.count_summary", side_effect=AssertionError("Zero must be cached")):
             self.assertEqual(self.request("/api/count", "q=absent")["json"]["total"], 0)
 
@@ -158,6 +180,7 @@ class ServiceTests(unittest.TestCase):
         with self.application.count_slot:
             busy = self.request("/api/count", "q=uncached")
             self.assertEqual(busy["status"], 503)
+            self.assertEqual(busy["json"]["code"], "count_busy")
             self.assertEqual(busy["headers"]["Retry-After"], "1")
             self.assertEqual(self.request("/api/count", "q=security")["status"], 200)
             self.assertEqual(self.request("/api/search", "q=security")["status"], 200)

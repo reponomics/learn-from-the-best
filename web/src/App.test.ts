@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import App from './App.vue'
+import AdvancedFilters from './components/AdvancedFilters.vue'
 import ProgressFilter from './components/ProgressFilter.vue'
 import { filterGroups } from './filter-groups'
 import type { Answer } from './types'
@@ -35,7 +36,7 @@ function response(value: object) { return { ok: true, json: async () => value } 
 async function settle() { await vi.advanceTimersByTimeAsync(180); await flushPromises() }
 
 describe('explorer workflows', () => {
-  it('runs an example search within the selected filters and hides examples in all-response mode', async () => {
+  it('runs an example search within the selected filters', async () => {
     const wrapper = mount(App, { global })
     await wrapper.get('[data-testid="filter-language-tab"]').trigger('click')
     await wrapper.get('[data-testid="filter-language-python"]').trigger('click')
@@ -45,8 +46,6 @@ describe('explorer workflows', () => {
     const url = new URL(fetch.mock.calls.filter(([url]) => url.startsWith('/api/search?')).at(-1)![0], 'https://example.test')
     expect(url.searchParams.get('q')).toBe('code review')
     expect(url.searchParams.get('language')).toBe('python')
-    await wrapper.get('[data-testid="justification-toggle"]').trigger('click')
-    expect(wrapper.find('[aria-label="Example searches"]').exists()).toBe(false)
   })
 
   it.each(['close button', 'Escape', 'outside click'])('closes the real About dialog with %s and restores focus', async method => {
@@ -113,7 +112,7 @@ describe('explorer workflows', () => {
     expect(wrapper.find('[data-testid="about-dialog"]').exists()).toBe(false)
     await settle()
     const initialSearch = fetch.mock.calls.find(([url]) => url.startsWith('/api/search?'))![0]
-    expect(Object.fromEntries(new URL(initialSearch, 'https://example.test').searchParams)).toEqual({ after: '0', q: '', track: 'all' })
+    expect(Object.fromEntries(new URL(initialSearch, 'https://example.test').searchParams)).toEqual({ after: '0', q: '', include_empty: '1', track: 'all' })
   })
 
   it.each([{}, { checked_at: '2026-12-01T00:00:00Z' }, { acquisition_completed_at: 'not a date' }])('keeps attribution honest when metadata is %j', async metadata => {
@@ -177,47 +176,25 @@ describe('explorer workflows', () => {
     expect(wrapper.text()).toContain('MUST have a reproducible build')
   })
 
-  it('starts with justifications on, includes all responses when off, and restores text search when on', async () => {
-    const original = fetch.getMockImplementation() as (address: string) => Promise<ReturnType<typeof response>>
-    fetch.mockImplementation((address: string) => {
-      const url = new URL(address, 'https://example.test')
-      if (url.pathname === '/api/search' && url.searchParams.get('include_empty') === '1') {
-        return Promise.resolve(response({ rows: [answer, { ...answer, criterion: 'test', text: '' }], has_more: false, next_after: 2, query_ms: 1 }))
-      }
-      return original(address)
-    })
+  it('browses all responses and keeps search enabled through advanced filter changes', async () => {
     const wrapper = mount(App, { global })
-    expect(wrapper.get('[data-testid="justification-toggle"] [role="switch"]').attributes('aria-checked')).toBe('true')
-    expect(wrapper.get('[data-testid="justification-toggle"]').text()).toBe('Justifications')
-    await wrapper.get('[data-testid="response-search"]').setValue('timestamps')
     await settle()
-    await wrapper.get('[data-testid="justification-toggle"]').trigger('click')
-    await settle()
+    const advanced = wrapper.getComponent(AdvancedFilters)
     const input = wrapper.get('[data-testid="response-search"]')
-    expect(input.element).toHaveProperty('value', '')
-    expect(input.element).toHaveProperty('disabled', true)
-    expect(wrapper.get('[data-testid="justification-toggle"] [role="switch"]').attributes('aria-checked')).toBe('false')
-    expect(wrapper.get('[data-testid="justification-toggle"]').text()).toBe('All responses')
-    const last = new URL(fetch.mock.calls.filter(([url]) => url.startsWith('/api/search?')).at(-1)![0], 'https://example.test')
-    expect(last.searchParams.get('q')).toBe('')
-    expect(last.searchParams.get('include_empty')).toBe('1')
-    expect(last.searchParams.has('project')).toBe(false)
-    expect(wrapper.findAll('[data-testid="response-card"]')).toHaveLength(2)
-    expect(wrapper.text()).toContain(answer.text)
-    expect(wrapper.text()).toContain('No justification provided.')
-    expect(wrapper.text()).toContain(`${resultCount} responses`)
-    expect(wrapper.text()).not.toContain('Whole assessment')
-    await wrapper.get('[data-testid="justification-toggle"]').trigger('click')
-    await settle()
-    expect(wrapper.get('[data-testid="justification-toggle"] [role="switch"]').attributes('aria-checked')).toBe('true')
-    expect(wrapper.get('[data-testid="justification-toggle"]').text()).toBe('Justifications')
     expect(input.element).toHaveProperty('disabled', false)
-    expect(input.element).toHaveProperty('value', '')
-    const restored = new URL(fetch.mock.calls.filter(([url]) => url.startsWith('/api/search?')).at(-1)![0], 'https://example.test')
-    expect(restored.searchParams.has('include_empty')).toBe(false)
-    await input.setValue('build')
+    expect(wrapper.find('[data-testid="justification-toggle"]').exists()).toBe(false)
+    const browse = new URL(fetch.mock.calls.filter(([url]) => url.startsWith('/api/search?')).at(-1)![0], 'https://example.test')
+    expect(browse.searchParams.get('include_empty')).toBe('1')
+    await input.setValue('timestamps')
+    advanced.vm.$emit('update:filters', { ...advanced.props('filters'), advanced: { justification_present: 'no' } })
     await settle()
-    expect(fetch.mock.calls.at(-1)![0]).toContain('q=build')
+    expect(input.element).toHaveProperty('value', '')
+    expect(input.element).toHaveProperty('disabled', false)
+    await input.setValue('review')
+    await settle()
+    const search = new URL(fetch.mock.calls.filter(([url]) => url.startsWith('/api/search?')).at(-1)![0], 'https://example.test')
+    expect(search.searchParams.get('q')).toBe('review')
+    expect(search.searchParams.has('justification_present')).toBe(false)
   })
 
   it('keeps score and project filters on response cards and filters criteria without changing result type', async () => {
@@ -232,7 +209,7 @@ describe('explorer workflows', () => {
     await wrapper.get('[data-testid="response-filter-criterion"]').trigger('click')
     await settle()
     const last = new URL(fetch.mock.calls.filter(([url]) => url.startsWith('/api/search?')).at(-1)![0], 'https://example.test')
-    expect(Object.fromEntries(last.searchParams)).toEqual({ after: '0', q: '', track: 'all', gteq: '300', lteq: '300', project: String(answer.project_id), criterion: answer.criterion })
+    expect(Object.fromEntries(last.searchParams)).toEqual({ after: '0', q: '', include_empty: '1', track: 'all', gteq: '300', lteq: '300', project: String(answer.project_id), criterion: answer.criterion })
     expect(fetch.mock.calls.some(([url]) => url.startsWith('/api/project-search?'))).toBe(false)
     expect(wrapper.find('[data-testid="project-card"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="response-card"]').exists()).toBe(true)
@@ -303,7 +280,7 @@ describe('explorer workflows', () => {
     expect(wrapper.get('[data-testid="response-search"]').element).toHaveProperty('value', 'timestamps')
     expect(wrapper.find('[data-testid="filters-clear-all"]').exists()).toBe(false)
     const cleared = new URL(fetch.mock.calls.filter(([url]) => url.startsWith('/api/search?')).at(-1)![0], 'https://example.test').searchParams
-    expect(Object.fromEntries(cleared)).toEqual({ after: '0', q: 'timestamps', track: 'all' })
+    expect(Object.fromEntries(cleared)).toEqual({ after: '0', q: 'timestamps', include_empty: '1', track: 'all' })
   })
 
   it('shows a count loading state until the total arrives and appends the next page', async () => {

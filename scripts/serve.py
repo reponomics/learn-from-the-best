@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from advanced_filters import parse_advanced_filters
 from assessment_tracks import (
     BASELINE_PARAMETERS,
     matches_scope,
@@ -102,6 +103,7 @@ def parse_search(query_string: str) -> tuple[str, int, str | tuple[str, ...] | N
     parse_language_filter(query_string)
     parse_category_filter(query_string)
     parse_response_statuses(query_string)
+    parse_advanced_filters(query_string)
     validate_project_query(query, criterion)
     if query and not 3 <= len(query) <= 200:
         raise ValueError("Enter between 3 and 200 characters, or leave search text empty to browse.")
@@ -332,6 +334,7 @@ class SearchHandler(BaseHTTPRequestHandler):
             track_filters["language"] = parse_language_filter(query_string)
             track_filters["category"] = parse_category_filter(query_string)
             track_filters["statuses"] = parse_response_statuses(query_string)
+            track_filters["advanced"] = parse_advanced_filters(query_string)
         except ValueError as error:
             self.respond_json(400, {"error": str(error)})
             return

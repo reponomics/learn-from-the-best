@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ElButton, ElDialog, ElSwitch, type ButtonInstance } from 'element-plus'
+import { ElButton, ElDialog, type ButtonInstance } from 'element-plus'
 import SearchBar from './components/SearchBar.vue'
 import FilterPanel from './components/FilterPanel.vue'
 import ResponseCard from './components/ResponseCard.vue'
@@ -161,14 +161,10 @@ function groupHeading(index: number): string {
     <section class="workspace-toolbar" aria-label="Search and filters">
       <div class="search-primary">
       <div class="search-introduction"><div><p class="eyebrow">The assessment archive</p><h2>Explore the responses</h2></div><p>Search what projects say about their practices.<br>Refine by badge, language, criterion, and more.</p></div>
-      <SearchBar :model-value="input" :target="target" :disabled="filters.includeEmpty" @update:model-value="explorer.changeInput" @choose="explorer.choose" />
-      <div v-if="target === 'responses' && !filters.includeEmpty" class="search-examples" aria-label="Example searches"><span>Try a topic</span><ElButton v-for="topic in ['code review', 'security', 'documentation']" :key="topic" :data-testid="`search-topic-${topic.replace(' ', '-')}`" text @click="explorer.changeInput(topic)">{{ topic }}</ElButton></div>
+      <SearchBar :model-value="input" :target="target" @update:model-value="explorer.changeInput" @choose="explorer.choose" />
+      <div v-if="target === 'responses'" class="search-examples" aria-label="Example searches"><span>Try a topic</span><ElButton v-for="topic in ['code review', 'security', 'documentation']" :key="topic" :data-testid="`search-topic-${topic.replace(' ', '-')}`" text @click="explorer.changeInput(topic)">{{ topic }}</ElButton></div>
       </div>
-      <FilterPanel :filters="filters" @update:filters="explorer.updateFilters" @clear-filters="explorer.clearFilters">
-        <template #controls>
-          <ElSwitch data-testid="justification-toggle" :model-value="!filters.includeEmpty" :active-text="filters.includeEmpty ? 'All responses' : 'Justifications'" aria-label="Only responses with justifications" @update:model-value="explorer.updateFilters({ ...filters, includeEmpty: !$event })" />
-        </template>
-      </FilterPanel>
+      <FilterPanel :filters="filters" @update:filters="explorer.updateFilters" @clear-filters="explorer.clearFilters" />
       <ShareSearch v-if="sharing.enabled.value" :link="sharing.link.value" :problem="sharing.importError.value ? '' : sharing.problem.value" :disabled="Boolean(sharing.importError.value || busy || pending || error || !displayed)" />
     </section>
     <section data-testid="search-results" class="results-region" aria-label="Search results" :aria-busy="busy">

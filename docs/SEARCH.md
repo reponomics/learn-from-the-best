@@ -6,13 +6,13 @@ A "response," here, generally refers to the text that is entered by a bestpracti
 
 ## Search and filters
 
-The search field matches response text when the "Justifications" toggle is enabled; if the toggle is set to "All Responses," the results contain responses with or without justifications. The filter tabs apply narrowing conditions over the result set. Multiple selections within one field match any selected value (OR). Separate constraints intersect (AND), including Metal and Baseline score ranges and criterion and category selections, even when they share a tab. The **Criterion**, **Language**, and **Project** filter tabs accept multiple selections, shown as individually removable chips.
+An empty search browses responses with or without justification; entering text matches justification text. The filter tabs apply narrowing conditions over the result set. Multiple selections within one field match any selected value (OR). Separate constraints intersect (AND), including Metal and Baseline score ranges and criterion and category selections, even when they share a tab. The **Criterion**, **Language**, and **Project** filter tabs accept multiple selections, shown as individually removable chips.
 
 **Responses** matches literal, case-insensitive substrings of 3–200 characters. With justifications required, global results preserve project order from the snapshot (starting from 1, ascending; this generally corresponds to the date that the project was registered on the website) and follow upstream criterion presentation order within each project, with 30 responses per page. If a criterion ID is shared across multiple levels, it will appear in the order of its lowest applicable level.
 
-**Justifications:** The "Justifications" toggle, below the search field, determines whether the result set should include all responses that match the other filters, or only those that have non-empty justification bodies. The search input is enabled only when the "Justifications" toggle is enabled.
+**Advanced filters** provides Any / Yes / No controls for criterion requirements and justification properties. The justification questions reveal successive constraints: any text, at least five characters, and URL-like text. Compact pills show active choices. Selecting no justification clears search text; typing clears that conflicting choice. See [the interaction model](SEARCH_FILTER_DESIGN.md).
 
-**Answer status** filters the recorded answer: Met, Unmet, N/A, `?` (unanswered), or No status. Multiple choices match any selected status. This works independently of badge scores and the Justifications toggle; choose All responses to include answers without text.
+**Answer status** filters the recorded answer: Met, Unmet, N/A, `?` (unanswered), or No status. Multiple choices match any selected status.
 
 Links from a finding can open Responses with an exact project group and its criterion already selected. The group appears above the filter tabs and can be removed without clearing the other filters. Group links preserve their published cohort on reload; further refinements are retained when switching tabs within the session.
 
@@ -36,7 +36,9 @@ The feature and link format are experimental. Links carry the current API filter
 
 Response routes are `/api/search` and `/api/count`.
 
-The response search/count APIs accept repeated `project=<positive ID>` and `criterion=<identifier>` parameters, matching any value within each facet. `include_empty=1` includes recorded criteria without justification alongside populated responses, even without a project filter. A nonempty API `q` still requires matching text; the UI clears `q` when enabling this option. Pagination uses opaque `next_after` values: row-ID cursors for ordinary global browsing, offsets for singleton project browsing and justification-optional browsing. Singleton projects use badge order; justification-optional browsing across projects uses project ID and criterion ID order.
+The response search/count APIs accept repeated `project=<positive ID>` and `criterion=<identifier>` parameters, matching any value within each facet. `include_empty=1` includes recorded criteria without justification alongside populated responses, even without a project filter. A nonempty `q` requires matching justification text. Pagination uses opaque `next_after` values: row-ID cursors for ordinary global browsing, offsets for singleton project browsing and justification-optional browsing. Singleton projects use badge order; justification-optional browsing across projects uses project ID and criterion ID order.
+
+Advanced filters accept `0` (No) or `1` (Yes), with omission meaning Any: `na_allowed`, `na_justification_required`, `met_justification_required`, `met_url_required`, `justification_present`, `justification_length`, and `justification_url`. Criterion properties must match one definition within the selected levels; justification properties describe the indexed text. They apply to both search results and counts.
 
 Repeated `status` parameters select any of `Met`, `Unmet`, `N/A`, `?`, or `No status`. The filter applies consistently to populated and empty responses, counts, and pages. Numeric BadgeApp enum values are normalized to these names; the index builder's legacy `None` string is treated as No status.
 

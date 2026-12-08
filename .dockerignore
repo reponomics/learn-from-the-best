@@ -3,6 +3,7 @@
 !requirements-service.txt
 !scripts/
 !scripts/search_core.py
+!scripts/advanced_filters.py
 !scripts/response_statuses.py
 !scripts/response_groups.py
 !scripts/criterion_text.py

@@ -263,7 +263,7 @@ describe('search lifecycle', () => {
     selection.value = { query: '', filters: defaults() }; await beginSearch()
     expect(state.rows.value).toEqual([answer(1)])
     expect(state.pending.value).toBe(true)
-    expect(Object.fromEntries(new URL(requests[2]!.url, 'https://example.test').searchParams)).toEqual({ after: '0', q: '', track: 'all' })
+    expect(Object.fromEntries(new URL(requests[2]!.url, 'https://example.test').searchParams)).toEqual({ after: '0', q: '', include_empty: '1', track: 'all' })
     await respond(2, page(2, true)); await respond(3, { total: 100 })
     expect(state.rows.value).toEqual([answer(2)])
     expect(state.displayed.value).toEqual({ query: '', filters: defaults() })
@@ -313,5 +313,52 @@ describe('search lifecycle', () => {
     expect(requests[0]!.signal?.aborted).toBe(true)
     await respond(0, page(1))
     expect(second.state.rows.value).toEqual([])
+  })
+})
+
+describe('busy count recovery', () => {
+  async function busy(index: number) {
+    requests[index]!.resolve({ ok: false, status: 503, json: async () => ({ error: 'Another count is running.', code: 'count_busy' }) })
+    await flush()
+  }
+
+  it('retries a busy count while keeping its displayed rows', async () => {
+    const { state } = start()
+    await beginSearch(); await respond(0, page(1)); await busy(1)
+    expect(state.countError.value).toBe(false)
+    expect(state.rows.value).toEqual([answer(1)])
+    await vi.advanceTimersByTimeAsync(999)
+    expect(requests).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(requests[2]!.url).toBe(requests[1]!.url)
+    await respond(2, { total: 12, projects_total: 8 })
+    expect(state.total.value).toBe(12)
+    expect(state.projectsTotal.value).toBe(8)
+  })
+
+  it('cancels a scheduled retry when filters change or the explorer is disposed', async () => {
+    const { selection, scope } = start()
+    await beginSearch(); await respond(0, page(1)); await busy(1)
+    selection.value.query = 'changed'
+    await beginSearch()
+    await respond(2, page(2)); await busy(3)
+    scope.stop()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(requests).toHaveLength(4)
+  })
+
+  it('bounds retries and lets the user retry after continued contention', async () => {
+    const { state } = start()
+    await beginSearch(); await respond(0, page(1))
+    for (let attempt = 0; attempt <= 10; attempt++) {
+      await busy(attempt + 1)
+      await vi.advanceTimersByTimeAsync(1000)
+    }
+    expect(requests).toHaveLength(12)
+    expect(state.countError.value).toBe(true)
+    state.retryCount()
+    await respond(12, { total: 1 })
+    expect(state.total.value).toBe(1)
+    expect(state.countError.value).toBe(false)
   })
 })

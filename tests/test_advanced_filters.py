@@ -1,0 +1,106 @@
+"""Advanced predicates preserve scope, response/count parity, and literal text semantics."""
+
+import sqlite3
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from advanced_filters import ADVANCED_PROPERTIES, parse_advanced_filters, validate_advanced_filters
+from build_index import insert_project
+from search_core import INDEX_SCHEMA, SCHEMA, count_matches, count_summary, search
+
+
+class AdvancedFilterTests(unittest.TestCase):
+    def setUp(self):
+        self.connection = sqlite3.connect(":memory:")
+        self.connection.row_factory = sqlite3.Row
+        self.addCleanup(self.connection.close)
+        self.connection.executescript(SCHEMA)
+        self.texts = ["", "abcd", "abcde", "https://example.org", "HTTP://example.org", "http://localhost", "// https://example.org", "a    ", "前言 https://x.y"]
+        for project_id, text in enumerate(self.texts, 1):
+            insert_project(self.connection, {"id": project_id, "name": f"Project {project_id}",
+                                            "warnings_strict_status": "Met", "warnings_strict_justification": text})
+        self.connection.executescript(INDEX_SCHEMA)
+
+    def ids(self, flags, **filters):
+        advanced = parse_advanced_filters(flags)
+        result, after = [], 0
+        while True:
+            page = search(self.connection, "", limit=2, after=after, include_empty=True, advanced=advanced, **filters)
+            result.extend(row["project_id"] for row in page["rows"])
+            if not page["has_more"]:
+                break
+            after = page["next_after"]
+        summary = count_summary(self.connection, "", include_empty=True, advanced=advanced, **filters)
+        self.assertEqual(summary, {"total": len(result), "projects_total": len(set(result))})
+        return result
+
+    def test_nested_text_properties_and_pagination(self):
+        self.assertEqual(self.ids("justification_present=0"), [1])
+        self.assertEqual(self.ids("justification_present=1"), list(range(2, 10)))
+        self.assertEqual(self.ids("justification_present=1&justification_length=0"), [2])
+        self.assertEqual(self.ids("justification_present=1&justification_length=1"), list(range(3, 10)))
+        self.assertEqual(self.ids("justification_present=1&justification_length=1&justification_url=1"), [4, 7, 9])
+        self.assertEqual(self.ids("justification_present=1&justification_length=1&justification_url=0"), [3, 5, 6, 8])
+        self.assertEqual(self.ids("justification_url=0"), [1, 2, 3, 5, 6, 8])
+        self.assertEqual(self.ids("justification_length=0"), [1, 2])
+
+    def test_single_project_and_multi_project_paths_agree(self):
+        for project_id in (1, 2, 4):
+            for flags in ("justification_present=0", "justification_present=1&justification_url=0", "justification_url=1"):
+                with self.subTest(project_id=project_id, flags=flags):
+                    self.assertEqual(self.ids(flags, project_id=project_id), self.ids(flags, project_id=(project_id,)))
+
+    def test_properties_must_match_one_selected_level(self):
+        self.connection.execute("UPDATE catalog_levels SET na_allowed=0,met_url_required=0 WHERE criterion_id='warnings_strict'")
+        self.connection.execute("UPDATE catalog_levels SET na_allowed=1 WHERE criterion_id='warnings_strict' AND level='passing'")
+        self.connection.execute("UPDATE catalog_levels SET met_url_required=1 WHERE criterion_id='warnings_strict' AND level='silver'")
+        self.assertEqual(self.ids("na_allowed=1&met_url_required=1"), [])
+        self.assertEqual(self.ids("met_url_required=1", series_levels=("passing", "none")), [])
+        self.assertEqual(self.ids("met_url_required=1", series_levels=("silver", "none")), list(range(1, 10)))
+        self.assertEqual(self.ids("na_allowed=0&met_url_required=1", track="metal", level="silver"), list(range(1, 10)))
+        self.assertEqual(self.ids("met_url_required=1", series_levels=("none", "all")), [])
+        self.assertEqual(self.ids("met_url_required=1", series_levels=("none", "none")), [])
+        self.assertEqual(self.ids("met_url_required=1", project_id=4, level="passing"), [])
+
+    def test_property_flags_intersect_status_and_search_text(self):
+        advanced = parse_advanced_filters("met_url_required=1&justification_present=1&justification_url=0")
+        self.connection.execute("UPDATE catalog_levels SET met_url_required=1 WHERE criterion_id='warnings_strict'")
+        filters = {"advanced": advanced, "include_empty": True, "statuses": ("Met",)}
+        self.assertEqual([row["project_id"] for row in search(self.connection, "localhost", **filters)["rows"]], [6])
+        self.assertEqual(count_summary(self.connection, "localhost", **filters), {"total": 1, "projects_total": 1})
+        self.assertEqual(count_matches(self.connection, "localhost", distinct_projects=True, **filters), 1)
+        self.assertEqual(search(self.connection, "localhost", **{**filters, "statuses": ("Unmet",)})["rows"], [])
+
+    def test_all_criterion_flags_and_aliases(self):
+        self.connection.execute("INSERT INTO catalog_aliases VALUES ('custom_alias','warnings_strict')")
+        self.connection.execute("UPDATE justifications SET criterion='custom_alias' WHERE project_id=4")
+        self.connection.execute("UPDATE criterion_statuses SET criterion='custom_alias' WHERE project_id=4")
+        for key in ADVANCED_PROPERTIES[:4]:
+            with self.subTest(key=key):
+                self.connection.execute(f"UPDATE catalog_levels SET {key}=1 WHERE criterion_id='warnings_strict'")
+                self.assertEqual(self.ids(f"{key}=1"), list(range(1, 10)))
+                self.assertEqual(self.ids(f"{key}=0"), [])
+
+    def test_negative_counts_include_populated_responses_without_status_rows(self):
+        self.connection.execute("DELETE FROM criterion_statuses WHERE project_id IN (2,4)")
+        self.assertEqual(self.ids("justification_url=0"), [1, 2, 3, 5, 6, 8])
+        self.assertEqual(self.ids("justification_present=0"), [1])
+        self.assertEqual(self.ids("justification_length=0"), [1, 2])
+        self.assertEqual(self.ids("justification_url=0", project_id=(2, 4)), [2])
+        self.assertEqual(self.ids("justification_present=0", project_id=(2, 4)), [])
+        self.assertEqual(self.ids("justification_length=0&justification_url=0"), [1, 2])
+
+    def test_invalid_and_conflicting_parameters(self):
+        self.assertIsNone(parse_advanced_filters("q=test"))
+        for key in ADVANCED_PROPERTIES:
+            for value in ("yes", "", "2", "1&" + key + "=0"):
+                with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                    parse_advanced_filters(f"{key}={value}")
+        for flags in ("justification_present=0&justification_length=1", "justification_present=0&justification_url=1", "justification_length=0&justification_url=1"):
+            with self.subTest(flags=flags), self.assertRaises(ValueError):
+                parse_advanced_filters(flags)
+        for values in ((), (1,) * 7, [None] * 7):
+            with self.assertRaises(ValueError):
+                validate_advanced_filters(values)

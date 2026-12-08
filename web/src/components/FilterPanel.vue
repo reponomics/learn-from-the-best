@@ -2,6 +2,8 @@
 import { handleTabNavigation } from '../tab-keyboard'
 import { computed, nextTick, ref, watch } from 'vue'
 import { ElButton, ElCheckbox, ElDatePicker, ElRadioButton, ElRadioGroup, ElTabs, ElTabPane } from 'element-plus'
+import AdvancedFilters from './AdvancedFilters.vue'
+import { hasAdvanced } from '../advanced-filters'
 import ProgressFilter from './ProgressFilter.vue'
 import LookupField from './LookupField.vue'
 import CategoryFilter from './CategoryFilter.vue'
@@ -122,7 +124,7 @@ function language(label: string) {
                 stroke-linecap="round"
               /></svg></ElButton></span>
         <span class="all-action"><ElButton
-            v-if="groupValues.some(Boolean) || filters.conditions.length || filters.responseGroup"
+            v-if="groupValues.some(Boolean) || filters.conditions.length || filters.responseGroup || hasAdvanced(filters)"
             data-testid="filters-clear-all"
             text
             class="text-button"
@@ -250,7 +252,6 @@ function language(label: string) {
                   <ElCheckbox v-for="status in answerStatuses" :key="status.value" :data-testid="`filter-status-${status.id}`" :model-value="filters.statuses.includes(status.value)" @update:model-value="toggleStatus(status.value, Boolean($event))">{{ status.label }}</ElCheckbox>
                 </div>
                 <p class="control-note">{{ filters.statuses.length ? 'Match any selected status.' : 'All answer statuses. Select one or more to narrow the results.' }}</p>
-                <p v-if="!filters.includeEmpty" class="status-empty-note">To include answers without text, switch to All responses.</p>
               </template>
             </div>
             <div v-else-if="index === 4" class="lookup-panel">
@@ -346,6 +347,7 @@ function language(label: string) {
         </ElTabPane>
       </ElTabs>
     </div>
+    <AdvancedFilters v-if="!matching" :filters="filters" @update:filters="emit('update:filters', $event)" />
   </div>
 </template>
 <style scoped>

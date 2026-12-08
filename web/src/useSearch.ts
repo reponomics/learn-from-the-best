@@ -1,5 +1,5 @@
 import { computed, ref, watch, onScopeDispose, type Ref } from 'vue'
-import { request } from './api'
+import { ApiError, request } from './api'
 import { projectResults, searchParams, validate } from './search'
 import type { Answer, Project, Page, Selection } from './types'
 
@@ -12,8 +12,9 @@ export function useSearch(selection: Ref<Selection>, enabled: Ref<boolean> = ref
   const failed = ref<{ snapshot: Selection; after: number } | null>(null)
   const canRetry = computed(() => failed.value !== null && !busy.value)
   let generation = 0, controller: AbortController | undefined, timer: ReturnType<typeof setTimeout>
-  function cancel() { generation++; controller?.abort(); clearTimeout(timer); failed.value = null }
-  async function count(snapshot: Selection, token: number, signal: AbortSignal) {
+  let countTimer: ReturnType<typeof setTimeout> | undefined
+  function cancel() { generation++; controller?.abort(); clearTimeout(timer); clearTimeout(countTimer); failed.value = null }
+  async function count(snapshot: Selection, token: number, signal: AbortSignal, attempt = 0) {
     const endpoint = projectResults(snapshot.filters) ? 'project-count' : 'count'
     try {
       const result = await request<{ total: number; projects_total?: number }>(`/api/${endpoint}?${searchParams(snapshot)}`, signal)
@@ -21,7 +22,12 @@ export function useSearch(selection: Ref<Selection>, enabled: Ref<boolean> = ref
         total.value = result.total
         projectsTotal.value = result.projects_total ?? null
       }
-    } catch { if (token === generation) countError.value = true }
+    } catch (error) {
+      if (token !== generation || signal.aborted) return
+      if (error instanceof ApiError && error.code === 'count_busy' && attempt < 10) {
+        countTimer = setTimeout(() => void count(snapshot, token, signal, attempt + 1), 1000)
+      } else countError.value = true
+    }
   }
   function applyPage(result: Page, snapshot: Selection, after: number) {
     rows.value = after ? [...rows.value, ...(result.rows || [])] : result.rows || []
@@ -69,6 +75,7 @@ export function useSearch(selection: Ref<Selection>, enabled: Ref<boolean> = ref
   function retryCount() {
     if (!displayed.value || pending.value) return
     countError.value = false
+    clearTimeout(countTimer)
     void count(displayed.value, generation, controller?.signal || new AbortController().signal)
   }
   onScopeDispose(cancel)

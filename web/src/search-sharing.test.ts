@@ -93,7 +93,7 @@ describe('untrusted search links', () => {
     { language: '' }, { language: 'x'.repeat(201) }, { category: ' ' }, { category: 'x'.repeat(201) },
     { status: '3' }, { project: '-1' }, { project: '0' }, { project: '1.5' }, { project: '1e2' }, { project: '9007199254740992' },
     { metal_level: 'platinum' }, { metal_level: 'gold,gold' }, { baseline_level: 'gold' }, { metal_level: '' },
-    { track: 'metal' }, { track: 'all', metal_level: 'gold' }, { include_empty: 'true' }, { include_empty: '1', q: 'reproducible builds' },
+    { track: 'metal' }, { track: 'all', metal_level: 'gold' }, { include_empty: 'true' },
     { gteq: '0' }, { lteq: '300' }, { gteq: '-1', lteq: '300' }, { gteq: '200', lteq: '100' },
     { baseline_gteq: '0', baseline_lteq: '301' }, { gteq: '1.5', lteq: '2' }, { baseline_answered: 'yes' }, { baseline_answered: '' },
     { date_from: '2026-02-29' }, { date_from: '0000-01-01' }, { date_from: '2026-13-01' }, { date_from: '2026-1-01' },
@@ -145,7 +145,7 @@ describe('untrusted search links', () => {
   it.each<Selection>([
     selection({}, 'ab'), selection({}, '\ud800ab'), selection({ criteria: [{ id: '\ud800' }] }),
     selection({ languages: [{ id: '\ud800', label: 'Broken' }] }), selection({ categories: ['\ud800'] }),
-    selection({ conditions: [{ criterion: 'license', text: '\ud800aa' }] }), selection({ includeEmpty: true }, 'abc'),
+    selection({ conditions: [{ criterion: 'license', text: '\ud800aa' }] }), selection({ advanced: { justification_present: 'no' } }, 'abc'),
   ])('rejects invalid edits before serialization changes them: %j', value => {
     expect(() => sharedSearchHash(value)).toThrow()
   })

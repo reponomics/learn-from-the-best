@@ -1,3 +1,4 @@
+import { normalizeAdvanced } from './advanced-filters'
 import { computed, ref } from 'vue'
 import { defaults, removeFilter, projectResults } from './search'
 import type { Criterion, Filters, Project, SearchTarget, Selection, Suggestion } from './types'
@@ -10,7 +11,9 @@ export function useExplorer() {
   const selection = computed(() => ({ query: query.value, filters: filters.value }))
   const isProjects = computed(() => projectResults(filters.value))
   function changeInput(value: string) {
-    if (filters.value.includeEmpty && target.value === 'responses') return
+    if (value && target.value === 'responses' && filters.value.advanced?.justification_present === 'no') {
+      filters.value = { ...filters.value, advanced: normalizeAdvanced({ ...filters.value.advanced, justification_present: 'any' }) }
+    }
     input.value = value; if (target.value === 'responses') query.value = value
   }
   function find(kind: SearchTarget) {
@@ -55,10 +58,10 @@ export function useExplorer() {
   function remove(key: keyof Filters) { filters.value = removeFilter(filters.value, key) }
   function updateFilters(value: Filters) {
     const wasProjects = isProjects.value
-    filters.value = value
-    if (value.includeEmpty) {
+    filters.value = { ...value, includeEmpty: true, advanced: normalizeAdvanced(value.advanced) }
+    if (value.advanced?.justification_present === 'no') {
       query.value = ''; input.value = ''; target.value = 'responses'
-      filters.value = { ...value, conditions: [], projectsOnly: false }
+      filters.value = { ...filters.value, conditions: [], projectsOnly: false }
     } else if (wasProjects !== isProjects.value) returnToSearch()
   }
   return { filters, query, input, target, selection, isProjects, changeInput, find, choose, clearFilters, reset, browse,

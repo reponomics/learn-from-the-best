@@ -12,6 +12,7 @@ from http import HTTPStatus
 from pathlib import Path
 from urllib.parse import parse_qs
 
+from advanced_filters import parse_advanced_filters
 from assessment_tracks import parse_scope, parse_track_filters
 from coupling_findings import COUPLING_FINDINGS_PATH, CouplingFindings
 from criterion_catalog import category_options, matching_category_keys, parse_category_filter, validate_catalog
@@ -109,7 +110,7 @@ class SearchApplication:
             # Both spellings select all badge levels and have identical totals.
             for series_levels in (None, ("all", "all")):
                 key = ("", None, None, include_empty, None, None, "all", None, None,
-                       None, None, series_levels, None, None, None)
+                       None, None, series_levels, None, None, None, None)
                 counts[key] = total
         return counts
 
@@ -140,10 +141,11 @@ class SearchApplication:
         language = parse_language_filter(query_string)
         category = parse_category_filter(query_string)
         statuses = parse_response_statuses(query_string)
+        advanced = parse_advanced_filters(query_string)
         project_group = resolve_response_group(query_string, self.findings, self.dataset_metadata.get("snapshot_sha256"))
         with closing(self.connection()) as connection:
             return search(connection, query, limit=30, after=after, criterion=criterion,
-                          project_id=project_id, include_empty=include_empty, tiered_range=tiered_range, date_filter=date_filter, language=language, category=category, statuses=statuses, project_group=project_group, **track_filters)
+                          project_id=project_id, include_empty=include_empty, tiered_range=tiered_range, date_filter=date_filter, language=language, category=category, statuses=statuses, project_group=project_group, advanced=advanced, **track_filters)
 
     def cached_count(self, key):
         if key in self.default_count_cache:
@@ -158,7 +160,7 @@ class SearchApplication:
         def compute(connection):
             return count_summary(connection, key[0], criterion=key[1], project_id=key[2],
                                  include_empty=key[3], tiered_range=key[4], date_filter=key[5],
-                                 track=key[6], level=key[7], baseline_range=key[8], baseline_answered=key[9], language=key[10], series_levels=key[11], category=key[12], statuses=key[13], project_group=key[14])
+                                 track=key[6], level=key[7], baseline_range=key[8], baseline_answered=key[9], language=key[10], series_levels=key[11], category=key[12], statuses=key[13], project_group=key[14], advanced=key[15])
         return self.compute_cached_count(key, compute)
 
     def compute_cached_count(self, key, compute):
@@ -187,10 +189,11 @@ class SearchApplication:
         language = parse_language_filter(query_string)
         category = parse_category_filter(query_string)
         statuses = parse_response_statuses(query_string)
+        advanced = parse_advanced_filters(query_string)
         project_group = resolve_response_group(query_string, self.findings, self.dataset_metadata.get("snapshot_sha256"))
         started = time.perf_counter()
         key = (query.casefold(), criterion, project_id, include_empty, tiered_range, date_filter,
-               track_filters["track"], track_filters["level"], track_filters["baseline_range"], track_filters["baseline_answered"], language, track_filters["series_levels"], category, statuses, project_group)
+               track_filters["track"], track_filters["level"], track_filters["baseline_range"], track_filters["baseline_answered"], language, track_filters["series_levels"], category, statuses, project_group, advanced)
         counts = self.cached_count(key)
         if counts is None:
             counts = self.compute_count(key)
@@ -264,7 +267,7 @@ class SearchApplication:
         except ValueError as error:
             return 400, {"error": str(error)}, []
         except CountBusy:
-            return 503, {"error": "Another count is running. Please retry shortly."}, [("Retry-After", "1")]
+            return 503, {"error": "Another count is running. Please retry shortly.", "code": "count_busy"}, [("Retry-After", "1")]
         except FindingsUnavailable as error:
             return 503, {"error": str(error)}, [("Retry-After", "1")]
         except sqlite3.Error:
