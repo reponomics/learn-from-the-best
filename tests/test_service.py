@@ -98,7 +98,7 @@ class ServiceTests(unittest.TestCase):
         query = '''WITH RECURSIVE numbers(n) AS (
             VALUES(1) UNION ALL SELECT n+1 FROM numbers WHERE n<10000
         ) SELECT sum(n) FROM numbers'''
-        with patch('service.time.monotonic', return_value=0) as clock:
+        with patch('query_deadline.monotonic', return_value=0) as clock:
             with closing(self.application.connection()) as connection:
                 clock.return_value = 9
                 self.assertEqual(connection.execute(query).fetchone()[0], 50005000)

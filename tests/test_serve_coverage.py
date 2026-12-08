@@ -118,6 +118,31 @@ class LocalServerErrorTests(unittest.TestCase):
                 self.assertNotIn("private", body["error"])
                 self.assertEqual(self.request(path, query)[0], 200)
 
+    def test_all_query_routes_allow_nine_seconds_and_interrupt_after_ten(self):
+        conditions = urlencode({"conditions": json.dumps([{"criterion": "test", "status": "Met"}])})
+        routes = [("/api/search", "q=security", "search"),
+                  ("/api/count", "q=security", "count_response"),
+                  ("/api/project-search", conditions, "project_search"),
+                  ("/api/project-count", conditions, "project_count_response")]
+        sql = """WITH RECURSIVE numbers(n) AS (
+            VALUES(1) UNION ALL SELECT n+1 FROM numbers WHERE n<10000
+        ) SELECT sum(n) FROM numbers"""
+        for path, query, operation in routes:
+            for elapsed, expected_status in ((9, 200), (11, 503)):
+                with self.subTest(path=path, elapsed=elapsed):
+                    with patch("query_deadline.monotonic", return_value=0) as clock:
+                        def execute(connection, *args, elapsed=elapsed, **kwargs):
+                            clock.return_value = elapsed
+                            return {"total": connection.execute(sql).fetchone()[0]}
+
+                        with patch(f"serve.{operation}", side_effect=execute):
+                            status, _, body = self.request(path, query)
+                    self.assertEqual(status, expected_status)
+                    if status == 200:
+                        self.assertEqual(body["total"], 50005000)
+                    else:
+                        self.assertIn("could not complete", body["error"])
+
 
 class LocalServerLifecycleTests(unittest.TestCase):
     def test_disconnected_clients_do_not_interrupt_response_handling(self):
