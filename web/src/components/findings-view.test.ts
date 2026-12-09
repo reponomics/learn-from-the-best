@@ -173,7 +173,7 @@ describe('remaining requirements table', () => {
     expect(trigger.attributes('aria-expanded')).toBe('true')
     expect(wording.attributes('id')).toBe(trigger.attributes('aria-controls'))
     expect(wording.get('td').attributes('colspan')).toBe('2')
-    expect(wording.get('p').text()).toBe(current.ranking[0]!.description)
+    expect(wording.get('[data-testid="criterion-description"]').text()).toBe(`${current.ranking[0]!.description} (URL required)`)
     expect(wording.get('[data-testid="criterion-rules"]').findAll('.el-tag').map(tag => tag.text())).toEqual(['MUST', 'URL for Met'])
     const link = wrapper.get('[data-testid="findings-responses"]')
     const expected = { study: 'requirements', level: 'silver', remaining: 1, criterion: 'access_continuity', generation }
@@ -196,10 +196,10 @@ describe('remaining requirements table', () => {
     const wrapper = start(); await flushPromises()
     const triggers = wrapper.findAll('[data-testid="requirement-name"]')
     await triggers.find(item => item.text().includes('Other condition 0'))!.trigger('click')
-    expect(wrapper.get('[data-testid="findings-wording"] p').text()).toBe('<script>Untrusted 0</script>')
+    expect(wrapper.get('[data-testid="findings-wording"] [data-testid="criterion-description"]').text()).toBe('<script>Untrusted 0</script>')
     expect(wrapper.find('script').exists()).toBe(false)
     await triggers.find(item => item.text().includes('No failures'))!.trigger('click')
-    expect(wrapper.get('[data-testid="findings-wording"] p').text()).toBe('Nobody fails this.')
+    expect(wrapper.get('[data-testid="findings-wording"] [data-testid="criterion-description"]').text()).toBe('Nobody fails this.')
     expect(wrapper.find('[data-testid="findings-responses"]').exists()).toBe(false)
     delete current.snapshot.generation
     await wrapper.getComponent(ElSegmented).setValue('passing'); await flushPromises()

@@ -9,6 +9,7 @@ it('uses formatted reference fields for functional links while retaining the pla
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ variants: [{
     level: 'passing', description: 'Plain fallback', details: 'Tool (https://example.org)',
     description_html: 'Read <a href="https://www.bestpractices.dev/en/criteria#test_policy">policy</a>.',
+    met_url_required: true,
     details_html: '<ul><li>Use <a href="https://example.org">Tool</a> with <code>make test</code>.</li></ul>',
   }] }) }))
   const wrapper = mount(CriterionDetails, { props: { criterion: 'test' } })
@@ -20,6 +21,7 @@ it('uses formatted reference fields for functional links while retaining the pla
   const guidance = wrapper.get('[data-testid="criterion-guidance"]').element
   // These assertions verify the new HTML rendering contract, not fixed catalog copy.
   expect(description.querySelector('a')?.href).toBe('https://www.bestpractices.dev/en/criteria#test_policy')
+  expect(description.textContent).toContain('policy. (URL required)')
   expect(guidance.querySelector('a')?.href).toBe('https://example.org/')
   expect(guidance.querySelectorAll('li')).toHaveLength(1)
   expect(guidance.querySelector('code')).not.toBeNull()
@@ -38,10 +40,12 @@ it('limits wording and guidance to the requested badge level without re-fetching
   expect(wrapper.text()).toContain('Silver wording')
   expect(wrapper.text()).toContain('Silver guidance')
   expect(wrapper.text()).not.toContain('Gold wording')
+  expect(wrapper.get('[data-testid="criterion-description"]').text()).toBe('Silver wording')
   expect(wrapper.findAll('.el-tag').map(tag => tag.text())).toEqual(['SHOULD', 'N/A justification'])
   await wrapper.setProps({ level: 'gold' })
   expect(wrapper.text()).toContain('Gold guidance')
   expect(wrapper.text()).not.toContain('Silver wording')
+  expect(wrapper.get('[data-testid="criterion-description"]').text()).toBe('Gold wording (URL required)')
   expect(wrapper.findAll('.el-tag').map(tag => tag.text())).toEqual(['MUST', 'URL for Met'])
   expect(fetch).toHaveBeenCalledOnce()
   await wrapper.setProps({ level: undefined })
