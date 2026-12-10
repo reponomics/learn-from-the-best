@@ -1,11 +1,33 @@
 import { describe, expect, it } from 'vitest'
+import { reactive } from 'vue'
 import { useExplorer } from './useExplorer'
 import { defaults, searchParams, validate } from './search'
+import { requirementResponseSearch } from './finding-response-search'
+import { sharedSearchHash } from './search-sharing'
 
 const vlc = { id: 234, name: 'VLC', repo_url: 'https://example.test/vlc' }
 const criterion = { id: 'build_reproducible' }
 
 describe('explorer transitions', () => {
+  it.each([false, true])('keeps a reusable search unchanged after refining and reopening it (reactive: %s)', reactiveSource => {
+    const original = requirementResponseSearch({ level: 'baseline-3', mode: 'remaining', value: 1, criteria_count: 21 }, 'osps_qa_07_01')
+    const source = reactiveSource ? reactive(original) : original
+    const originalHash = sharedSearchHash(source)
+    const e = useExplorer()
+    e.restore(source)
+    e.filterProject(vlc)
+    e.filterCriterion(criterion)
+    e.filters.value.baseline![0] = 200
+    expect(sharedSearchHash(source)).toBe(originalHash)
+    e.reset()
+    e.restore(source)
+    expect(sharedSearchHash(e.selection.value)).toBe(originalHash)
+    expect(e.filters.value.projects).toEqual([])
+    expect(e.filters.value.criteria).toEqual([{ id: 'OSPS-QA-07.01' }])
+    expect(e.filters.value.baseline).toEqual([295, 295])
+    expect(e.filters.value.baselineLevel).toEqual(['baseline-3'])
+  })
+
   it('restores a complete shared selection without UI transition handlers clearing its scope', () => {
     const e = useExplorer()
     e.find('projects'); e.changeInput('unfinished lookup')

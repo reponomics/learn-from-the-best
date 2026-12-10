@@ -25,7 +25,9 @@ export function useExplorer() {
   }
   function returnToSearch() { target.value = isProjects.value ? 'projects' : 'responses'; input.value = isProjects.value ? '' : query.value }
   function restore(value: Selection) {
-    filters.value = value.filters; query.value = value.query
+    // Search filters are JSON data; copying also detaches nested Vue proxies.
+    filters.value = JSON.parse(JSON.stringify(value.filters)) as Filters
+    query.value = value.query
     returnToSearch()
   }
   function choose(option: Suggestion) {
