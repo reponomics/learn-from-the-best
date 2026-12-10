@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import AnimatedDisclosure from './AnimatedDisclosure.vue'
-import { findingStudies } from '../finding-studies'
+import { visibleFindingStudies } from '../finding-studies'
 import { projectMethodologyUrl, projectRepositoryUrl } from '../project-links'
 </script>
 
 <template>
   <section data-testid="findings-index" class="findings-index" aria-labelledby="findings-index-title">
-    <p class="eyebrow">The research collection · {{ findingStudies.length }} studies</p>
+    <p class="eyebrow">The research collection · {{ visibleFindingStudies.length }} studies</p>
     <h2 data-testid="findings-index-title" id="findings-index-title">Overview</h2>
     <p class="index-introduction">A closer look at open source practices. Choose a question, explore the patterns, and examine the analysis behind them.</p>
 
     <nav aria-label="Findings index">
       <ul>
-        <li data-testid="finding-index-entry" v-for="(study, index) in findingStudies" :key="study.id">
+        <li data-testid="finding-index-entry" v-for="(study, index) in visibleFindingStudies" :key="study.id">
           <a class="study-entry" data-testid="finding-index-link" :data-study="study.id" :href="`#findings/${study.id}`">
             <span class="study-kicker"><span class="study-number">0{{ index + 1 }}</span>{{ study.topic }}</span>
             <h3>{{ study.question }}</h3>

@@ -4,7 +4,7 @@ import { defineComponent, ref } from 'vue'
 import { ElOption, ElSelect } from 'element-plus'
 import App from './App.vue'
 import FilterPanel from './components/FilterPanel.vue'
-import { findingStudies } from './finding-studies'
+import { findingStudies, visibleFindingStudies } from './finding-studies'
 import { projectMethodologyUrl, projectRepositoryUrl } from './project-links'
 import { defaults } from './search'
 import { responseGroupHash, type ResponseGroup } from './response-selection'
@@ -367,8 +367,14 @@ describe('workspace tabs', () => {
     expect(methodology.get('[data-testid="project-repository-link"]').attributes('href')).toBe(projectRepositoryUrl)
     expect(methodology.get('[data-testid="project-methodology-link"]').attributes('href')).toBe(projectMethodologyUrl)
     const entries = index.findAll('[data-testid="finding-index-entry"]')
-    expect(entries).toHaveLength(findingStudies.length)
-    for (const [position, study] of findingStudies.entries()) {
+    expect(entries).toHaveLength(4)
+    expect(visibleFindingStudies.map(study => study.id)).toEqual(['requirements', 'baseline-requirements', 'missing-urls', 'languages'])
+    const choices = app.getComponent('[data-testid="finding-study"]').findAllComponents(ElOption).map(option => option.props('value'))
+    expect(choices).toEqual(['overview', ...visibleFindingStudies.map(study => study.id)])
+    for (const hidden of ['mappings', 'coupling', 'mentions']) {
+      expect(app.find(`a[href="#findings/${hidden}"]`).exists()).toBe(false)
+    }
+    for (const [position, study] of visibleFindingStudies.entries()) {
       const entry = entries[position]!
       const link = entry.get('[data-testid="finding-index-link"]')
       expect(link.attributes('href')).toBe(`#findings/${study.id}`)

@@ -9,7 +9,7 @@ import CouplingFindings from './CouplingFindings.vue'
 import MentionFindings from './MentionFindings.vue'
 import MissingUrlFindings from './MissingUrlFindings.vue'
 import type { FindingPage } from '../findings-types'
-import { findingStudies } from '../finding-studies'
+import { visibleFindingStudies } from '../finding-studies'
 import type { Selection } from '../types'
 import type { LanguageResponseSelection } from '../language-response-selection'
 
@@ -17,7 +17,7 @@ const props = defineProps<{ study: FindingPage }>()
 const emit = defineEmits<{ select: [FindingPage]; responses: [Selection]; 'language-responses': [LanguageResponseSelection] }>()
 const studyOptions: { value: FindingPage; label: string }[] = [
   { value: 'overview', label: 'Overview' },
-  ...findingStudies.map(item => ({ value: item.id, label: item.title })),
+  ...visibleFindingStudies.map(item => ({ value: item.id, label: item.title })),
 ]
 const visited = ref({ requirements: false, 'baseline-requirements': false, languages: false, mappings: false, coupling: false, mentions: false, 'missing-urls': false })
 watch(() => props.study, study => { if (study !== 'overview') visited.value[study] = true }, { immediate: true })
@@ -27,7 +27,7 @@ watch(() => props.study, study => { if (study !== 'overview') visited.value[stud
   <div class="findings-workspace">
     <nav class="study-navigation" aria-label="Research studies">
       <a href="#findings" :aria-current="study === 'overview' ? 'page' : undefined">All studies</a>
-      <a v-for="(item, index) in findingStudies" :key="item.id" :href="`#findings/${item.id}`" :aria-current="study === item.id ? 'page' : undefined"><span aria-hidden="true">0{{ index + 1 }}</span>{{ item.shortTitle }}</a>
+      <a v-for="(item, index) in visibleFindingStudies" :key="item.id" :href="`#findings/${item.id}`" :aria-current="study === item.id ? 'page' : undefined"><span aria-hidden="true">0{{ index + 1 }}</span>{{ item.shortTitle }}</a>
     </nav>
     <div class="study-selector">
       <label for="finding-study">Study</label>
