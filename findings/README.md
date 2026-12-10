@@ -1,6 +1,6 @@
 # Findings
 
-These studies analyze assessment data from the OpenSSF Best Practices badge project at [bestpractices.dev](https://www.bestpractices.dev/en). Each study directory contains one `README.md` defining the method, a `run.py` entry point, and any required reviewed inputs. Its `results/<run>/` directories contain generated aggregate tables and metadata.
+These studies analyze assessment data from the OpenSSF Best Practices badge project at [bestpractices.dev](https://www.bestpractices.dev/en). Each study directory contains one `README.md` defining the method, a `run.py` entry point, and any required reviewed inputs. Historical aggregate tables and metadata are retained separately in `archive/<capture-date>/<study>/`; the [December 1, 2026 archive](archive/2026-12-01/) contains results from that source capture, not the current results served by the UI. Each provenance file records when its analysis ran.
 
 | Study | Question |
 | --- | --- |
@@ -18,7 +18,7 @@ Use Python's project `venv` (`make setup-catalog` installs the pinned analysis d
 ```sh
 # Regenerate aggregate files suitable for retaining in Git:
 venv/bin/python findings/coupling/run.py --snapshot data/raw/daily/projects.json \
-  --aggregate-only --output-dir findings/coupling/results/example
+  --aggregate-only --output-dir findings/archive/example/coupling
 
 # Build all current runtime studies, including their evidence:
 make findings-refresh SNAPSHOT=data/raw/daily/projects.json
