@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, type EffectScope } from 'vue'
-import type { FindingLevel, FindingRow, FindingsResult } from './findings-types'
+import type { HurdleLevel, FindingRow, FindingsResult } from './findings-types'
 import { focusRow, share, topRows, useRequirementStory } from './requirement-story'
 import { studyReplacedMessage } from './study-refresh'
 
 const row = (criterion: string, projects: number): FindingRow => ({
   criterion, projects, description: criterion, percent_of_cohort: null, sole_remaining: projects, reasons: { unmet_required: projects },
 })
-function cohort(level: FindingLevel = 'silver', value = 1): FindingsResult {
+function cohort(level: HurdleLevel = 'silver', value = 1): FindingsResult {
   return {
     snapshot: { sha256: 'snapshot', generation: 'generation', acquired_at: '2026-12-01T00:00:00Z', projects: 14662, catalog_revision: 'catalog' },
     cohort: { level, mode: 'remaining', value, denominator: 144, candidates: 150, prerequisite_excluded: 6, score_mismatch_excluded: 0, criteria_count: 55 },
@@ -24,9 +24,9 @@ const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve()
 async function respond(index: number, value: FindingsResult) {
   requests[index]!.resolve({ ok: true, json: async () => value }); await flush()
 }
-function start() {
+function start(study?: 'requirements' | 'baseline-requirements') {
   const scope = effectScope(); scopes.push(scope)
-  return scope.run(useRequirementStory)!
+  return scope.run(() => useRequirementStory(study))!
 }
 async function finishSiblings(offset = 1) {
   await respond(offset, cohort('silver', 3))
@@ -63,6 +63,30 @@ describe('requirement story comparisons', () => {
 })
 
 describe('requirement story loading', () => {
+  it('anchors the Baseline story on Level 3 and pins its wider and cross-level comparisons', async () => {
+    const state = start('baseline-requirements')
+    const focused = { ...cohort('baseline-3'), ranking: [row('osps_qa_07_01', 75)] }
+    expect(requests.map(item => item.url)).toEqual(['/api/baseline-findings?level=baseline-3&mode=remaining&value=1'])
+    await respond(0, focused)
+    expect(requests.slice(1).map(item => item.url)).toEqual([
+      '/api/baseline-findings?level=baseline-3&mode=remaining&value=3&generation=generation',
+      '/api/baseline-findings?level=baseline-3&mode=remaining&value=5&generation=generation',
+      '/api/baseline-findings?level=baseline-1&mode=remaining&value=1&generation=generation',
+      '/api/baseline-findings?level=baseline-2&mode=remaining&value=1&generation=generation',
+    ])
+    await respond(4, cohort('baseline-2'))
+    await respond(2, cohort('baseline-3', 5))
+    await respond(1, cohort('baseline-3', 3))
+    expect(state.story.value).toBeNull()
+    await respond(3, cohort('baseline-1'))
+    expect(state.story.value?.focused).toEqual(focused)
+    expect(state.story.value?.levels.map(item => item.cohort.level)).toEqual(['baseline-1', 'baseline-2', 'baseline-3'])
+    expect(state.story.value?.wider.map(item => item.cohort.value)).toEqual([1, 3, 5])
+    expect(focusRow(focused, 'osps_qa_07_01')?.projects).toBe(75)
+    expect(focusRow(focused)).toBeUndefined()
+    expect(state.busy.value).toBe(false)
+  })
+
   it('pins every comparison to the initial cohort and publishes only a complete story', async () => {
     const state = start()
     expect(state.busy.value).toBe(true)
@@ -82,7 +106,7 @@ describe('requirement story loading', () => {
     await respond(3, cohort('passing'))
     expect(state.story.value?.wider.map(item => item.cohort.value)).toEqual([1, 3, 5])
     expect(state.story.value?.levels.map(item => item.cohort.level)).toEqual(['passing', 'silver', 'gold'])
-    expect(state.story.value?.silver).toEqual(cohort())
+    expect(state.story.value?.focused).toEqual(cohort())
     expect(state.busy.value).toBe(false)
   })
 

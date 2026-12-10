@@ -93,7 +93,7 @@ def check_findings(base_url):
     manifest_path = Path(__file__).resolve().parents[1] / "analysis/published/current.json"
     expected = read_manifest(manifest_path)
     # Findings retain their own acquisition when the search database refreshes daily.
-    for endpoint in ("/api/findings", "/api/language-findings", "/api/mapping-findings",
+    for endpoint in ("/api/findings", "/api/baseline-findings", "/api/language-findings", "/api/mapping-findings",
                     "/api/coupling-findings", "/api/mention-findings", "/api/missing-url-findings"):
         snapshot = fetch_json(base_url, endpoint).get("snapshot", {})
         if snapshot.get("generation") != expected["generation"]:

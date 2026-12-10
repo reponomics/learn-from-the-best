@@ -60,7 +60,7 @@ class SmokeTests(unittest.TestCase):
             stub.start()
             self.addCleanup(stub.stop)
         application = SearchApplication(self.database)
-        for endpoint in ("/api/findings", "/api/language-findings", "/api/mapping-findings",
+        for endpoint in ("/api/findings", "/api/baseline-findings", "/api/language-findings", "/api/mapping-findings",
                          "/api/coupling-findings", "/api/mention-findings", "/api/missing-url-findings"):
             application.routes[endpoint] = lambda _query: {"snapshot": {**self.findings_snapshot, "generation": self.manifest["generation"]}}
         server = make_server("127.0.0.1", 0, application, handler_class=QuietHandler)
@@ -206,7 +206,7 @@ class SmokeFailureTests(unittest.TestCase):
         manifest = {"generation": "b" * 64, "snapshot": snapshot, "analysis": analysis}
         response = {**snapshot, "generation": "b" * 64, "analysis_started_at": analysis["started_at"],
                     "analysis_completed_at": analysis["completed_at"]}
-        endpoints = ("/api/findings", "/api/language-findings", "/api/mapping-findings",
+        endpoints = ("/api/findings", "/api/baseline-findings", "/api/language-findings", "/api/mapping-findings",
                     "/api/coupling-findings", "/api/mention-findings", "/api/missing-url-findings")
         with patch("smoke_service.read_manifest", return_value=manifest):
             with patch("smoke_service.fetch_json", return_value={"snapshot": response}) as fetch:

@@ -10,6 +10,8 @@ A broad match has recorded status Met, a nonblank explanation, and the scoring f
 
 Count each assessment–criterion pair once. Criterion rankings count matching assessments; an assessment may appear under several criteria. Count an assessment as having **only URL conditions remaining** when its entire set of unsatisfied target-level criteria consists of qualified matches. Calculate the resulting score by adding those conditions to the satisfied count and applying the existing rounding rules, without changing statuses. The completion count requires zero other remaining conditions, rather than a rounded percentage. Summaries also show the distribution of missing-URL condition counts for these assessments.
 
+Each row’s “Explore responses” link opens a standard shareable search for that criterion’s Metal answers marked Met, with a required URL, a qualifying justification, and no URL. The link uses the row’s badge level and its next-badge progress range: Passing 0–99, Silver 100–199, or Gold 200–299, including when the table shows all levels. These editable filters do not reproduce score verification or the condition that URLs are an assessment's only remaining requirements, so search counts can differ from the study.
+
 ## Public outputs
 
 ```sh

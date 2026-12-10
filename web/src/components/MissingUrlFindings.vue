@@ -9,7 +9,11 @@ import { criterionLabel } from '../findings'
 import { languageLevels } from '../language-findings'
 import { useMissingUrlFindings } from '../missing-url-findings'
 import { projectRepositoryUrl } from '../project-links'
+import { missingUrlResponseSearch } from '../finding-response-search'
+import { sharedSearchHash } from '../search-sharing'
+import type { Selection } from '../types'
 
+const emit = defineEmits<{ responses: [Selection] }>()
 const { result, busy, error, level, totals, rows, load, only } = useMissingUrlFindings()
 only.value = true
 const badges = computed(() => (result.value?.levels ?? []).map(row => ({
@@ -28,9 +32,9 @@ const levelLabel = (value: string) => languageLevels.find(item => item.value ===
   <article class="missing-url-story" data-testid="missing-url-story">
     <header class="url-introduction finding-introduction">
       <div>
-        <p class="story-kicker">02 / Missing URLs</p>
-        <h2>A link away</h2>
-        <p class="story-deck">Could a missing URL be the last thing between a project and its next badge?</p>
+        <p class="story-kicker">03 / Missing URLs</p>
+        <h2>Missing links</h2>
+        <p class="story-deck">Some criteria require a justification with a URL in order to be awarded points. How many projects are one URL away from a badge?</p>
       </div>
       <DataProvenance v-if="result" :timing="result.snapshot" />
     </header>
@@ -47,7 +51,7 @@ const levelLabel = (value: string) => languageLevels.find(item => item.value ===
         <figcaption>Each remaining answer <span>Recorded scoring checks</span></figcaption>
         <div class="check-path">
           <div class="check-node"><span class="check-mark" aria-hidden="true">✓</span><span>Marked <strong>Met</strong></span></div>
-          <div class="check-node"><span class="check-mark" aria-hidden="true">✓</span><span>Explanation present</span></div>
+          <div class="check-node"><span class="check-mark" aria-hidden="true">✓</span><span>Justification present</span></div>
           <div class="check-node missing-node"><span class="missing-mark" aria-hidden="true">−</span><span>Required URL</span><code aria-label="URL missing">https://<span aria-hidden="true">········</span></code></div>
           <span class="score-arrow" aria-hidden="true">→</span>
           <div class="score-node"><span class="score-outline">100<span>%</span></span><span>Complete score</span></div>
@@ -75,14 +79,14 @@ const levelLabel = (value: string) => languageLevels.find(item => item.value ===
         <p class="figure-note" data-testid="url-ranking-caption">{{ totals.only.toLocaleString() }} assessments · Up to five criteria · An assessment may appear in several rows</p>
         <ol v-if="leadingRows.length" class="criterion-rows">
           <li v-for="row in leadingRows" :key="`${row.level}-${row.criterion}`" data-testid="url-criterion-row" :data-criterion="row.criterion">
-            <div class="criterion-name"><span class="badge-label">{{ levelLabel(row.level) }}</span><i>{{ criterionLabel(row.criterion) }}</i><CriterionDetails :criterion="row.criterion" :level="row.level" /></div>
+            <div class="criterion-name"><span class="badge-label">{{ levelLabel(row.level) }}</span><i>{{ criterionLabel(row.criterion) }}</i><CriterionDetails :criterion="row.criterion" :level="row.level" /><a class="explore-link" data-testid="url-responses" aria-describedby="url-response-scope" :aria-label="`Explore responses for ${criterionLabel(row.criterion)} at ${levelLabel(row.level)}`" :href="sharedSearchHash(missingUrlResponseSearch(row.level, row.criterion))" @click.exact.prevent="emit('responses', missingUrlResponseSearch(row.level, row.criterion))">Explore responses →</a></div>
             <div class="criterion-count"><strong data-testid="url-criterion-count">{{ row.only_url_assessments.toLocaleString() }}</strong><span>assessments</span></div>
           </li>
         </ol>
         <p v-else class="figure-note" data-testid="url-empty" role="status">No assessments with only URL conditions remaining</p>
-        <a class="explore-link" href="#responses">Explore the responses →</a>
+        <p v-if="leadingRows.length" id="url-response-scope" class="figure-note" data-testid="url-response-scope">Links show responses missing a required URL for that criterion and badge level, including assessments with other unfinished criteria. Search counts may differ from the counts above.</p>
       </section>
-      <p class="method-link"><a :href="`${projectRepositoryUrl}/blob/main/findings/missing-urls/README.md`">Counting rules and source data ↗</a></p>
+      <p class="method-link"><a :href="`${projectRepositoryUrl}/blob/main/findings/missing-urls/README.md`" target="_blank" rel="noopener noreferrer">Methodology ↗</a></p>
     </template>
   </article>
 </template>

@@ -1,6 +1,6 @@
 # Languages across badge levels
 
-Which implementation-language labels are reported by Gold badge holders, and how do labels rank across Metal badge levels? This method uses the recorded free-text field rather than inspecting repositories.
+Which implementation languages are most common at each badge level? This method uses the recorded free-text field rather than inspecting repositories.
 
 The web finding, **The languages of Gold**, shows the three leading Gold entries, including ties, followed by a language comparison across highest-badge groups. It starts with Shell and lets readers choose another recorded label. Counts and the Shell–JavaScript comparison come from the loaded publication. Response links open the current searchable archive with the selected language and highest-badge range; that archive may have a different capture date from this analysis.
 

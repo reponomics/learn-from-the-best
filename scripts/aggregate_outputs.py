@@ -20,13 +20,13 @@ def file_digest(path):
 
 def output_names(study):
     names = ['summary.json', 'rankings.csv']
-    if study == 'requirements':
+    if study in {'requirements', 'baseline-requirements'}:
         names.append('remaining-rankings.csv')
     return names
 
 
 def analysis_provenance(directory, study):
-    name = 'results.json' if study == 'requirements' else 'manifest.json'
+    name = 'results.json' if study in {'requirements', 'baseline-requirements'} else 'manifest.json'
     return json.loads((directory / name).read_bytes())['provenance']
 
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { criterionDescription } from '../criterion-rules'
 import { ElButton, ElCheckbox } from 'element-plus'
 import { criterionLabel, reasonLabel } from '../findings'
 import type { FindingLevel, FindingProject, FindingRow } from '../findings-types'
@@ -19,7 +20,7 @@ const emit = defineEmits<{
       <div><h3 id="finding-evidence-heading">{{ criterionLabel(row.criterion) }}</h3></div>
       <ElButton native-type="button" class="quiet-button" data-testid="evidence-close" @click="emit('close')">Close evidence</ElButton>
     </header>
-    <p class="criterion-wording">{{ row.description }}</p>
+    <p class="criterion-wording">{{ criterionDescription(row.description, row.rules) }}</p>
     <div class="evidence-filters">
       <label>Reason
         <FindingSelect id="evidence-reason" label="Reason" data-testid="evidence-reason" :model-value="reason" :options="[{ value: '', label: 'All reasons' }, ...Object.entries(row.reasons).map(([value, count]) => ({ value, label: `${reasonLabel(value)} (${count})` }))]" @update:model-value="emit('filter', { reason: $event, sole })" />

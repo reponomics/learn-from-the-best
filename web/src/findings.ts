@@ -1,8 +1,9 @@
+import { requirementSeries } from './requirement-series'
 import { FINDING_EVIDENCE_ENABLED } from './finding-features'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { request } from './api'
 import { checkStudySnapshot, pinStudy } from './study-refresh'
-import type { FindingProject, FindingProjectPage, FindingRow, FindingSelection, FindingsResult } from './findings-types'
+import type { FindingProject, FindingProjectPage, FindingRow, FindingSelection, FindingsResult, HurdleStudy } from './findings-types'
 
 export const reasonLabels: Record<string, string> = {
   unmet_required: 'Recorded Unmet', unanswered: 'Unanswered', met_missing_url: 'Met, URL required',
@@ -12,11 +13,21 @@ export const reasonLabels: Record<string, string> = {
 export function reasonLabel(reason: string): string { return reasonLabels[reason] || reason.replaceAll('_', ' ') }
 export function criterionLabel(criterion: string): string {
   const labels: Record<string, string> = {
+    osps_ac_03_01: 'Prevent direct commits',
+    osps_br_01_03: 'Protect privileged CI/CD access',
+    osps_qa_04_01: 'Document project codebases',
+    osps_br_06_01: 'Sign releases',
+    osps_qa_06_01: 'Run automated tests',
+    osps_le_01_01: 'Assert contribution rights',
+    osps_qa_07_01: 'Independent human approval',
+    osps_sa_03_02: 'Threat modeling',
+    osps_vm_04_02: 'Document non-exploitable vulnerabilities',
     test_statement_coverage80: 'Statement coverage of 80%',
     test_statement_coverage90: 'Statement coverage of 90%',
     regression_tests_added50: 'Regression tests for 50% of bug fixes',
   }
   if (labels[criterion]) return labels[criterion]
+  if (criterion.startsWith('osps_')) return criterion.toUpperCase().replace(/^OSPS_([A-Z]+)_(\d+)_(\d+)$/, 'OSPS-$1-$2.$3')
   const label = criterion.replaceAll('_', ' ').replace(/([a-z])(\d)/g, '$1 $2')
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
@@ -46,8 +57,9 @@ export function rankingCsv(result: FindingsResult): string {
   return rows.map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n') + '\r\n'
 }
 
-export function useFindings(snapshot?: FindingsResult['snapshot']) {
-  const selection = ref<FindingSelection>({ level: 'silver', mode: 'remaining', value: 1 })
+export function useFindings(snapshot?: FindingsResult['snapshot'], study: HurdleStudy = 'requirements') {
+  const series = requirementSeries[study]
+  const selection = ref<FindingSelection>({ level: series.focusLevel, mode: 'remaining', value: 1 })
   const result = ref<FindingsResult | null>(null), busy = ref(false), error = ref('')
   const selected = ref<FindingRow | null>(null), reason = ref(''), sole = ref(false)
   const projects = ref<FindingProject[]>([]), evidenceBusy = ref(false), evidenceError = ref('')
@@ -68,7 +80,7 @@ export function useFindings(snapshot?: FindingsResult['snapshot']) {
     try {
       const params = findingParams(selection.value)
       pinStudy(params, snapshot)
-      const response = await request<FindingsResult>(`/api/findings?${params}`, summaryController.signal)
+      const response = await request<FindingsResult>(`${series.endpoint}?${params}`, summaryController.signal)
       if (snapshot) checkStudySnapshot(snapshot, response.snapshot)
       if (token === summaryGeneration) result.value = response
     } catch (cause) {
@@ -96,7 +108,7 @@ export function useFindings(snapshot?: FindingsResult['snapshot']) {
     if (!after) { projects.value = []; evidenceTotal.value = 0; hasMore.value = false; next.value = 0 }
     evidenceBusy.value = true; evidenceError.value = ''
     try {
-      const response = await request<FindingProjectPage>(`/api/finding-projects?${params}`, evidenceController.signal)
+      const response = await request<FindingProjectPage>(`${series.evidenceEndpoint}?${params}`, evidenceController.signal)
       if (token !== evidenceGeneration) return
       acceptEvidencePage(response, after)
     } catch (cause) {

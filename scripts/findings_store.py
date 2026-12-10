@@ -13,7 +13,8 @@ from pathlib import Path
 from provenance import analysis_fields, parse_timestamp, validate_interval
 
 LEGACY_STUDY_FILES = {"requirements": "hurdles.json", "languages": "languages.json", "mappings": "mappings.json.gz"}
-STUDY_FILES = {**LEGACY_STUDY_FILES, "coupling": "coupling.json.gz", "mentions": "mentions.json.gz", "missing-urls": "missing-urls.json"}
+PRE_BASELINE_STUDY_FILES = {**LEGACY_STUDY_FILES, "coupling": "coupling.json.gz", "mentions": "mentions.json.gz", "missing-urls": "missing-urls.json"}
+STUDY_FILES = {**PRE_BASELINE_STUDY_FILES, "baseline-requirements": "baseline-hurdles.json"}
 HEX_DIGEST = re.compile(r"[0-9a-f]{64}")
 PARSE_LOCK = threading.Lock()
 CACHED_STORES: OrderedDict["FindingsStore", None] = OrderedDict()
@@ -125,6 +126,8 @@ def manifest_analysis(manifest):
 def validate_manifest(manifest):
     registries = {1: LEGACY_STUDY_FILES, 2: STUDY_FILES, 3: STUDY_FILES}
     registry = registries.get(manifest["format_version"])
+    if manifest["format_version"] in (2, 3) and set(manifest["studies"]) == set(PRE_BASELINE_STUDY_FILES):
+        registry = PRE_BASELINE_STUDY_FILES
     if registry is None or set(manifest["studies"]) != set(registry):
         raise ValueError("Unsupported findings publication")
     generation = validate_generation(manifest["generation"])

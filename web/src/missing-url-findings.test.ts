@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { readSharedSearch } from './search-sharing'
 import MissingUrlFindings from './components/MissingUrlFindings.vue'
 import { missingUrlCsv, useMissingUrlFindings, type MissingUrlResult } from './missing-url-findings'
 
@@ -26,11 +27,44 @@ function start() { const wrapper = mount(MissingUrlFindings); wrappers.push(wrap
 afterEach(() => { wrappers.splice(0).forEach(wrapper => wrapper.unmount()); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('missing URL finding', () => {
+  it('gives each row a criterion-specific search with a clear scope and consistent click behavior', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(result())))
+    const wrapper = start(); await flushPromises()
+    const rows = wrapper.findAll('[data-testid="url-criterion-row"]')
+    expect(rows).toHaveLength(3)
+    for (const row of rows) {
+      const link = row.get('[data-testid="url-responses"]')
+      expect(link.text()).toBe('Explore responses →')
+      expect(link.attributes('aria-describedby')).toBe('url-response-scope')
+      expect(readSharedSearch(link.attributes('href')!)?.filters).toMatchObject({
+        criteria: [{ id: row.attributes('data-criterion') }], statuses: ['Met'], baselineLevel: 'none',
+        advanced: { met_url_required: 'yes', justification_present: 'yes', justification_length: 'yes', justification_url: 'no' },
+      })
+    }
+    const passing = rows[0]!.get('[data-testid="url-responses"]')
+    expect(readSharedSearch(passing.attributes('href')!)?.filters).toMatchObject({ metalLevel: ['passing'], metal: [0, 99] })
+    const silver = rows[1]!.get('[data-testid="url-responses"]')
+    expect(readSharedSearch(silver.attributes('href')!)?.filters).toMatchObject({ metalLevel: ['silver'], metal: [100, 199] })
+    expect(wrapper.get('[data-testid="url-response-scope"]').text()).toContain('including assessments with other unfinished criteria')
+    await wrapper.getComponent('[data-testid="url-level-select"]').setValue('silver')
+    const link = wrapper.get('[data-testid="url-responses"]')
+    const selection = readSharedSearch(link.attributes('href')!)!
+    expect(selection.filters.criteria).toEqual([{ id: 'external_dependencies' }])
+    for (const modifier of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey']) {
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true, [modifier]: true })
+      link.element.dispatchEvent(click)
+      expect(click.defaultPrevented).toBe(false)
+    }
+    expect(wrapper.emitted('responses')).toBeUndefined()
+    await link.trigger('click')
+    expect(wrapper.emitted('responses')).toEqual([[selection]])
+  })
+
   it('leads with the completion subset and a per-assessment badge figure', async () => {
     const fetch = vi.fn().mockResolvedValue(response(result())); vi.stubGlobal('fetch', fetch)
     const wrapper = start()
     expect(wrapper.find('[data-testid="missing-url-story"]').exists()).toBe(true)
-    expect(wrapper.get('h2').text()).toBe('A link away')
+    expect(wrapper.get('h2').text()).toBe('Missing links')
     expect(wrapper.get('[role="status"]').text()).toBe('Reading the URL finding…')
     await flushPromises()
     expect(fetch.mock.calls[0]![0]).toBe('/api/missing-url-findings')
@@ -38,7 +72,7 @@ describe('missing URL finding', () => {
     expect(wrapper.get('[data-testid="url-summary"]').text()).toMatch(/\b27\b/)
     expect(wrapper.get('[data-testid="url-single"]').text()).toMatch(/\b12\b/)
     const checks = wrapper.get('[data-testid="url-checks"]')
-    for (const label of ['Met', 'Explanation', 'Required URL', '100%', 'Complete score']) expect(checks.text()).toContain(label)
+    for (const label of ['Met', 'Justification', 'Required URL', '100%', 'Complete score']) expect(checks.text()).toContain(label)
     expect(checks.find('[aria-label="URL missing"]').exists()).toBe(true)
     expect(wrapper.findAll('[data-testid="url-badge-row"]')).toHaveLength(3)
     for (const [level, label, count] of [['passing', 'Passing', 19], ['silver', 'Silver', 8], ['gold', 'Gold', 0]] as const) {
@@ -51,7 +85,7 @@ describe('missing URL finding', () => {
     expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 20:30 UTC')
     expect(wrapper.text()).not.toContain('hidden-snapshot-hash')
     expect(wrapper.text()).not.toContain('hidden-generation-value')
-    expect(wrapper.find('a[href="#responses"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="url-responses"]').attributes('href')).toMatch(/^#responses\?search=1&/)
     for (const selector of ['url-export', 'url-only-toggle', 'missing-url-chart', 'url-distribution', 'url-levels']) {
       expect(wrapper.find(`[data-testid="${selector}"]`).exists()).toBe(false)
     }
@@ -72,6 +106,8 @@ describe('missing URL finding', () => {
     await wrapper.getComponent('[data-testid="url-level-select"]').setValue('gold')
     expect(wrapper.find('[data-testid="url-empty"]').exists()).toBe(true)
     expect(wrapper.findAll('[data-testid="url-criterion-row"]')).toHaveLength(0)
+    expect(wrapper.find('[data-testid="url-responses"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="url-response-scope"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="url-summary"]').text()).toMatch(/\b27\b/)
     expect(wrapper.get('[data-testid="url-single"]').text()).toMatch(/\b12\b/)
     expect(fetch).toHaveBeenCalledOnce()
@@ -117,6 +153,8 @@ describe('missing URL finding', () => {
     expect(wrapper.find('[data-testid="url-empty"]').exists()).toBe(true)
     expect(wrapper.findAll('[data-testid="url-assessment-dot"]')).toHaveLength(0)
     expect(wrapper.findAll('[data-testid="url-criterion-row"]')).toHaveLength(0)
+    expect(wrapper.find('[data-testid="url-responses"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="url-response-scope"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('NaN')
     expect(wrapper.text()).not.toContain('Infinity')
   })

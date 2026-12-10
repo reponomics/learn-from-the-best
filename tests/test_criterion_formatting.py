@@ -12,8 +12,8 @@ class CriterionFormattingTests(unittest.TestCase):
     def test_links_keep_labels_and_resolve_upstream_cross_references(self):
         source = '<a href="https://example.org/tool?q=a&amp;b=c">Tool</a> and <a href="#test_policy">policy</a>'
         rendered = reference_html(source)
-        self.assertEqual(rendered, '<a href="https://example.org/tool?q=a&amp;b=c">Tool</a> and '
-                         '<a href="https://www.bestpractices.dev/en/criteria?details=true#test_policy">policy</a>')
+        self.assertEqual(rendered, '<a href="https://example.org/tool?q=a&amp;b=c" target="_blank" rel="noopener noreferrer">Tool</a> and '
+                         '<a href="https://www.bestpractices.dev/en/criteria?details=true#test_policy" target="_blank" rel="noopener noreferrer">policy</a>')
         self.assertNotIn('(https://', rendered)
 
     def test_preserves_reference_structure_without_copying_source_attributes(self):
@@ -29,7 +29,7 @@ class CriterionFormattingTests(unittest.TestCase):
                   '<iframe>hidden <strong>content</strong></iframe>'
                   '<p style="color:red" id="override">&lt;img src=x onerror=evil()&gt;</p>')
         result = reference_html(source)
-        self.assertEqual(result, '<a>Unsafe link</a><a href="https://example.org/&quot; onclick=&quot;evil()">Safe label</a>'
+        self.assertEqual(result, '<a>Unsafe link</a><a href="https://example.org/&quot; onclick=&quot;evil()" target="_blank" rel="noopener noreferrer">Safe label</a>'
                          'Visible<p>&lt;img src=x onerror=evil()&gt;</p>')
         for value in ('javascript:alert(1)', 'data:text/html,test', 'java\nscript:alert(1)', 'https://[bad', '', None):
             with self.subTest(value=value):
@@ -55,7 +55,7 @@ class CriterionFormattingTests(unittest.TestCase):
         self.assertEqual(criteria['test'], criteria['TEST'])
         variant = criteria['test'][0]
         self.assertEqual(variant['description'], 'Read the docs (https://example.org).')
-        self.assertEqual(variant['description_html'], 'Read <a href="https://example.org">the docs</a>.')
+        self.assertEqual(variant['description_html'], 'Read <a href="https://example.org" target="_blank" rel="noopener noreferrer">the docs</a>.')
         self.assertEqual(variant['details_html'], '<ul><li>Run <code>make test</code>.</li></ul>')
         self.assertEqual(variant['requirement'], 'SHOULD')
         self.assertIs(variant['na_allowed'], True)

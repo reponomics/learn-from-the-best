@@ -4,7 +4,8 @@ import { computed, ref, watch } from 'vue'
 import { ElButton } from 'element-plus'
 import { languageLevels, useLanguageFindings } from '../language-findings'
 import { leadingGoldLanguages, shellComparison } from '../language-story'
-import { languageResponseHash, type LanguageResponseSelection } from '../language-response-selection'
+import type { LanguageResponseSelection } from '../language-response-selection'
+import { languageResponseSearchHash } from '../finding-response-search'
 import { projectRepositoryUrl } from '../project-links'
 import DataProvenance from './DataProvenance.vue'
 import FindingSelect from './FindingSelect.vue'
@@ -38,7 +39,7 @@ watch(result, value => {
   <article class="language-story" data-testid="language-story">
     <header class="finding-introduction">
       <div>
-        <p class="story-kicker">03 / Ecosystem</p>
+        <p class="story-kicker">04 / Ecosystem</p>
         <h2>The languages of Gold</h2>
         <p class="story-deck">Which languages appear most often among Gold badge holders?</p>
       </div>
@@ -67,13 +68,13 @@ watch(result, value => {
             <h4>{{ group.label }}</h4>
             <div class="badge-values"><strong>{{ group.share === null ? '—' : `${group.share.toFixed(1)}%` }}</strong><span>{{ group.count.toLocaleString() }} of {{ group.total.toLocaleString() }}</span></div>
             <span class="study-chart-track" aria-hidden="true"><i v-if="group.share !== null" :style="{ width: `${group.share}%` }" /></span>
-            <a v-if="group.count && group.total" :href="languageResponseHash(group.selection)" :aria-label="`Explore ${group.label} responses for ${selected?.label}`" @click.exact.prevent="emit('language-responses', group.selection)">Explore responses →</a>
+            <a v-if="group.count && group.total" :href="languageResponseSearchHash(group.selection)" :aria-label="`Explore ${group.label} responses for ${selected?.label}`" @click.exact.prevent="emit('language-responses', group.selection)">Explore responses →</a>
             <span v-else class="empty-group">{{ group.total ? 'No projects list this entry' : 'No projects in this group' }}</span>
           </li>
         </ul>
         <p class="story-note archive-note">Explore responses opens the current archive with these language and badge filters.</p>
       </section>
-      <p class="method-link"><a :href="`${projectRepositoryUrl}/blob/main/findings/languages/README.md`">Counting rules and source data ↗</a></p>
+      <p class="method-link"><a :href="`${projectRepositoryUrl}/blob/main/findings/languages/README.md`" target="_blank" rel="noopener noreferrer">Methodology ↗</a></p>
     </template>
   </article>
 </template>

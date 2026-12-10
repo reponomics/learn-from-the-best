@@ -29,8 +29,8 @@ PAIR = SOURCE + ":" + TARGET
 def fixture():
     criteria = [{"criterion_id": SOURCE, "aliases": ["OSPS-TE-01.01"], "level": "baseline-1", "description": "Require review"},
                 {"criterion_id": "osps_te_02_01", "aliases": ["OSPS-TE-02.01"], "level": "baseline-2", "description": "Other baseline"},
-                {"criterion_id": TARGET, "aliases": [], "level": "passing", "description": "Review SHOULD be used"},
-                {"criterion_id": TARGET, "aliases": [], "level": "silver", "description": "Review MUST be used"},
+                {"criterion_id": TARGET, "aliases": [], "level": "passing", "description": "Review SHOULD be used", "met_url_required": False},
+                {"criterion_id": TARGET, "aliases": [], "level": "silver", "description": "Review MUST be used", "met_url_required": True},
                 {"criterion_id": "other", "aliases": [], "level": "gold", "description": "Other target"}]
     mappings = [{"source_criterion": SOURCE, "target_criterion": TARGET,
                  "confidence_met": 3, "confidence_unmet": 2, "confidence_na": [1, "Unmet"]},
@@ -100,6 +100,16 @@ class MappingFindingsTests(unittest.TestCase):
         self.assertEqual(flipped["project_entry_attribution"], "Contributors")
         unknown = self.reader.projects(self.query + "&outcome=no_source")["projects"][0]
         self.assertEqual((unknown["expected"], unknown["confidence"]), (None, 0))
+
+    def test_wording_keeps_url_requirements_specific_to_each_published_level(self):
+        pair = self.reader.detail(self.query)["pair"]
+        self.assertEqual(pair["target"]["wording"], [
+            {"level": "passing", "description": "Review SHOULD be used", "met_url_required": False},
+            {"level": "silver", "description": "Review MUST be used", "met_url_required": True},
+        ])
+        self.assertIs(pair["target"]["met_url_required"], False)
+        self.assertNotIn("met_url_required", pair["source"])
+        self.assertNotIn("met_url_required", pair["source"]["wording"][0])
 
     def test_alias_conflicts_status_validation_and_source_population(self):
         definition = self.data["pairs"][0]["source"]

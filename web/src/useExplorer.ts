@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import { defaults, removeFilter, projectResults } from './search'
 import type { Criterion, Filters, Project, SearchTarget, Selection, Suggestion } from './types'
 import type { ResponseGroup } from './response-selection'
-import { languageResponseRange, type LanguageResponseSelection } from './language-response-selection'
+import type { LanguageResponseSelection } from './language-response-selection'
+import { languageResponseSearch } from './finding-response-search'
 
 export function useExplorer() {
   const filters = ref<Filters>(defaults()), query = ref(''), input = ref('')
@@ -44,8 +45,7 @@ export function useExplorer() {
       metalLevel: [group.level], baselineLevel: 'none', includeEmpty: true }
   }
   function openLanguageResponses(value: LanguageResponseSelection) {
-    reset()
-    filters.value = { ...defaults(), languages: [{ ...value.language }], metal: languageResponseRange(value.level) }
+    restore(languageResponseSearch(value))
   }
   function filterProject(project: Project) {
     if (!filters.value.projects.some(item => item.id === project.id)) filters.value.projects.push(project)

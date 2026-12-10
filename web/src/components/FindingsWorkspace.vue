@@ -10,16 +10,16 @@ import MentionFindings from './MentionFindings.vue'
 import MissingUrlFindings from './MissingUrlFindings.vue'
 import type { FindingPage } from '../findings-types'
 import { findingStudies } from '../finding-studies'
-import type { ResponseGroup } from '../response-selection'
+import type { Selection } from '../types'
 import type { LanguageResponseSelection } from '../language-response-selection'
 
 const props = defineProps<{ study: FindingPage }>()
-const emit = defineEmits<{ select: [FindingPage]; responses: [ResponseGroup]; 'language-responses': [LanguageResponseSelection] }>()
+const emit = defineEmits<{ select: [FindingPage]; responses: [Selection]; 'language-responses': [LanguageResponseSelection] }>()
 const studyOptions: { value: FindingPage; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   ...findingStudies.map(item => ({ value: item.id, label: item.title })),
 ]
-const visited = ref({ requirements: false, languages: false, mappings: false, coupling: false, mentions: false, 'missing-urls': false })
+const visited = ref({ requirements: false, 'baseline-requirements': false, languages: false, mappings: false, coupling: false, mentions: false, 'missing-urls': false })
 watch(() => props.study, study => { if (study !== 'overview') visited.value[study] = true }, { immediate: true })
 </script>
 
@@ -36,11 +36,12 @@ watch(() => props.study, study => { if (study !== 'overview') visited.value[stud
     <div id="selected-study" tabindex="-1">
       <FindingsIndex v-if="study === 'overview'" />
       <div v-show="study === 'requirements'"><FindingsView v-if="visited.requirements" @responses="emit('responses', $event)" /></div>
+      <div v-show="study === 'baseline-requirements'"><FindingsView v-if="visited['baseline-requirements']" study="baseline-requirements" @responses="emit('responses', $event)" /></div>
       <div v-show="study === 'languages'"><LanguageFindings v-if="visited.languages" @language-responses="emit('language-responses', $event)" /></div>
       <div v-show="study === 'mappings'"><MappingFindings v-if="visited.mappings" /></div>
       <div v-show="study === 'coupling'"><CouplingFindings v-if="visited.coupling" /></div>
       <div v-show="study === 'mentions'"><MentionFindings v-if="visited.mentions" /></div>
-      <div v-show="study === 'missing-urls'"><MissingUrlFindings v-if="visited['missing-urls']" /></div>
+      <div v-show="study === 'missing-urls'"><MissingUrlFindings v-if="visited['missing-urls']" @responses="emit('responses', $event)" /></div>
     </div>
   </div>
 </template>

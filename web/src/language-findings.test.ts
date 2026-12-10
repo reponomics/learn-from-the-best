@@ -7,7 +7,7 @@ import type { LanguageFindingsResult, LanguageProjectPage, LanguageRow } from '.
 import LanguageFindings from './components/LanguageFindings.vue'
 import LanguageEvidence from './components/LanguageEvidence.vue'
 import { leadingGoldLanguages, shellComparison } from './language-story'
-import { languageResponseFromHash } from './language-response-selection'
+import { readSharedSearch } from './search-sharing'
 
 function row(id: string, gold = 1, passing = 2): LanguageRow {
   return { id, label: id, levels: {
@@ -111,7 +111,9 @@ describe('short language finding', () => {
     for (const level of ['passing', 'silver', 'gold']) {
       const link = wrapper.get(`[data-testid="language-badge-${level}"] a`)
       const selection = { language: { id: 'rust', label: 'Rust' }, level }
-      expect(languageResponseFromHash(link.attributes('href')!)).toEqual(selection)
+      expect(readSharedSearch(link.attributes('href')!)?.filters).toMatchObject({
+        languages: [{ id: 'rust' }], metal: level === 'passing' ? [100, 199] : level === 'silver' ? [200, 299] : [300, 300],
+      })
       expect(link.attributes('aria-label')).toContain('Rust')
       await link.trigger('click', { ctrlKey: true })
       expect(wrapper.emitted('language-responses')?.length ?? 0).toBe(['passing', 'silver', 'gold'].indexOf(level))

@@ -18,6 +18,7 @@ from assessment_tracks import (
     parse_track_filters,
     validate_scope,
 )
+from baseline_findings import BASELINE_FINDINGS_PATH, BaselineFindings
 from coupling_findings import COUPLING_FINDINGS_PATH, CouplingFindings
 from criterion_catalog import category_options, matching_category_keys, parse_category_filter, validate_catalog
 from criterion_text import criterion_search_key, display_metadata, load_criteria
@@ -184,7 +185,7 @@ class SearchServer(ThreadingHTTPServer):
     def __init__(self, database: Path, port: int, findings_path: Path = FINDINGS_PATH,
                  language_findings_path: Path = LANGUAGE_FINDINGS_PATH, mapping_findings_path: Path = MAPPING_FINDINGS_PATH,
                  coupling_findings_path: Path = COUPLING_FINDINGS_PATH, mention_findings_path: Path = MENTION_FINDINGS_PATH,
-                 missing_url_findings_path: Path = MISSING_URL_FINDINGS_PATH):
+                 missing_url_findings_path: Path = MISSING_URL_FINDINGS_PATH, baseline_findings_path: Path = BASELINE_FINDINGS_PATH):
         self.database = database.resolve()
         with closing(connect_database(self.database)) as connection:
             validate_catalog(connection)
@@ -195,6 +196,7 @@ class SearchServer(ThreadingHTTPServer):
         self.language_options = load_language_options(self.database)
         self.dataset_metadata = read_dataset_metadata(self.database)
         self.findings = Findings(findings_path)
+        self.baseline_findings = BaselineFindings(baseline_findings_path)
         self.language_findings = LanguageFindings(language_findings_path)
         self.mapping_findings = MappingFindings(mapping_findings_path)
         self.coupling_findings = CouplingFindings(coupling_findings_path)
@@ -254,7 +256,7 @@ class SearchHandler(BaseHTTPRequestHandler):
             self.projects_response(url.query)
         elif url.path == "/api/dataset":
             self.respond_json(200, self.server.dataset_metadata)
-        elif url.path in {"/api/findings", "/api/finding-projects", "/api/language-findings", "/api/language-finding-projects",
+        elif url.path in {"/api/baseline-findings", "/api/baseline-finding-projects", "/api/findings", "/api/finding-projects", "/api/language-findings", "/api/language-finding-projects",
                           "/api/mapping-findings", "/api/mapping-pair", "/api/mapping-finding-projects",
                           "/api/coupling-findings", "/api/coupling-pair", "/api/coupling-finding-projects",
                           "/api/mention-findings", "/api/mention-project", "/api/mention-finding-responses", "/api/missing-url-findings"}:
@@ -268,6 +270,8 @@ class SearchHandler(BaseHTTPRequestHandler):
         try:
             handler = {"/api/findings": self.server.findings.summary,
                        "/api/finding-projects": self.server.findings.projects,
+                       "/api/baseline-findings": self.server.baseline_findings.summary,
+                       "/api/baseline-finding-projects": self.server.baseline_findings.projects,
                        "/api/language-findings": self.server.language_findings.summary,
                        "/api/language-finding-projects": self.server.language_findings.projects,
                        "/api/mapping-findings": self.server.mapping_findings.summary,

@@ -24,6 +24,7 @@
 !scripts/criterion_catalog.py
 !scripts/retired_criteria.py
 !scripts/findings.py
+!scripts/baseline_findings.py
 !scripts/language_findings.py
 !scripts/mapping_findings.py
 !scripts/findings_store.py
