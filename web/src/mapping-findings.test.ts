@@ -6,6 +6,7 @@ import { confidenceLabel, mappingCsv, mappingRows, useMappingFindings } from './
 import type { MappingPair, MappingPairResult, MappingProjectPage, MappingResult } from './mapping-findings-types'
 import MappingFindings from './components/MappingFindings.vue'
 import MappingEvidence from './components/MappingEvidence.vue'
+import MappingDetail from './components/MappingDetail.vue'
 
 const features = vi.hoisted(() => ({ FINDING_EVIDENCE_ENABLED: true }))
 vi.mock('./finding-features', () => features)
@@ -36,6 +37,24 @@ let wrappers: VueWrapper[]
 beforeEach(() => { wrappers = [] })
 afterEach(() => { wrappers.forEach(wrapper => wrapper.unmount()); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 const response = (data: unknown) => ({ ok: true, json: async () => data })
+
+it('renders mapping wording with level-specific URL requirements and a legacy fallback', () => {
+  const selected = pair()
+  selected.source.met_url_required = true
+  selected.target.levels = ['silver', 'gold']
+  selected.target.wording = [
+    { level: 'silver', description: 'Silver review.', met_url_required: false },
+    { level: 'gold', description: 'Gold review.', met_url_required: true },
+  ]
+  const wrapper = mount(MappingDetail, { props: { pair: selected, detail: null, busy: false, error: '' } })
+  wrappers.push(wrapper)
+  const sections = wrapper.get('[data-testid="criterion-comparison"]').findAll('section')
+  expect(sections[0]!.text()).toContain('Prevent direct commits to the primary branch. (URL required)')
+  const variants = sections[1]!.findAll('div')
+  expect(variants[0]!.text()).toContain('Silver review.')
+  expect(variants[0]!.text()).not.toContain('(URL required)')
+  expect(variants[1]!.text()).toContain('Gold review. (URL required)')
+})
 
 describe('mapping table helpers', () => {
   it('reverses primary counts while keeping tie IDs stable and retaining the source order', () => {

@@ -4,7 +4,6 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import RequirementExplorer from './RequirementExplorer.vue'
 import FindingEvidence from './FindingEvidence.vue'
 import type { FindingProjectPage, FindingsResult } from '../findings-types'
-import { responseGroupFromHash } from '../response-selection'
 
 const generation = 'a'.repeat(64)
 function summary(): FindingsResult {
@@ -42,11 +41,38 @@ beforeEach(() => {
 afterEach(() => { wrappers.forEach(wrapper => wrapper.unmount()); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('remaining requirements table', () => {
+  it('explores Baseline levels and wider groups with pinned requests without response links', async () => {
+    current.cohort = { ...current.cohort, level: 'baseline-3', denominator: 77, criteria_count: 21 }
+    current.ranking = [{ criterion: 'osps_qa_07_01', description: 'Require independent human approval before merging.',
+      projects: 75, percent_of_cohort: 97.4, sole_remaining: 75, reasons: { unmet_required: 75 } }]
+    const wrapper = mount(RequirementExplorer, { props: { study: 'baseline-requirements', snapshot: current.snapshot }, attachTo: document.body })
+    wrappers.push(wrapper)
+    await flushPromises()
+    expect(fetch.mock.calls[0]![0]).toBe(`/api/baseline-findings?level=baseline-3&mode=remaining&value=1&generation=${generation}`)
+    expect(wrapper.get('fieldset legend').text()).toBe('Next Baseline level')
+    expect(wrapper.getComponent(ElSegmented).attributes('aria-label')).toBe('Next Baseline level')
+    expect(wrapper.getComponent(ElSegmented).text()).toBe('123')
+    expect(wrapper.get('.table-caption').text()).toContain('before Baseline 3')
+    expect(wrapper.get('[data-testid="requirement-name"] i').text()).toBe('OSPS-QA-07.01')
+    await wrapper.get('[data-testid="requirement-name"]').trigger('click')
+    expect(wrapper.get('[data-testid="findings-wording"] code').text()).toBe('OSPS-QA-07.01')
+    expect(wrapper.find('[data-testid="findings-responses"]').exists()).toBe(false)
+    await wrapper.getComponent(ElSegmented).setValue('baseline-2')
+    await wrapper.getComponent('[data-testid="findings-threshold"]').setValue(3)
+    await flushPromises()
+    expect(fetch.mock.calls.at(-1)![0]).toBe(`/api/baseline-findings?level=baseline-2&mode=remaining&value=3&generation=${generation}`)
+    expect(wrapper.get('.table-caption').text()).toContain('before Baseline 2')
+    expect(wrapper.get('[data-testid="cohort-summary"]').text()).toContain('1–3 left')
+  })
+
   it('shows the full ranking including zero counts, with one count column for the one-left group', async () => {
     const wrapper = start()
     expect(wrapper.get('[role="status"]').text()).toBe('Loading the table…')
     await flushPromises()
     expect(wrapper.get('h3').text()).toBe('Explore the data')
+    expect(wrapper.get('fieldset legend').text()).toBe('Next badge')
+    expect(wrapper.getComponent(ElSegmented).attributes('aria-label')).toBe('Next badge')
+    expect(wrapper.getComponent(ElSegmented).text()).toBe('PassingSilverGold')
     expect(wrapper.get('[data-testid="cohort-summary"]').text()).toBe('144 projects · 1 left · 14 criteria')
     expect(wrapper.findAll('[data-testid="findings-row"]')).toHaveLength(current.ranking.length)
     expect(wrapper.findAll('thead th')).toHaveLength(2)
@@ -163,7 +189,7 @@ describe('remaining requirements table', () => {
     expect(wrapper.get('[data-testid="requirement-name"]').text()).toContain('Access continuity')
   })
 
-  it('expands exact wording across the whole row and links to the selected response group', async () => {
+  it('expands exact wording and rules across the whole row without response links', async () => {
     current.ranking[0]!.rules = { requirement: 'MUST', na_allowed: false, na_justification_required: false, met_justification_required: true, met_url_required: true }
     const wrapper = start(); await flushPromises()
     const trigger = wrapper.get('[data-testid="requirement-name"]')
@@ -173,13 +199,9 @@ describe('remaining requirements table', () => {
     expect(trigger.attributes('aria-expanded')).toBe('true')
     expect(wording.attributes('id')).toBe(trigger.attributes('aria-controls'))
     expect(wording.get('td').attributes('colspan')).toBe('2')
-    expect(wording.get('[data-testid="criterion-description"]').text()).toBe(`${current.ranking[0]!.description} (URL required)`)
+    expect(wording.get('p').text()).toBe(`${current.ranking[0]!.description} (URL required)`)
     expect(wording.get('[data-testid="criterion-rules"]').findAll('.el-tag').map(tag => tag.text())).toEqual(['MUST', 'URL for Met'])
-    const link = wrapper.get('[data-testid="findings-responses"]')
-    const expected = { study: 'requirements', level: 'silver', remaining: 1, criterion: 'access_continuity', generation }
-    expect(responseGroupFromHash(link.attributes('href')!)).toEqual(expected)
-    await link.trigger('click')
-    expect(wrapper.emitted('responses')).toEqual([[expected]])
+    expect(wrapper.find('[data-testid="findings-responses"]').exists()).toBe(false)
     expect(fetch).toHaveBeenCalledOnce()
     expect(wrapper.findComponent(FindingEvidence).exists()).toBe(false)
     await trigger.trigger('click')
@@ -188,38 +210,23 @@ describe('remaining requirements table', () => {
     await wrapper.getComponent('[data-testid="findings-threshold"]').setValue(3); await flushPromises()
     await wrapper.get('[data-testid="requirement-name"]').trigger('click')
     expect(wrapper.get('[data-testid="findings-wording"] td').attributes('colspan')).toBe('3')
-    await wrapper.get('[data-testid="findings-responses"]').trigger('click')
-    expect(wrapper.emitted('responses')?.at(-1)).toEqual([{ ...expected, remaining: 3 }])
+    expect(wrapper.find('[data-testid="findings-responses"]').exists()).toBe(false)
   })
 
-  it('escapes criterion text and does not link empty or unversioned groups', async () => {
+  it('escapes criterion text and resets expanded rows when changing levels', async () => {
     const wrapper = start(); await flushPromises()
     const triggers = wrapper.findAll('[data-testid="requirement-name"]')
     await triggers.find(item => item.text().includes('Other condition 0'))!.trigger('click')
-    expect(wrapper.get('[data-testid="findings-wording"] [data-testid="criterion-description"]').text()).toBe('<script>Untrusted 0</script>')
+    expect(wrapper.get('[data-testid="findings-wording"] p').text()).toBe('<script>Untrusted 0</script>')
     expect(wrapper.find('script').exists()).toBe(false)
     await triggers.find(item => item.text().includes('No failures'))!.trigger('click')
-    expect(wrapper.get('[data-testid="findings-wording"] [data-testid="criterion-description"]').text()).toBe('Nobody fails this.')
+    expect(wrapper.get('[data-testid="findings-wording"] p').text()).toBe('Nobody fails this.')
     expect(wrapper.find('[data-testid="findings-responses"]').exists()).toBe(false)
     delete current.snapshot.generation
     await wrapper.getComponent(ElSegmented).setValue('passing'); await flushPromises()
     expect(wrapper.find('[data-testid="findings-wording"]').exists()).toBe(false)
     await wrapper.get('[data-testid="requirement-name"]').trigger('click')
     expect(wrapper.find('[data-testid="findings-responses"]').exists()).toBe(false)
-  })
-
-  it('preserves browser navigation for modified response-link clicks', async () => {
-    const wrapper = start(); await flushPromises()
-    await wrapper.get('[data-testid="requirement-name"]').trigger('click')
-    const link = wrapper.get('[data-testid="findings-responses"]')
-    for (const modifier of ['ctrlKey', 'metaKey']) {
-      const event = new MouseEvent('click', { bubbles: true, cancelable: true, [modifier]: true })
-      link.element.dispatchEvent(event)
-      expect(event.defaultPrevented).toBe(false)
-    }
-    expect(wrapper.emitted('responses')).toBeUndefined()
-    await link.trigger('click')
-    expect(wrapper.emitted('responses')).toHaveLength(1)
   })
 
   it('offers a wider group when the selected group is empty', async () => {
@@ -269,6 +276,16 @@ describe('evidence presentation', () => {
     wrappers.push(wrapper)
     return wrapper
   }
+  it('includes the URL notice in evidence criterion wording when required', async () => {
+    const wrapper = startEvidence()
+    const selected = summary().ranking[0]!
+    selected.rules = { requirement: 'MUST', na_allowed: false, na_justification_required: false, met_justification_required: true, met_url_required: true }
+    await wrapper.setProps({ row: selected })
+    expect(wrapper.get('.criterion-wording').text()).toBe(`${selected.description} (URL required)`)
+    await wrapper.setProps({ row: { ...selected, rules: { ...selected.rules, met_url_required: false } } })
+    expect(wrapper.get('.criterion-wording').text()).toBe(selected.description)
+  })
+
   it('preserves literal response text, exact assessment links, and standalone filter events', async () => {
     const wrapper = startEvidence()
     expect(wrapper.text()).toContain('<script>do not execute</script>')

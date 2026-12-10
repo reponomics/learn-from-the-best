@@ -1,26 +1,27 @@
 <script setup lang="ts">
+import { criterionDescription } from '../criterion-rules'
 import './finding-layout.css'
 import { ElButton, ElSegmented } from 'element-plus'
 import { computed, ref, watch } from 'vue'
 import FindingSelect from './FindingSelect.vue'
 import CriterionRules from './CriterionRules.vue'
-import CriterionDescription from './CriterionDescription.vue'
-import { criterionLabel, rankingCsv, useFindings } from '../findings'
-import type { FindingLevel, FindingRow, FindingsResult } from '../findings-types'
-import { responseGroupHash, type ResponseGroup } from '../response-selection'
+import { criterionId, criterionLabel, rankingCsv, useFindings } from '../findings'
+import type { HurdleLevel, HurdleStudy, FindingRow, FindingsResult } from '../findings-types'
+import { requirementSeries } from '../requirement-series'
 import { useTableSort } from '../useTableSort'
 
-const props = defineProps<{ snapshot?: FindingsResult['snapshot'] }>()
-const emit = defineEmits<{ responses: [ResponseGroup] }>()
-const state = useFindings(props.snapshot)
+const props = withDefaults(defineProps<{ snapshot?: FindingsResult['snapshot']; study?: HurdleStudy }>(), { study: 'requirements' })
+const state = useFindings(props.snapshot, props.study)
 const { selection, result, busy, error } = state
 const expanded = ref<string | null>(null)
 const resultsRegion = ref<HTMLElement>()
 const pendingHeight = ref(0)
 const { sort, direction, sortArrow, toggleSort, ariaSort, sortAction } = useTableSort<'projects' | 'sole_remaining'>('projects')
-const levels: { value: FindingLevel; label: string }[] = [
-  { value: 'passing', label: 'Passing' }, { value: 'silver', label: 'Silver' }, { value: 'gold', label: 'Gold' },
-]
+const levels = requirementSeries[props.study].levels
+const levelLabel = props.study === 'baseline-requirements' ? 'Next Baseline level' : 'Next badge'
+const levelOptions = props.study === 'baseline-requirements'
+  ? levels.map(level => ({ ...level, label: level.value.replace('baseline-', '') })) : levels
+const elementId = (name: string) => `${props.study}-${name}`
 function compareRows(a: FindingRow, b: FindingRow) {
   return (direction.value === 'ascending' ? 1 : -1) * (a[sort.value] - b[sort.value]) || a.criterion.localeCompare(b.criterion)
 }
@@ -41,10 +42,6 @@ function countsFor(row: FindingRow) {
     share: denominator > 0 && row.percent_of_cohort !== null ? row[field] / denominator * 100 : null,
   }))
 }
-function groupFor(row: FindingRow): ResponseGroup | null {
-  const generation = result.value?.snapshot.generation
-  return generation ? { study: 'requirements', level: selection.value.level, remaining: selection.value.value as 1 | 3 | 5, criterion: row.criterion, generation } : null
-}
 function download() {
   if (!result.value) return
   const url = URL.createObjectURL(new Blob([rankingCsv({ ...result.value, ranking: sorted.value })], { type: 'text/csv;charset=utf-8' }))
@@ -58,11 +55,11 @@ function download() {
   <div class="requirement-explorer">
     <header class="explorer-heading"><h3>Explore the data</h3><ElButton :disabled="!result" text data-testid="findings-export" @click="download">Download CSV ↓</ElButton></header>
     <div class="findings-controls">
-      <fieldset><legend>Next badge</legend>
-        <ElSegmented class="level-choices" aria-label="Next badge" :model-value="selection.level" :options="levels" @update:model-value="state.selectCohort({ ...selection, level: $event as FindingLevel })" />
+      <fieldset><legend>{{ levelLabel }}</legend>
+        <ElSegmented class="level-choices" :aria-label="levelLabel" :model-value="selection.level" :options="levelOptions" @update:model-value="state.selectCohort({ ...selection, level: $event as HurdleLevel })" />
       </fieldset>
       <label class="threshold-control">Requirements left
-        <FindingSelect data-testid="findings-threshold" :model-value="selection.value" @update:model-value="state.selectCohort({ ...selection, value: Number($event) })" id="findings-threshold" label="Requirements left" :options="[{ value: 1, label: 'Exactly one' }, { value: 3, label: 'One to three' }, { value: 5, label: 'One to five' }]" />
+        <FindingSelect data-testid="findings-threshold" :model-value="selection.value" @update:model-value="state.selectCohort({ ...selection, value: Number($event) })" :id="elementId('findings-threshold')" label="Requirements left" :options="[{ value: 1, label: 'Exactly one' }, { value: 3, label: 'One to three' }, { value: 5, label: 'One to five' }]" />
       </label>
     </div>
     <div ref="resultsRegion" class="explorer-results" :style="{ minHeight: busy || error ? `${pendingHeight}px` : undefined }">
@@ -83,10 +80,10 @@ function download() {
                 </tr></thead>
                 <tbody v-for="row in sorted" :key="row.criterion" :class="{ 'expanded-criterion': expanded === row.criterion }">
                   <tr data-testid="findings-row">
-                    <th scope="row"><button class="requirement-name" data-testid="requirement-name" :aria-expanded="expanded === row.criterion" :aria-controls="`requirement-${row.criterion}`" @click="expanded = expanded === row.criterion ? null : row.criterion"><span class="disclosure-arrow" aria-hidden="true">{{ expanded === row.criterion ? '▾' : '▸' }}</span><i>{{ criterionLabel(row.criterion) }}</i></button></th>
+                    <th scope="row"><button class="requirement-name" data-testid="requirement-name" :aria-expanded="expanded === row.criterion" :aria-controls="elementId(row.criterion)" @click="expanded = expanded === row.criterion ? null : row.criterion"><span class="disclosure-arrow" aria-hidden="true">{{ expanded === row.criterion ? '▾' : '▸' }}</span><i>{{ study === 'baseline-requirements' ? criterionId(row.criterion) : criterionLabel(row.criterion) }}</i></button></th>
                     <td v-for="cell in countsFor(row)" :key="cell.field"><span class="aggregate-count">{{ cell.count.toLocaleString() }}</span><span class="cohort-share">{{ cell.share === null ? '—' : `${cell.share.toFixed(1)}%` }}</span><span class="share-bar study-remaining-track" aria-hidden="true"><i v-if="cell.share !== null" :style="{ width: `${Math.min(100, cell.share)}%` }" /></span></td>
                   </tr>
-                  <tr v-if="expanded === row.criterion" :id="`requirement-${row.criterion}`" data-testid="findings-wording"><td :colspan="columns" class="criterion-wording"><code>{{ row.criterion }}</code><CriterionDescription :description="row.description" :rules="row.rules" /><CriterionRules v-if="row.rules" :rules="row.rules" /><a v-if="row.projects && groupFor(row)" :href="responseGroupHash(groupFor(row)!)" data-testid="findings-responses" @click.exact.prevent="emit('responses', groupFor(row)!)">View these responses →</a></td></tr>
+                  <tr v-if="expanded === row.criterion" :id="elementId(row.criterion)" data-testid="findings-wording"><td :colspan="columns" class="criterion-wording"><code>{{ criterionId(row.criterion) }}</code><p>{{ criterionDescription(row.description, row.rules) }}</p><CriterionRules v-if="row.rules" :rules="row.rules" /></td></tr>
                 </tbody>
               </table>
             </div>
@@ -133,7 +130,6 @@ tbody td { text-align: right; }
 tbody .criterion-wording { text-align: left; padding: var(--space-4); }
 .criterion-wording code { font: var(--type-caption); color: var(--rr-muted); overflow-wrap: anywhere; }
 .criterion-wording p { margin: var(--space-2) 0 var(--space-3); max-width: 78ch; font: var(--type-body); }
-.criterion-wording a { font: var(--type-control); }
 .table-note { color: var(--rr-muted); font: var(--type-caption); margin: var(--space-3) 0 0; }
 .findings-status, .findings-empty { margin: var(--space-4) 0; }
 .findings-status { color: var(--rr-muted); font: var(--type-control); }

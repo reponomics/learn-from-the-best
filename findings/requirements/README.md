@@ -2,7 +2,9 @@
 
 Which mechanically unsatisfied conditions occur most often among assessments close to their next Metal badge? The unit is an assessment ID; the analysis reconstructs scoring before defining cohorts.
 
-The web finding, **The last hurdle**, compares the leading final conditions at each badge level, shows the Silver access-continuity count alongside the criterion's wording, and compares the overlapping one-to-three and one-to-five Silver groups. A full table provides badge and remaining-count selections, sorting, criterion wording, CSV export, and links into Responses for the exact selected project group. Counts and shares come from five cohort responses pinned to the same published analysis. The scoring and cohort definitions below also support percentage-based API queries.
+The web finding, **The last hurdle — Part I: Metal Series**, compares the leading final conditions at each badge level, shows the Silver access-continuity count alongside the criterion's wording, and compares the overlapping one-to-three and one-to-five Silver groups. A full table provides badge and remaining-count selections, sorting, criterion wording, and CSV export. Counts and shares come from five cohort responses pinned to the same published analysis. The scoring and cohort definitions below also support percentage-based API queries.
+
+The companion study, [Part II: Baseline Series](../baseline-requirements/README.md), uses the same structure for Baseline levels and focuses on independent human approval before Level 3.
 
 ## Scoring
 

@@ -4,23 +4,24 @@ import { defineComponent, ref } from 'vue'
 import { ElOption, ElSelect } from 'element-plus'
 import App from './App.vue'
 import FilterPanel from './components/FilterPanel.vue'
-import { findingStudies } from './finding-studies'
+import { findingStudies, visibleFindingStudies } from './finding-studies'
 import { projectMethodologyUrl, projectRepositoryUrl } from './project-links'
 import { responseGroupHash, type ResponseGroup } from './response-selection'
 import { languageResponseHash, type LanguageResponseSelection } from './language-response-selection'
 import { readSharedSearch } from './search-sharing'
+import { missingUrlResponseSearch } from './finding-response-search'
 
 let mountedApp: ReturnType<typeof mount> | undefined
 let findingsMounts = 0
 let languageMounts = 0
 let mappingMounts = 0
 const FindingsStub = defineComponent({
-  emits: ['responses'],
+  props: ['study'],
   setup() {
     findingsMounts++
     return { selected: ref('silver') }
   },
-  template: '<label>Finding selection<input data-testid="requirement-selection" v-model="selected" aria-label="Finding selection"></label>',
+  template: `<label>Finding selection<input :data-testid="study === 'baseline-requirements' ? 'baseline-requirement-selection' : 'requirement-selection'" v-model="selected" aria-label="Finding selection"></label>`,
 })
 const LanguagesStub = defineComponent({
   emits: ['language-responses'],
@@ -39,10 +40,11 @@ function explorationStub(name: string) {
     template: `<label>${name} filter<input data-testid="${name}-study-filter" v-model="query" aria-label="${name} filter"></label>`,
   })
 }
+const MissingUrlsStub = explorationStub('missing-urls')
 function createApp() {
   mountedApp = mount(App, {
     attachTo: document.body,
-    global: { stubs: { FindingsView: FindingsStub, LanguageFindings: LanguagesStub, MappingFindings: MappingsStub, CouplingFindings: explorationStub('coupling'), MentionFindings: explorationStub('mentions'), MissingUrlFindings: explorationStub('missing-urls'), ElDialog: true } },
+    global: { stubs: { FindingsView: FindingsStub, LanguageFindings: LanguagesStub, MappingFindings: MappingsStub, CouplingFindings: explorationStub('coupling'), MentionFindings: explorationStub('mentions'), MissingUrlFindings: MissingUrlsStub, ElDialog: true } },
   })
   return mountedApp
 }
@@ -73,6 +75,42 @@ afterEach(() => {
 })
 
 describe('workspace tabs', () => {
+  it('opens the missing-URL search and restores its selected study when returning', async () => {
+    window.history.replaceState(null, '', '/#findings/missing-urls')
+    const app = createApp()
+    await app.get('[data-testid="missing-urls-study-filter"]').setValue('silver')
+    app.getComponent(MissingUrlsStub).vm.$emit('responses', missingUrlResponseSearch('silver', 'external_dependencies'))
+    await flushPromises()
+    expect(app.get('[data-testid="panel-responses"]').isVisible()).toBe(true)
+    expect(readSharedSearch(window.location.hash)?.filters).toMatchObject({
+      statuses: ['Met'], baselineLevel: 'none', metalLevel: ['silver'], metal: [100, 199],
+      advanced: { met_url_required: 'yes', justification_present: 'yes', justification_length: 'yes', justification_url: 'no' },
+    })
+    await app.get('[data-testid="view-findings"]').trigger('click')
+    expect(window.location.hash).toBe('#findings/missing-urls')
+    expect(app.get('[data-testid="missing-urls-study-filter"]').element).toHaveProperty('value', 'silver')
+  })
+
+  it('opens the Baseline companion independently and retains both study selections across tabs', async () => {
+    window.history.replaceState(null, '', '/#findings/baseline-requirements')
+    const app = createApp()
+    expect(app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).props('modelValue')).toBe('baseline-requirements')
+    expect(app.get('.study-navigation a[aria-current="page"]').attributes('href')).toBe('#findings/baseline-requirements')
+    await app.get('[data-testid="baseline-requirement-selection"]').setValue('baseline-2')
+    await app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).setValue('requirements')
+    await app.get('[data-testid="requirement-selection"]').setValue('gold')
+    await app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).setValue('baseline-requirements')
+    expect(app.get('[data-testid="baseline-requirement-selection"]').element).toHaveProperty('value', 'baseline-2')
+    expect(app.get('[data-testid="requirement-selection"]').isVisible()).toBe(false)
+    expect(findingsMounts).toBe(2)
+    await app.get('[data-testid="view-responses"]').trigger('click')
+    await app.get('[data-testid="view-findings"]').trigger('click')
+    expect(window.location.hash).toBe('#findings/baseline-requirements')
+    expect(app.get('[data-testid="baseline-requirement-selection"]').element).toHaveProperty('value', 'baseline-2')
+    await app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).setValue('requirements')
+    expect(app.get('[data-testid="requirement-selection"]').element).toHaveProperty('value', 'gold')
+  })
+
   it('opens language-filtered responses and retains refinements when returning through the study', async () => {
     window.history.replaceState(null, '', '/#findings/languages')
     const app = createApp()
@@ -154,27 +192,6 @@ describe('workspace tabs', () => {
     window.history.replaceState(null, '', '#responses')
     window.dispatchEvent(new HashChangeEvent('hashchange')); await flushPromises()
     expect(panel.props('filters')).toMatchObject({ responseGroup: null, languages, metal: [200, 299] })
-  })
-
-  it('opens the requested response group from a study and retains study and response selections across tabs', async () => {
-    window.history.replaceState(null, '', '/#findings/requirements')
-    const app = createApp()
-    await app.get('[data-testid="requirement-selection"]').setValue('gold')
-    const group: ResponseGroup = { study: 'requirements', level: 'silver', remaining: 1, criterion: 'access_continuity', generation: 'a'.repeat(64) }
-    app.getComponent(FindingsStub).vm.$emit('responses', group)
-    await flushPromises()
-    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { responseGroup: group, criteria: [{ id: group.criterion }], metalLevel: ['silver'], baselineLevel: 'none', statuses: [] } })
-    expect(app.get('[data-testid="panel-responses"]').isVisible()).toBe(true)
-    expect(document.activeElement).toBe(app.get('#workspace').element)
-    const panel = app.getComponent(FilterPanel)
-    expect(panel.props('filters')).toMatchObject({ responseGroup: group, criteria: [{ id: group.criterion }],
-      metalLevel: ['silver'], baselineLevel: 'none', includeEmpty: true, statuses: [] })
-    panel.vm.$emit('update:filters', { ...panel.props('filters'), statuses: ['Unmet'] })
-    await app.get('[data-testid="view-findings"]').trigger('click')
-    expect(app.get('[data-testid="requirement-selection"]').element).toHaveProperty('value', 'gold')
-    await app.get('[data-testid="view-responses"]').trigger('click')
-    expect(panel.props('filters').statuses).toEqual(['Unmet'])
-    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { responseGroup: group, criteria: [{ id: group.criterion }], metalLevel: ['silver'], baselineLevel: 'none', statuses: ['Unmet'] } })
   })
 
   it('restores a response-group link on reload and does not resurrect it after removing the group', async () => {
@@ -317,8 +334,14 @@ describe('workspace tabs', () => {
     expect(methodology.get('[data-testid="project-repository-link"]').attributes('href')).toBe(projectRepositoryUrl)
     expect(methodology.get('[data-testid="project-methodology-link"]').attributes('href')).toBe(projectMethodologyUrl)
     const entries = index.findAll('[data-testid="finding-index-entry"]')
-    expect(entries).toHaveLength(findingStudies.length)
-    for (const [position, study] of findingStudies.entries()) {
+    expect(entries).toHaveLength(4)
+    expect(visibleFindingStudies.map(study => study.id)).toEqual(['requirements', 'baseline-requirements', 'missing-urls', 'languages'])
+    const choices = app.getComponent('[data-testid="finding-study"]').findAllComponents(ElOption).map(option => option.props('value'))
+    expect(choices).toEqual(['overview', ...visibleFindingStudies.map(study => study.id)])
+    for (const hidden of ['mappings', 'coupling', 'mentions']) {
+      expect(app.find(`a[href="#findings/${hidden}"]`).exists()).toBe(false)
+    }
+    for (const [position, study] of visibleFindingStudies.entries()) {
       const entry = entries[position]!
       const link = entry.get('[data-testid="finding-index-link"]')
       expect(link.attributes('href')).toBe(`#findings/${study.id}`)
@@ -369,7 +392,7 @@ describe('workspace tabs', () => {
       await flushPromises()
       expect(app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).props('modelValue')).toBe(study.id)
     }
-    expect(findingsMounts).toBe(1)
+    expect(findingsMounts).toBe(2)
     expect(languageMounts).toBe(1)
     expect(mappingMounts).toBe(1)
   })

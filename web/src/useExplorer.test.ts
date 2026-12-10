@@ -1,11 +1,28 @@
 import { describe, expect, it } from 'vitest'
+import { reactive } from 'vue'
 import { useExplorer } from './useExplorer'
 import { defaults, searchParams, validate } from './search'
+import type { Selection } from './types'
 
 const vlc = { id: 234, name: 'VLC', repo_url: 'https://example.test/vlc' }
 const criterion = { id: 'build_reproducible' }
 
 describe('explorer transitions', () => {
+  it.each([false, true])('keeps a reusable search unchanged after refining and reopening it (reactive: %s)', reactiveSource => {
+    const original: Selection = { query: 'build', filters: { ...defaults(), criteria: [{ id: 'license' }], baseline: [250, 299] } }
+    const expected = structuredClone(original)
+    const source = reactiveSource ? reactive(original) : original
+    const e = useExplorer()
+    e.restore(source)
+    e.filterProject(vlc)
+    e.filterCriterion(criterion)
+    e.filters.value.baseline![0] = 200
+    expect(source).toEqual(expected)
+    e.reset()
+    e.restore(source)
+    expect(e.selection.value).toEqual(expected)
+  })
+
   it('restores a complete shared selection without UI transition handlers clearing its scope', () => {
     const e = useExplorer()
     e.find('projects'); e.changeInput('unfinished lookup')

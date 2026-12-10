@@ -188,7 +188,7 @@ class LanguageFindingsTests(unittest.TestCase):
                     self.assertEqual(response.read(), b"")
                 reader = LanguageFindings(self.root / "missing.json")
                 app.routes["/api/language-findings"] = reader.summary
-                server.language_findings = reader
+                server.application.routes["/api/language-findings"] = reader.summary
                 status, _body, headers = app.safe_dispatch({"PATH_INFO": "/api/language-findings"})
                 self.assertEqual(status, 503)
                 self.assertIn(("Retry-After", "1"), headers)

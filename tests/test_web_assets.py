@@ -2,13 +2,13 @@ import sys
 import tempfile
 import threading
 import unittest
-from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from serve import SearchHandler
+from serve import SearchServer
 from service import SearchApplication
 from web_assets import LICENSE_PATHS, WebAssets, content_policy
 
@@ -80,8 +80,12 @@ class WebAssetTests(unittest.TestCase):
                 self.assertEqual(request(path, "HEAD")["body"], b"")
 
     def test_local_server_serves_the_same_assets_and_head_contract(self):
-        server = ThreadingHTTPServer(("127.0.0.1", 0), SearchHandler)
-        server.assets = self.assets
+        application = SearchApplication.__new__(SearchApplication)
+        application.assets = self.assets
+        application.policy = content_policy()
+        application.routes = {}
+        with patch('serve.SearchApplication', return_value=application):
+            server = SearchServer(Path('unused.sqlite'), 0)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:

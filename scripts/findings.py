@@ -21,7 +21,7 @@ def integer(value, label):
     return int(value)
 
 
-def parse_selection(query_string, evidence=False):
+def parse_selection(query_string, evidence=False, levels=LEVELS, default_level="silver"):
     params = parse_qs(query_string, keep_blank_values=True)
     allowed = {"level", "mode", "value", "generation"}
     if evidence:
@@ -29,10 +29,10 @@ def parse_selection(query_string, evidence=False):
     if set(params) - allowed or any(len(values) != 1 for values in params.values()):
         raise ValueError("Use each supported findings parameter once.")
     values = {key: items[0] for key, items in params.items()}
-    level, mode = values.get("level", "silver"), values.get("mode", "remaining")
+    level, mode = values.get("level", default_level), values.get("mode", "remaining")
     value = integer(values.get("value", "1" if mode == "remaining" else "95"), "Cohort value")
-    if level not in LEVELS or mode not in MODES or value not in MODES[mode]:
-        raise ValueError("Choose a supported Metal level and findings cohort.")
+    if level not in levels or mode not in MODES or value not in MODES[mode]:
+        raise ValueError("Choose a supported badge level and findings cohort.")
     return {"level": level, "mode": mode, "value": value}, values
 
 
@@ -120,20 +120,20 @@ def validate_ranking(row):
         raise ValueError("Invalid findings percentage")
 
 
-def validate_cohort_metadata(metadata):
+def validate_cohort_metadata(metadata, levels=LEVELS):
     require_mapping(metadata, ("level", "mode", "value", "denominator", "candidates", "prerequisite_excluded",
                                "score_mismatch_excluded", "criteria_count"))
     require_counts(metadata, ("value", "denominator", "candidates", "prerequisite_excluded", "score_mismatch_excluded", "criteria_count"))
-    if metadata["level"] not in LEVELS or metadata["mode"] not in MODES:
+    if metadata["level"] not in levels or metadata["mode"] not in MODES:
         raise ValueError("Invalid findings selection")
     if metadata["value"] not in MODES[metadata["mode"]]:
         raise ValueError("Invalid findings cohort value")
 
 
-def validate_cohort(cohort, projects):
+def validate_cohort(cohort, projects, levels=LEVELS):
     require_mapping(cohort, ("cohort", "ranking", "members"))
     metadata = cohort["cohort"]
-    validate_cohort_metadata(metadata)
+    validate_cohort_metadata(metadata, levels)
     if not isinstance(cohort["ranking"], list) or not isinstance(cohort["members"], list):
         raise ValueError("Invalid findings cohort")
     for row in cohort["ranking"]:
@@ -145,9 +145,9 @@ def validate_cohort(cohort, projects):
         raise ValueError("Invalid findings cohort membership")
 
 
-def validate_artifact(data):
+def validate_artifact(data, levels=LEVELS):
     require_mapping(data, ("format_version", "cohorts", "projects", "snapshot"))
-    expected = {f"{level}:{mode}:{value}" for level in LEVELS for mode, values in MODES.items() for value in values}
+    expected = {f"{level}:{mode}:{value}" for level in levels for mode, values in MODES.items() for value in values}
     require_mapping(data["cohorts"], expected)
     require_mapping(data["snapshot"], ("sha256", "acquired_at", "projects", "catalog_revision"))
     if data["format_version"] != 1 or not isinstance(data["projects"], dict):
@@ -155,7 +155,7 @@ def validate_artifact(data):
     for project in data["projects"].values():
         validate_project(project)
     for key, cohort in data["cohorts"].items():
-        validate_cohort(cohort, data["projects"])
+        validate_cohort(cohort, data["projects"], levels)
         if cohort_key(cohort["cohort"]) != key:
             raise ValueError("Findings cohort key mismatch")
 
@@ -163,9 +163,12 @@ def validate_artifact(data):
 class Findings:
     """Read published requirements; evidence may pin its summary's generation."""
 
+    levels = LEVELS
+    default_level = "silver"
+
     def __init__(self, path=FINDINGS_PATH):
         self.path = Path(path)
-        self.store = FindingsStore(self.path, validate_artifact, UNAVAILABLE)
+        self.store = FindingsStore(self.path, lambda data: validate_artifact(data, self.levels), UNAVAILABLE)
         criteria, source = load_criteria()
         self.catalog_revision = source.get("revision")
         self.rules = {(key, variant["level"]): criterion_rules(variant)
@@ -179,7 +182,7 @@ class Findings:
         return data, data["cohorts"][cohort_key(selection)]
 
     def summary(self, query_string):
-        selection, values = parse_selection(query_string)
+        selection, values = parse_selection(query_string, levels=self.levels, default_level=self.default_level)
         data, cohort = self.selected(selection, values.get("generation"))
         ranking = self.summary_ranking(cohort, data["snapshot"])
         return {"snapshot": data["snapshot"], "cohort": cohort["cohort"], "ranking": ranking}
@@ -195,7 +198,7 @@ class Findings:
         return ranking
 
     def projects(self, query_string):
-        selection, values = parse_selection(query_string, evidence=True)
+        selection, values = parse_selection(query_string, evidence=True, levels=self.levels, default_level=self.default_level)
         criterion, reason, sole, after = evidence_filters(values)
         data, cohort = self.selected(selection, values.get("generation"))
         if criterion not in {row["criterion"] for row in cohort["ranking"]}:

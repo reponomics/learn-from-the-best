@@ -49,6 +49,7 @@ def run_study(study, snapshot, catalog_dir, output_dir):
 
 
 def study_validators():
+    from baseline_findings import validate_artifact as baseline_requirements
     from coupling_findings import validate_artifact as coupling
     from findings import validate_artifact as requirements
     from language_findings import validate_artifact as languages
@@ -56,7 +57,7 @@ def study_validators():
     from mention_findings import validate_artifact as mentions
     from missing_url_findings import validate_artifact as missing_urls
 
-    return {"requirements": requirements, "languages": languages, "mappings": mappings, "coupling": coupling, "mentions": mentions, "missing-urls": missing_urls}
+    return {"baseline-requirements": baseline_requirements, "requirements": requirements, "languages": languages, "mappings": mappings, "coupling": coupling, "mentions": mentions, "missing-urls": missing_urls}
 
 
 def validate_staged(staged, identity, validators, started_at):

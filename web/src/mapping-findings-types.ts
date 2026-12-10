@@ -4,8 +4,8 @@ export type MappingStatus = 'Met' | 'Unmet' | 'N/A' | '?'
 export type MappingOutcome = 'agree' | 'disagree' | 'missing_target' | 'all'
 export interface MappingSelection { population: 'baseline' | 'all'; confidence: number; reuse: 'all' | 'unmarked' }
 export interface MappingCriterion {
-  id: string; label: string; description: string; levels: string[];
-  wording?: { level: string; description: string }[];
+  id: string; label: string; description: string; met_url_required?: boolean; levels: string[];
+  wording?: { level: string; description: string; met_url_required?: boolean }[];
 }
 export interface MappingRule { source_status: MappingStatus; target_status: MappingStatus; confidence: number }
 export interface MappingCounts {

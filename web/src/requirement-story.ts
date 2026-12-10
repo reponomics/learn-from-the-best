@@ -1,17 +1,18 @@
 import { onScopeDispose, ref } from 'vue'
 import { request } from './api'
 import { findingParams } from './findings'
-import type { FindingRow, FindingSelection, FindingsResult } from './findings-types'
+import type { FindingRow, FindingSelection, FindingsResult, HurdleStudy } from './findings-types'
 import { checkStudySnapshot, pinStudy } from './study-refresh'
+import { requirementSeries } from './requirement-series'
 
 export interface RequirementStory {
-  silver: FindingsResult;
+  focused: FindingsResult;
   wider: FindingsResult[];
   levels: FindingsResult[];
 }
 
-export function focusRow(result: FindingsResult): FindingRow | undefined {
-  return result.ranking.find(row => row.criterion === 'access_continuity')
+export function focusRow(result: FindingsResult, criterion = 'access_continuity'): FindingRow | undefined {
+  return result.ranking.find(row => row.criterion === criterion)
 }
 
 export function share(count: number, total: number): number | null {
@@ -27,15 +28,16 @@ export function topRows(result: FindingsResult, limit = 3): FindingRow[] {
   return rows.filter(row => row.projects >= cutoff)
 }
 
-async function readCohort(selection: FindingSelection, signal: AbortSignal, anchor?: FindingsResult) {
+async function readCohort(endpoint: string, selection: FindingSelection, signal: AbortSignal, anchor?: FindingsResult) {
   const params = findingParams(selection)
   pinStudy(params, anchor?.snapshot)
-  const result = await request<FindingsResult>(`/api/findings?${params}`, signal)
+  const result = await request<FindingsResult>(`${endpoint}?${params}`, signal)
   if (anchor) checkStudySnapshot(anchor.snapshot, result.snapshot)
   return result
 }
 
-export function useRequirementStory() {
+export function useRequirementStory(study: HurdleStudy = 'requirements') {
+  const series = requirementSeries[study]
   const story = ref<RequirementStory | null>(null)
   const busy = ref(false), error = ref('')
   let generation = 0
@@ -48,15 +50,17 @@ export function useRequirementStory() {
     const activeController = controller
     story.value = null; busy.value = true; error.value = ''
     try {
-      const silver = await readCohort({ level: 'silver', mode: 'remaining', value: 1 }, activeController.signal)
+      const focused = await readCohort(series.endpoint, { level: series.focusLevel, mode: 'remaining', value: 1 }, activeController.signal)
       if (token !== generation) return
-      const [three, five, passing, gold] = await Promise.all([
-        readCohort({ level: 'silver', mode: 'remaining', value: 3 }, activeController.signal, silver),
-        readCohort({ level: 'silver', mode: 'remaining', value: 5 }, activeController.signal, silver),
-        readCohort({ level: 'passing', mode: 'remaining', value: 1 }, activeController.signal, silver),
-        readCohort({ level: 'gold', mode: 'remaining', value: 1 }, activeController.signal, silver),
+      const otherLevels = series.levels.filter(level => level.value !== series.focusLevel)
+      const [three, five, ...others] = await Promise.all([
+        ...[3, 5].map(value => readCohort(series.endpoint, { level: series.focusLevel, mode: 'remaining', value }, activeController.signal, focused)),
+        ...otherLevels.map(({ value: level }) => readCohort(series.endpoint, { level, mode: 'remaining', value: 1 }, activeController.signal, focused)),
       ])
-      if (token === generation) story.value = { silver, wider: [silver, three, five], levels: [passing, silver, gold] }
+      if (token === generation) story.value = {
+        focused, wider: [focused, three, five],
+        levels: series.levels.map(level => [focused, ...others].find(result => result.cohort.level === level.value)!),
+      }
     } catch (cause) {
       activeController.abort()
       if (token === generation) error.value = cause instanceof Error ? cause.message : 'The study could not be loaded. Please retry.'

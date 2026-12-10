@@ -107,9 +107,9 @@ def empty_cohort(level, threshold):
             "score_mismatch_excluded": 0, "verified": 0, "projects": []}
 
 
-def remaining_cohorts():
+def remaining_cohorts(levels=LEVELS):
     return [{**empty_cohort(level, 0), "maximum_remaining": maximum}
-            for level in LEVELS for maximum in (1, 3, 5)]
+            for level in levels for maximum in (1, 3, 5)]
 
 
 def in_cohort(cohort, score, failures):
@@ -164,9 +164,9 @@ def finalize_cohort(cohort, definitions):
     cohort["remaining_count_distribution"] = dict(sorted(remaining_counts.items()))
 
 
-def analyze(records, definitions):
-    cohorts = [empty_cohort(level, threshold) for level in LEVELS for threshold in THRESHOLDS]
-    by_remaining = remaining_cohorts()
+def analyze(records, definitions, levels=LEVELS, score_reader=recorded_scores):
+    cohorts = [empty_cohort(level, threshold) for level in levels for threshold in THRESHOLDS]
+    by_remaining = remaining_cohorts(levels)
     seen = set()
     mismatches = []
     score_matches = [0, 0, 0]
@@ -175,28 +175,28 @@ def analyze(records, definitions):
         if type(project_id) is not int or project_id in seen:
             raise ValueError("Project IDs must be distinct integers")
         seen.add(project_id)
-        scores = recorded_scores(record)
+        scores = score_reader(record)
         failures, calculated = evaluate(record, definitions)
         for index in range(3):
             score_matches[index] += scores[index] == calculated[index]
         if scores != calculated:
             mismatches.append({"project_id": project_id, "recorded": scores, "calculated": calculated})
         for cohort in cohorts + by_remaining:
-            index = LEVELS.index(cohort["level"])
+            index = levels.index(cohort["level"])
             add_to_cohort(cohort, record, scores, calculated, failures, index)
     for cohort in cohorts + by_remaining:
-        finalize_cohort(cohort, definitions[LEVELS.index(cohort["level"])])
-    return {"project_count": len(seen), "score_matches_by_level": dict(zip(LEVELS, score_matches, strict=True)),
+        finalize_cohort(cohort, definitions[levels.index(cohort["level"])])
+    return {"project_count": len(seen), "score_matches_by_level": dict(zip(levels, score_matches, strict=True)),
             "score_mismatches": sorted(mismatches, key=lambda item: item["project_id"]),
             "cohorts": cohorts, "remaining_cohorts": by_remaining}
 
 
-def load_inputs(snapshot, catalog_dir):
+def load_inputs(snapshot, catalog_dir, levels=LEVELS):
     source = check_catalog(catalog_dir)
     if source["revision"] != RULES_REVISION:
         raise ValueError("Catalog revision differs from the reviewed scoring rules; review before updating RULES_REVISION")
     criteria = json.loads((catalog_dir / "criteria.json").read_text(encoding="utf-8"))["criteria"]
-    definitions = [[criterion for criterion in criteria if criterion["level"] == level] for level in LEVELS]
+    definitions = [[criterion for criterion in criteria if criterion["level"] == level] for level in levels]
     snapshot_hash = sha256(snapshot)
     acquisition_path = snapshot.with_name("acquisition.json")
     acquisition = json.loads(acquisition_path.read_text(encoding="utf-8")) if acquisition_path.exists() else None
@@ -216,7 +216,7 @@ def summary(result):
         return [{key: value for key, value in cohort.items() if key not in {"projects", "ranking"}}
                 for cohort in cohorts]
 
-    return {"format_version": 1, "study": "requirements", "project_count": result["project_count"],
+    return {"format_version": 1, "study": result.get("study", "requirements"), "project_count": result["project_count"],
             "score_matches_by_level": result["score_matches_by_level"],
             "score_mismatch_count": len(result["score_mismatches"]),
             "cohorts": cohort_counts(result["cohorts"]),

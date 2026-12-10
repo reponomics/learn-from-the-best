@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from findings_store import (
     CACHED_STORES,
     LEGACY_STUDY_FILES,
+    PRE_BASELINE_STUDY_FILES,
     STUDY_FILES,
     FindingsReplaced,
     FindingsStore,
@@ -104,11 +105,28 @@ class FindingsRefreshTests(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             self.publish(fail_last)
         self.assertEqual((self.published / "current.json").read_bytes(), before)
+
         self.assertFalse(list(self.published.glob(".findings-*")))
         self.snapshot.write_text("changed after acquisition")
         with self.assertRaisesRegex(ValueError, "checksum"):
             self.publish()
         self.assertEqual((self.published / "current.json").read_bytes(), before)
+
+    def test_six_study_publication_remains_readable_until_baseline_refresh(self):
+        self.publish()
+        manifest = json.loads((self.published / "current.json").read_bytes())
+        studies = {study: manifest["studies"][study] for study in PRE_BASELINE_STUDY_FILES}
+        hashes = {study: entry["sha256"] for study, entry in studies.items()}
+        generation = generation_identity(manifest["snapshot"], hashes, manifest["analysis"])
+        old_directory = self.published / "generations" / manifest["generation"]
+        old_directory.rename(self.published / "generations" / generation)
+        for study, entry in studies.items():
+            entry["path"] = f"generations/{generation}/{study}/{PRE_BASELINE_STUDY_FILES[study]}"
+        manifest.update(generation=generation, studies=studies)
+        (self.published / "current.json").write_bytes(encoded(manifest))
+        self.assertEqual(self.reader().load()["study"], "languages")
+        with self.assertRaises(FindingsUnavailable):
+            self.reader("baseline-requirements").load()
 
     def test_each_real_run_has_its_own_bound_analysis_interval(self):
         with patch("refresh_findings.timestamp", side_effect=["2026-12-03T12:00:00Z", "2026-12-03T12:02:00Z"]):

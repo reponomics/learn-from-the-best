@@ -23,8 +23,6 @@ const tabs = [{ id: 'responses', label: 'Responses' }, { id: 'findings', label: 
 .workspace { position: relative; min-width: 0; }
 .workspace-actions { position: absolute; right: 0; top: 0; z-index: 1; height: 48px; display: flex; align-items: center; }
 .workspace-tabs :deep(> .el-tabs__header) { margin: 0 0 var(--space-4); padding-right: 140px; border-bottom: 1px solid var(--rr-line-strong); }
-/* Keep unfinished Findings out of the navigation for now. */
-.workspace-tabs :deep(> .el-tabs__header #tab-findings) { display: none; }
 .workspace-tabs :deep(> .el-tabs__header .el-tabs__nav) { gap: var(--space-6); }
 .workspace-tabs :deep(> .el-tabs__header .el-tabs__nav-wrap),
 .workspace-tabs :deep(> .el-tabs__header .el-tabs__nav-scroll) { overflow: visible; }
@@ -40,5 +38,9 @@ const tabs = [{ id: 'responses', label: 'Responses' }, { id: 'findings', label: 
   .workspace-tabs :deep(> .el-tabs__header) { padding-right: 104px; }
   .workspace-tabs :deep(> .el-tabs__header .el-tabs__nav) { gap: var(--space-4); }
   .workspace-actions { height: 44px; }
+}
+@media (max-width: 360px) {
+  .workspace-actions { position: static; justify-content: flex-end; height: 36px; }
+  .workspace-tabs :deep(> .el-tabs__header) { padding-right: 0; }
 }
 </style>

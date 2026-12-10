@@ -48,7 +48,7 @@ FINDING_EXPORT_FLAGS = $(if $(filter true,$(AGGREGATE_ONLY)),--aggregate-only,)
 .DEFAULT_GOAL := help
 .PHONY: fetch check-count refresh refresh-index refresh-key smoke container-check deploy-image setup-catalog catalog-refresh catalog-check
 .PHONY: setup-python-dev setup-dev check lint typecheck coverage python-check python-lint python-typecheck python-typecheck-strict python-coverage frontend-check frontend-lint frontend-typecheck
-.PHONY: research-hurdles research-test findings-publish research-languages findings-refresh finding-requirements finding-languages finding-mappings finding-coupling finding-mentions
+.PHONY: research-hurdles research-test findings-publish research-languages findings-refresh finding-requirements finding-baseline-requirements finding-languages finding-mappings finding-coupling finding-mentions
 .PHONY: workflow-security setup-fuzz fuzz
 .PHONY: data-download capture-package
 
@@ -186,6 +186,9 @@ research-languages: ## Reproduce language rankings, evidence, CSV and summary fr
 finding-requirements: ## Run the requirements study independently without changing published Findings
 	$(PYTHON) findings/requirements/run.py --snapshot "$(SNAPSHOT)" --catalog-dir "$(FINDINGS_CATALOG_DIR)" --output-dir "$(FINDING_REPORT_DIR)/requirements" $(FINDING_EXPORT_FLAGS)
 
+finding-baseline-requirements: ## Run the Baseline requirements study independently without changing published Findings
+	$(PYTHON) findings/baseline-requirements/run.py --snapshot "$(SNAPSHOT)" --catalog-dir "$(FINDINGS_CATALOG_DIR)" --output-dir "$(FINDING_REPORT_DIR)/baseline-requirements" $(FINDING_EXPORT_FLAGS)
+
 finding-languages: ## Run the language study independently without changing published Findings
 	$(PYTHON) findings/languages/run.py --snapshot "$(SNAPSHOT)" --catalog-dir "$(FINDINGS_CATALOG_DIR)" --output-dir "$(FINDING_REPORT_DIR)/languages" $(FINDING_EXPORT_FLAGS)
 
@@ -216,6 +219,7 @@ findings-refresh: ## Run all studies from existing SNAPSHOT and atomically selec
 research-test: ## Verify research scoring rules, cohorts and deterministic artifacts
 	$(PYTHON) -m unittest discover -s tests -p 'test_aggregate_outputs.py' -v
 	$(PYTHON) -m unittest discover -s tests -p 'test_analyze_hurdles.py' -v
+	$(PYTHON) -m unittest discover -s tests -p 'test_baseline_hurdles.py' -v
 	$(PYTHON) -m unittest discover -s tests -p 'test_language_findings.py' -v
 	$(PYTHON) -m unittest discover -s tests -p 'test_mapping_findings.py' -v
 	$(PYTHON) -m unittest discover -s tests -p 'test_refresh_findings.py' -v
@@ -253,7 +257,7 @@ frontend-dev: ## Run Vite with live reload; start the Python API separately on p
 test: catalog-check frontend-build ## Run the full Python test suite without coverage (also builds the frontend)
 	$(PYTHON) -m unittest discover -s tests -v
 
-serve: catalog-check frontend-build ## Build the frontend and run the development server on 127.0.0.1:PORT (default 8765)
+serve: catalog-check frontend-build ## Build the frontend and run the shared search application locally on 127.0.0.1:PORT (default 8765)
 	$(PYTHON) scripts/serve.py --database "$(DATABASE)" --port "$(PORT)"
 
 setup-service: ## Install pinned Waitress into the existing venv; does not start a server

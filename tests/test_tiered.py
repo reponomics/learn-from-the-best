@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_index import insert_progress, insert_project
 from index_tiered import index_tiered
 from search_core import INDEX_SCHEMA, SCHEMA, count_matches, matching_ids, search
-from serve import count_response, parse_search, parse_tiered_filter
+from search_requests import parse_search, parse_tiered_filter
 from service import SearchApplication
 
 
@@ -122,17 +122,15 @@ class TieredStorageTests(unittest.TestCase):
                 with self.subTest(value=value), self.assertRaises(ValueError):
                     insert_progress(connection, {"id": 1, "tiered_percentage": value})
 
-    def test_count_cache_separates_range_and_server_contracts_agree(self):
+    def test_count_cache_separates_ranges_and_preserves_response_metadata(self):
         with tempfile.TemporaryDirectory() as directory:
             database = Path(directory) / "search.sqlite"
             with sqlite3.connect(database) as connection:
                 populate(connection)
-                local = count_response(connection, "security", tiered_range=(0, 1))
             application = SearchApplication(database)
             low = application.count_response("q=security&gteq=0&lteq=1")
             high = application.count_response("q=security&gteq=0&lteq=2")
             self.assertEqual((low["total"], high["total"]), (4, 6))
-            self.assertEqual(low["total"], local["total"])
             self.assertEqual(len(application.count_cache), 2)
             self.assertEqual((low["gteq"], low["lteq"]), (0, 1))
             self.assertNotIn("gteq", application.count_response("q=security"))

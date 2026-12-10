@@ -9,7 +9,7 @@ from build_index import assessment_statuses, insert_project
 from criterion_text import criterion_order
 from index_project_details import index_project_details
 from search_core import INDEX_SCHEMA, SCHEMA, count_matches, search, status_label
-from serve import parse_project_filter, parse_search
+from search_requests import parse_project_filter, parse_search
 from service import SearchApplication
 
 

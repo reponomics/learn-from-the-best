@@ -162,7 +162,8 @@ class CouplingTests(unittest.TestCase):
             package([], self.definitions, self.acquisition, self.root / "bad.gz")
 
     def test_catalog_deduplicates_shared_ids_and_excludes_prerequisites(self):
-        rows = [{"criterion_id": "alpha", "aliases": [], "description": "Description", "level": level} for level in ("passing", "silver")]
+        rows = [{"criterion_id": "alpha", "aliases": [], "description": "Description", "level": level,
+                 "met_url_required": level == "silver"} for level in ("passing", "silver")]
         rows += [{"criterion_id": key, "aliases": [], "description": "Prerequisite", "level": "gold"} for key in ("achieve_passing", "achieve_silver")]
         self.root.joinpath("criteria.json").write_text(json.dumps({"criteria": rows}))
         source = {"revision": "32447ea1c63d44c6b8bb749779979d5781d5a773", "catalog_sha256": digest_bytes(self.root.joinpath("criteria.json").read_bytes())}
@@ -170,6 +171,11 @@ class CouplingTests(unittest.TestCase):
         definitions, _ = load_catalog(self.root)
         self.assertEqual([item["id"] for item in definitions], ["alpha"])
         self.assertEqual(definitions[0]["levels"], ["passing", "silver"])
+        self.assertEqual(definitions[0]["wording"], [
+            {"level": "passing", "description": "Description", "met_url_required": False},
+            {"level": "silver", "description": "Description", "met_url_required": True},
+        ])
+        self.assertIs(definitions[0]["met_url_required"], False)
         self.root.joinpath("source.json").write_text(json.dumps({**source, "revision": "wrong"}))
         with self.assertRaisesRegex(ValueError, "reviewed"):
             load_catalog(self.root)

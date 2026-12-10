@@ -95,11 +95,12 @@ def package(analysis, records):
         "projects": collect_evidence(records, required_evidence(cohorts), analysis["project_count"])}
 
 
-def publish(results, snapshot, output):
+def publish(results, snapshot, output, normalize=None):
     analysis = json.loads(results.read_text(encoding="utf-8"))
     if digest(snapshot) != analysis["provenance"]["snapshot_sha256"]:
         raise ValueError("The evidence export does not match the analysis snapshot checksum")
-    artifact = package(analysis, read_snapshot(snapshot))
+    records = read_snapshot(snapshot)
+    artifact = package(analysis, map(normalize, records) if normalize else records)
     artifact["publication"] = {"analysis_sha256": digest(results), "publisher_sha256": digest(Path(__file__)),
                                "dependencies_sha256": {name: digest(Path(__file__).with_name(name)) for name in
                                                        ("criterion_text.py", "findings.py", "snapshot_reader.py", "provenance.py")}}

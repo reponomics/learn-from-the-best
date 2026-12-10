@@ -1,12 +1,12 @@
 # Languages across badge levels
 
-Which implementation-language labels are reported by Gold badge holders, and how do labels rank across Metal badge levels? This method uses the recorded free-text field rather than inspecting repositories.
+Which implementation languages are most common at each badge level? This method uses the recorded free-text field rather than inspecting repositories.
 
-The web finding, **The languages of Gold**, shows the three leading Gold entries, including ties, followed by a language comparison across highest-badge groups. It starts with Shell and lets readers choose another recorded label. Counts and the Shell–JavaScript comparison come from the loaded publication. Response links open the current searchable archive with the selected language and highest-badge range; that archive may have a different capture date from this analysis.
+The web finding, **Languages across badge levels**, compares recorded languages across the highest-badge groups: Passing, Silver, and Gold. **Compare a language** starts with Shell and lets readers choose another recorded label to compare across the same groups. All counts come from the loaded publication. Response links open the current searchable archive with the selected language and highest-badge range; that archive may have a different capture date from this analysis.
 
 ## Population and normalization
 
-Each assessment ID is one unit. Highest-badge cohorts are disjoint: Passing has `tiered_percentage` 100–199, Silver 200–299, and Gold 300. The cumulative alternative uses at least Passing (≥100), Silver (≥200), or Gold (=300). In-progress records are excluded. The study uses recorded progress and does not reconstruct criterion scores.
+Each assessment ID is one unit. Highest-badge cohorts are disjoint: Passing has `tiered_percentage` 100–199, Silver 200–299, and Gold 300. The cumulative alternative uses at least Passing (≥100), Silver (≥200), or Gold (=300). Records below Passing (0–99) are excluded; projects working toward Silver or Gold remain in their highest achieved badge group. The study uses recorded progress and does not reconstruct criterion scores.
 
 The parser in `scripts/project_languages.py` splits comma-separated fields, trims surrounding whitespace, case-folds comparison keys, applies a small explicit alias map, and deduplicates each assessment's labels. It removes `(CII estimate)` while retaining that annotation in runtime evidence. Display spelling is canonical where defined; otherwise use the most frequent spelling among badge holders, with a lexical tie-break.
 

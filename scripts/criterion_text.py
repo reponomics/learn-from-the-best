@@ -51,7 +51,7 @@ class ReferenceHTML(HTMLParser):
         if tag == "a":
             href = reference_url(dict(attrs).get("href"))
             if href:
-                attributes = f' href="{escape(href, quote=True)}"'
+                attributes = f' href="{escape(href, quote=True)}" target="_blank" rel="noopener noreferrer"'
         self.parts.append(f"<{tag}{attributes}>")
 
     def handle_endtag(self, tag):
