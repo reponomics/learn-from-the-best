@@ -16,7 +16,8 @@ from criterion_text import load_criteria
 from index_tracks import index_tracks
 from project_query import project_count, project_search
 from search_core import INDEX_SCHEMA, SCHEMA, count_matches, matching_ids, search
-from serve import SearchServer, load_criterion_options, suggest_criteria
+from search_requests import load_criterion_options, suggest_criteria
+from serve import SearchServer
 from service import SearchApplication
 
 RECORDS = [

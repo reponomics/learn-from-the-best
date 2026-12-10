@@ -39,15 +39,22 @@ def load_sources(catalog_dir):
     return criteria, mappings, manifest, source
 
 
+def criterion_wording(criterion):
+    wording = {"level": criterion["level"], "description": plain_text(criterion["description"])}
+    if "met_url_required" in criterion:
+        wording["met_url_required"] = criterion["met_url_required"]
+    return wording
+
+
 def criterion_definition(criteria, key):
     definitions = [criterion for criterion in criteria if criterion["criterion_id"] == key]
     if not definitions:
         raise ValueError(f"Mapped criterion is missing from the catalog: {key}")
     first = definitions[0]
+    fallback = {name: value for name, value in criterion_wording(first).items() if name != "level"}
     return {"id": key, "label": first["aliases"][0] if first["aliases"] else key,
-            "description": plain_text(first["description"]), "levels": [item["level"] for item in definitions],
-            "aliases": first["aliases"], "wording": [{"level": item["level"], "description": plain_text(item["description"])}
-                                                     for item in definitions]}
+            **fallback, "levels": [item["level"] for item in definitions],
+            "aliases": first["aliases"], "wording": [criterion_wording(item) for item in definitions]}
 
 
 def mapping_rule(mapping, status, field):

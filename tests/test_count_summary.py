@@ -8,7 +8,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_index import insert_project
 from search_core import INDEX_SCHEMA, SCHEMA, count_matches, count_summary
-from serve import count_response
 
 
 class CountSummaryTests(unittest.TestCase):
@@ -49,11 +48,9 @@ class CountSummaryTests(unittest.TestCase):
             with self.subTest(query=query, filters=filters):
                 result = {"total": expected[0], "projects_total": expected[1]}
                 self.assertEqual(count_summary(self.connection, query, **filters), result)
-                # Keep the existing integer count API and the development adapter aligned.
+                # Keep the integer count API aligned with the combined summary.
                 self.assertEqual(count_matches(self.connection, query, **filters), expected[0])
                 self.assertEqual(count_matches(self.connection, query, True, **filters), expected[1])
-                response = count_response(self.connection, query, **filters)
-                self.assertEqual({key: response[key] for key in result}, result)
 
     def test_invalid_project_scope_is_rejected(self):
         for filters in ({"include_empty": 1}, {"project_id": 0}, {"project_id": True}):

@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import { defaults, removeFilter, projectResults } from './search'
 import type { Criterion, Filters, Project, SearchTarget, Selection, Suggestion } from './types'
 import type { ResponseGroup } from './response-selection'
-import { languageResponseRange, type LanguageResponseSelection } from './language-response-selection'
+import type { LanguageResponseSelection } from './language-response-selection'
+import { languageResponseSearch } from './finding-response-search'
 
 export function useExplorer() {
   const filters = ref<Filters>(defaults()), query = ref(''), input = ref('')
@@ -24,7 +25,9 @@ export function useExplorer() {
   }
   function returnToSearch() { target.value = isProjects.value ? 'projects' : 'responses'; input.value = isProjects.value ? '' : query.value }
   function restore(value: Selection) {
-    filters.value = value.filters; query.value = value.query
+    // Search filters are JSON data; copying also detaches nested Vue proxies.
+    filters.value = JSON.parse(JSON.stringify(value.filters)) as Filters
+    query.value = value.query
     returnToSearch()
   }
   function choose(option: Suggestion) {
@@ -44,8 +47,7 @@ export function useExplorer() {
       metalLevel: [group.level], baselineLevel: 'none', includeEmpty: true }
   }
   function openLanguageResponses(value: LanguageResponseSelection) {
-    reset()
-    filters.value = { ...defaults(), languages: [{ ...value.language }], metal: languageResponseRange(value.level) }
+    restore(languageResponseSearch(value))
   }
   function filterProject(project: Project) {
     if (!filters.value.projects.some(item => item.id === project.id)) filters.value.projects.push(project)

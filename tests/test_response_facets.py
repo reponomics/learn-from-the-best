@@ -14,7 +14,8 @@ from urllib.request import urlopen
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_index import insert_project
 from search_core import INDEX_SCHEMA, SCHEMA, count_matches, count_summary, filtered_predicate, search
-from serve import SearchServer, parse_project_filter, parse_search
+from search_requests import parse_project_filter, parse_search
+from serve import SearchServer
 from service import SearchApplication
 
 

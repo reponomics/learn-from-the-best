@@ -17,7 +17,8 @@ import { useSearchSharing } from './useSearchSharing'
 import { projectResults } from './search'
 import { request } from './api'
 import { projectMethodologyUrl, projectRepositoryUrl } from './project-links'
-import { responseGroupFromHash, responseGroupHash, type ResponseGroup } from './response-selection'
+import { responseGroupFromHash, responseGroupHash } from './response-selection'
+import type { Selection } from './types'
 import { languageResponseFromFilters, languageResponseFromHash, languageResponseHash, type LanguageResponseSelection } from './language-response-selection'
 const explorer = useExplorer()
 const { filters, input, target, selection } = explorer
@@ -34,7 +35,7 @@ const { rows, projects, busy, total, projectsTotal, error, countError, hasMore, 
 const about = ref(false)
 const aboutLauncher = ref<ButtonInstance>()
 function studyFromLocation(): FindingPage | undefined {
-  const routes: Record<string, FindingPage> = { '#findings': 'overview', '#findings/overview': 'overview', '#findings/requirements': 'requirements', '#findings/languages': 'languages', '#findings/mappings': 'mappings', '#findings/coupling': 'coupling', '#findings/mentions': 'mentions', '#findings/missing-urls': 'missing-urls' }
+  const routes: Record<string, FindingPage> = { '#findings': 'overview', '#findings/overview': 'overview', '#findings/requirements': 'requirements', '#findings/baseline-requirements': 'baseline-requirements', '#findings/languages': 'languages', '#findings/mappings': 'mappings', '#findings/coupling': 'coupling', '#findings/mentions': 'mentions', '#findings/missing-urls': 'missing-urls' }
   return routes[window.location.hash]
 }
 function isFindingsLink() { return Boolean(studyFromLocation()) }
@@ -82,9 +83,9 @@ function chooseView(view: 'responses' | 'findings') {
   updateLocation()
 }
 function chooseStudy(study: FindingPage) { selectedStudy.value = study; updateLocation() }
-function openResponses(group: ResponseGroup) {
+function openResponses(value: Selection) {
   sharing.importError.value = ''
-  explorer.openResponseGroup(group)
+  explorer.restore(value)
   showResponses()
 }
 function openLanguageResponses(value: LanguageResponseSelection) {
@@ -145,8 +146,7 @@ function groupHeading(index: number): string {
     <header class="masthead">
       <div class="publication-line"><a href="https://reponomics.org" target="_blank" rel="noopener noreferrer">Reponomics</a><span>Open source data</span><a class="publication-source" :href="projectRepositoryUrl" target="_blank" rel="noopener noreferrer">Source &amp; methods ↗</a></div>
       <div class="masthead-body">
-        <h1 data-testid="app-title" class="brand-title">Learn from the <em>BEST</em><span class="brand-period">.</span></h1>
-        <p class="masthead-description">OpenSSF Best Practices assessment archive.</p>
+        <h1 data-testid="app-title" class="brand-title"><a href="https://best.reponomics.org/">Learn from the BEST</a></h1>
       </div>
     </header>
     <WorkspaceTabs id="workspace" tabindex="-1" :model-value="activeView" @update:model-value="chooseView">
@@ -195,7 +195,7 @@ function groupHeading(index: number): string {
       </template>
     </WorkspaceTabs>
     <footer data-testid="data-attribution" class="data-credit" aria-label="Licensing and attribution">
-      <div class="footer-introduction"><span class="footer-title">Learn from the BEST.</span><p class="independence">An <strong>independent community project</strong>, built by <a href="https://reponomics.org" target="_blank" rel="noopener noreferrer">Reponomics</a>. No affiliation with or endorsement by OpenSSF or the Best Practices contributors.</p></div>
+      <div class="footer-introduction"><span class="footer-title">Learn from the BEST</span><p class="independence">An <strong>independent community project</strong>, built by <a href="https://reponomics.org" target="_blank" rel="noopener noreferrer">Reponomics</a>. No affiliation with or endorsement by OpenSSF or the Best Practices contributors.</p></div>
       <p><span v-if="activeView === 'responses'" data-testid="search-retrieval">{{ retrievalLabel }} · </span><a href="/licenses/CDLA-Permissive-2.0/LICENSE.txt" target="_blank" rel="noopener noreferrer">CDLA-Permissive-2.0</a>; older content: <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a> or later, as applicable</p>
       <p>Source: <a href="https://www.bestpractices.dev/" target="_blank" rel="noopener noreferrer">OpenSSF Best Practices badge contributors</a>.</p>
       <p>Application: <a data-testid="footer-app-license" :href="`${projectRepositoryUrl}/blob/main/LICENSE`" target="_blank" rel="noopener noreferrer">MIT License</a> · Copyright (c) 2026 Reponomics</p>

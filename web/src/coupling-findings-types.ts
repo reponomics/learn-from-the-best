@@ -8,8 +8,8 @@ export interface CouplingSelection {
   min_n: number; min_state: number; sort: 'phi' | 'inverse' | 'agreement' | 'support'; q: string;
 }
 export interface CouplingCriterion {
-  id: string; label: string; description: string; levels: string[]; track: 'metal' | 'baseline';
-  aliases?: string[]; wording?: { level: string; description: string }[];
+  id: string; label: string; description: string; met_url_required?: boolean; levels: string[]; track: 'metal' | 'baseline';
+  aliases?: string[]; wording?: { level: string; description: string; met_url_required?: boolean }[];
 }
 export interface CouplingSnapshot extends StudySnapshot { acquired_at: string; projects: number }
 export interface CouplingPair {

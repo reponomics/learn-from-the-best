@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { criterionDescription } from '../criterion-rules'
 import { ElButton } from 'element-plus'
 import { FINDING_EVIDENCE_ENABLED } from '../finding-features'
 import { confidenceLabel } from '../mapping-findings'
 import type { MappingCriterion, MappingFilter, MappingPair, MappingPairResult, MappingStatus } from '../mapping-findings-types'
 defineProps<{ pair: MappingPair; detail: MappingPairResult | null; busy: boolean; error: string }>()
 const emit = defineEmits<{ close: []; retry: []; inspect: [MappingFilter] }>()
-function wording(criterion: MappingCriterion) { return criterion.wording || [{ level: criterion.levels.join(', '), description: criterion.description }] }
+function wording(criterion: MappingCriterion) { return criterion.wording || [{ level: criterion.levels.join(', '), description: criterion.description, met_url_required: criterion.met_url_required }] }
 function cell(source: MappingStatus, target: MappingStatus) { emit('inspect', { outcome: 'all', source_status: source, target_status: target }) }
 </script>
 
@@ -13,8 +14,8 @@ function cell(source: MappingStatus, target: MappingStatus) { emit('inspect', { 
   <section class="mapping-detail" data-testid="mapping-detail" aria-labelledby="mapping-detail-heading" :aria-busy="busy">
     <header class="detail-heading"><div><h3 id="mapping-detail-heading">{{ pair.source.label }} <span aria-label="maps to">→</span> {{ pair.target.label }}</h3><p>Read the two requirements alongside the proposed answer mapping.</p></div><ElButton native-type="button" class="close-mapping" data-testid="close-mapping" @click="emit('close')">Close comparison</ElButton></header>
     <div class="criterion-comparison" data-testid="criterion-comparison">
-      <section><h4>Baseline source</h4><p class="criterion-id">{{ pair.source.id }}</p><div v-for="entry in wording(pair.source)" :key="entry.level"><p class="criterion-level">{{ entry.level }}</p><p>{{ entry.description }}</p></div></section>
-      <section><h4>Metal target</h4><p class="criterion-id">{{ pair.target.id }}</p><div v-for="entry in wording(pair.target)" :key="entry.level"><p class="criterion-level">{{ entry.level }}</p><p>{{ entry.description }}</p></div></section>
+      <section><h4>Baseline source</h4><p class="criterion-id">{{ pair.source.id }}</p><div v-for="entry in wording(pair.source)" :key="entry.level"><p class="criterion-level">{{ entry.level }}</p><p>{{ criterionDescription(entry.description, entry) }}</p></div></section>
+      <section><h4>Metal target</h4><p class="criterion-id">{{ pair.target.id }}</p><div v-for="entry in wording(pair.target)" :key="entry.level"><p class="criterion-level">{{ entry.level }}</p><p>{{ criterionDescription(entry.description, entry) }}</p></div></section>
     </div>
     <table class="mapping-rules" data-testid="mapping-rules"><caption>Upstream rules for this direction</caption><thead><tr><th scope="col">Baseline answer</th><th scope="col">Proposed Metal answer</th><th scope="col">Confidence</th></tr></thead><tbody><tr v-for="rule in pair.rules" :key="rule.source_status"><th scope="row">{{ rule.source_status }}</th><td>{{ rule.confidence ? rule.target_status : 'No proposal' }}</td><td>{{ confidenceLabel(rule.confidence) }}</td></tr></tbody></table>
     <p class="detail-note">Confidence is an upstream judgment of the relationship, not a probability or an assessment of the project’s evidence.</p>

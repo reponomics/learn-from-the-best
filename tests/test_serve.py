@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from search_core import SCHEMA
-from serve import load_criterion_options, parse_search, suggest_criteria
+from search_requests import load_criterion_options, parse_search, suggest_criteria
 
 
 class FilterRequestTests(unittest.TestCase):

@@ -162,20 +162,20 @@ describe('shared search workflows', () => {
     expect(app.getComponent(FilterPanel).props('filters').criteria).toEqual([{ id: 'build_reproducible' }])
   })
 
-  it('opens a Findings group with its exact selection and retains subsequent refinements across views', async () => {
+  it('opens a Findings progress search and retains subsequent refinements across views', async () => {
     const app = start('/#findings/requirements')
-    const group: ResponseGroup = { study: 'requirements', level: 'gold', remaining: 1, criterion: 'build_reproducible', generation: 'a'.repeat(64) }
-    app.getComponent(FindingsStub).vm.$emit('responses', group)
+    const selection: Selection = { query: '', filters: { ...defaults(), criteria: [{ id: 'build_reproducible' }], metalLevel: ['gold'], baselineLevel: 'none', metal: [296, 296] } }
+    app.getComponent(FindingsStub).vm.$emit('responses', selection)
     await settle()
     const panel = app.getComponent(FilterPanel)
-    expect(panel.props('filters')).toMatchObject({ responseGroup: group, criteria: [{ id: 'build_reproducible' }], metalLevel: ['gold'], baselineLevel: 'none', includeEmpty: true })
-    expect(readSharedSearch(window.location.hash)?.filters.responseGroup).toEqual(group)
+    expect(panel.props('filters')).toMatchObject({ responseGroup: null, metal: [296, 296], criteria: [{ id: 'build_reproducible' }], metalLevel: ['gold'], baselineLevel: 'none', includeEmpty: true })
+    expect(readSharedSearch(window.location.hash)).toEqual(selection)
     panel.vm.$emit('update:filters', { ...panel.props('filters'), statuses: ['Unmet'] })
     await flushPromises()
     await app.get('[data-testid="view-findings"]').trigger('click')
     await app.get('[data-testid="view-responses"]').trigger('click')
     await settle()
-    expect(readSharedSearch(window.location.hash)?.filters).toMatchObject({ responseGroup: group, statuses: ['Unmet'] })
+    expect(readSharedSearch(window.location.hash)?.filters).toMatchObject({ responseGroup: null, metal: [296, 296], statuses: ['Unmet'] })
   })
 
   it.each(['', '?share=1'])('supports legacy language and requirements links with page query %s', async query => {

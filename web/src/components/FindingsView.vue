@@ -1,66 +1,70 @@
 <script setup lang="ts">
+import { criterionDescription } from '../criterion-rules'
 import './finding-layout.css'
 import { computed } from 'vue'
 import { ElButton } from 'element-plus'
 import { criterionLabel } from '../findings'
 import { focusRow, share, topRows, useRequirementStory } from '../requirement-story'
 import { projectRepositoryUrl } from '../project-links'
-import { responseGroupHash, type ResponseGroup } from '../response-selection'
-import type { FindingsResult } from '../findings-types'
+import { requirementSeries } from '../requirement-series'
+import type { FindingsResult, HurdleStudy } from '../findings-types'
 import DataProvenance from './DataProvenance.vue'
 import RequirementExplorer from './RequirementExplorer.vue'
 import FindingShareRows from './FindingShareRows.vue'
 
-const emit = defineEmits<{ responses: [ResponseGroup] }>()
-const { story, busy, error, load } = useRequirementStory()
-const focus = computed(() => story.value ? focusRow(story.value.silver) : undefined)
-const total = computed(() => story.value?.silver.cohort.denominator ?? 0)
+const props = withDefaults(defineProps<{ study?: HurdleStudy }>(), { study: 'requirements' })
+const series = requirementSeries[props.study]
+const focusTitle = props.study === 'baseline-requirements' ? criterionLabel(series.focusCriterion) : series.focusLabel
+const focusName = props.study === 'baseline-requirements' ? focusTitle : series.focusLabel.toLowerCase()
+const focusLevel = series.levels.find(level => level.value === series.focusLevel)!.label
+const sectionId = (name: string) => `${props.study}-${name}`
+const { story, busy, error, load } = useRequirementStory(props.study)
+const focus = computed(() => story.value ? focusRow(story.value.focused, series.focusCriterion) : undefined)
+const total = computed(() => story.value?.focused.cohort.denominator ?? 0)
 const focusShare = computed(() => focus.value ? share(focus.value.projects, total.value) : null)
 const dotColumns = computed(() => Math.ceil(Math.sqrt(total.value)))
-const levels = { passing: 'Passing', silver: 'Silver', gold: 'Gold' }
+const levelLabel = (level: string) => series.levels.find(item => item.value === level)?.label
 function percent(value: number | null) { return value === null ? '—' : `${value.toFixed(1)}%` }
 function badgeRows(result: FindingsResult) {
   return topRows(result).map(row => ({ id: row.criterion, label: criterionLabel(row.criterion), count: row.projects, total: result.cohort.denominator }))
 }
 const widerRows = computed(() => (story.value?.wider ?? []).map(cohort => ({
   id: String(cohort.cohort.value), label: cohort.cohort.value === 1 ? '1 criterion left' : `1–${cohort.cohort.value} criteria left`,
-  count: focusRow(cohort)?.projects ?? null, total: cohort.cohort.denominator,
+  count: focusRow(cohort, series.focusCriterion)?.projects ?? null, total: cohort.cohort.denominator,
 })))
-const responseGroup = computed<ResponseGroup | null>(() => story.value?.silver.snapshot.generation ? {
-  study: 'requirements', level: 'silver', remaining: 1, criterion: 'access_continuity', generation: story.value.silver.snapshot.generation,
-} : null)
 </script>
 
 <template>
   <article class="requirement-story" data-testid="requirement-story">
     <header class="story-introduction finding-introduction">
       <div>
-        <p class="story-kicker">01 / Progress</p>
+        <p class="story-kicker">{{ study === 'requirements' ? '01' : '02' }} / Progress</p>
         <h2>The last hurdle</h2>
+        <p class="story-subtitle">{{ series.subtitle }}</p>
         <p class="story-deck">When a project has just one requirement left before its next badge, what is it?</p>
       </div>
-      <DataProvenance v-if="story" :timing="story.silver.snapshot" />
+      <DataProvenance v-if="story" :timing="story.focused.snapshot" />
     </header>
 
     <p v-if="busy" role="status" class="story-status">Reading the findings…</p>
     <div v-if="error" role="alert" class="message">{{ error }} <ElButton @click="load">Retry finding</ElButton></div>
 
     <template v-if="story">
-      <section class="badge-section" aria-labelledby="badges-title">
-        <header class="study-section-heading"><h3 id="badges-title">One criterion from a badge</h3><p>Most common remaining criteria</p></header>
+      <section class="badge-section" :aria-labelledby="sectionId('badges-title')">
+        <header class="study-section-heading"><h3 :id="sectionId('badges-title')">One criterion away from a badge</h3><p>Most common remaining criteria</p></header>
         <div class="badge-comparison" data-testid="badge-comparison">
           <figure v-for="cohort in story.levels" :key="cohort.cohort.level" class="badge-figure">
-            <figcaption><strong>{{ levels[cohort.cohort.level] }}</strong><span class="study-chart-count">{{ cohort.cohort.denominator.toLocaleString() }} projects</span></figcaption>
+            <figcaption><strong>{{ levelLabel(cohort.cohort.level) }}</strong><span class="study-chart-count">{{ cohort.cohort.denominator.toLocaleString() }} projects</span></figcaption>
             <FindingShareRows v-if="cohort.cohort.denominator" :rows="badgeRows(cohort)" criteria remaining />
             <p v-else class="figure-note">No projects in this group.</p>
           </figure>
         </div>
       </section>
 
-      <section v-if="focus && total" class="story-section story-opening" aria-labelledby="continuity-title">
+      <section v-if="focus && total" class="story-section story-opening" :aria-labelledby="sectionId('continuity-title')">
         <div class="opening-copy">
-          <h3 id="continuity-title">Silver · <i>access continuity</i></h3>
-          <p class="study-takeaway"><strong>{{ focus.projects.toLocaleString() }} of {{ total.toLocaleString() }}</strong> projects one criterion from Silver have <i>access continuity</i> left.</p>
+          <h3 :id="sectionId('continuity-title')">{{ focusLevel }} · <i>{{ focusName }}</i></h3>
+          <p class="study-takeaway"><strong>{{ focus.projects.toLocaleString() }} of {{ total.toLocaleString() }}</strong> projects one criterion away from {{ focusLevel }} have <i>{{ focusName }}</i> left.</p>
         </div>
         <figure class="continuity-figure" data-testid="continuity-figure">
           <div class="figure-stat">{{ percent(focusShare) }}</div>
@@ -69,29 +73,28 @@ const responseGroup = computed<ResponseGroup | null>(() => story.value?.silver.s
           </svg>
           <div v-else class="continuity-proportion" aria-hidden="true"><i :style="{ width: `${focusShare}%` }" /></div>
           <figcaption>
-            <span><i class="legend-unit continuity-unit" aria-hidden="true" /><span>{{ focus.projects.toLocaleString() }} <i>access continuity</i></span></span>
-            <span><i class="legend-unit other-unit" aria-hidden="true" />{{ (total - focus.projects).toLocaleString() }} another requirement</span>
+            <span><i class="legend-unit continuity-unit" aria-hidden="true" /><span>{{ focus.projects.toLocaleString() }} <i>{{ focusName }}</i></span></span>
+            <span><i class="legend-unit other-unit" aria-hidden="true" />{{ (total - focus.projects).toLocaleString() }} another criterion</span>
           </figcaption>
         </figure>
         <div class="continuity-definition">
-          <blockquote>{{ focus.description }}</blockquote>
-          <a v-if="responseGroup && focus.projects" :href="responseGroupHash(responseGroup)" data-testid="continuity-responses" @click.exact.prevent="emit('responses', responseGroup)">View these responses →</a>
+          <blockquote>{{ criterionDescription(focus.description, focus.rules) }}</blockquote>
         </div>
       </section>
-      <p v-else class="story-status" data-testid="story-empty">{{ total ? 'Continuity is not listed in this publication.' : 'No projects are exactly one requirement short of Silver in this snapshot.' }}</p>
+      <p v-else class="story-status" data-testid="story-empty">{{ total ? `${focusTitle} is not listed in this publication.` : `No projects are exactly one requirement short of ${focusLevel} in this snapshot.` }}</p>
 
-      <section v-if="focus && total" class="story-section" aria-labelledby="wider-title">
-        <header class="study-section-heading"><h3 id="wider-title"><i>Access continuity</i> across Silver candidates</h3></header>
-        <figure class="threshold-figure" data-testid="threshold-figure" aria-labelledby="wider-title">
-          <figcaption class="threshold-columns"><span>Before Silver</span><span><i>Access continuity</i> remaining</span><span>Projects</span></figcaption>
+      <section v-if="focus && total" class="story-section" :aria-labelledby="sectionId('wider-title')">
+        <header class="study-section-heading"><h3 :id="sectionId('wider-title')"><i>{{ focusTitle }}</i> across {{ focusLevel }} candidates</h3></header>
+        <figure class="threshold-figure" data-testid="threshold-figure" :aria-labelledby="sectionId('wider-title')">
+          <figcaption class="threshold-columns"><span>Before {{ focusLevel }}</span><span><i>{{ focusTitle }}</i> remaining</span><span>Projects</span></figcaption>
           <FindingShareRows :rows="widerRows" aligned remaining />
         </figure>
       </section>
 
       <section class="story-section" data-testid="story-explorer" aria-label="Explore the data">
-        <RequirementExplorer :key="story.silver.snapshot.generation" :snapshot="story.silver.snapshot" @responses="emit('responses', $event)" />
+        <RequirementExplorer :key="story.focused.snapshot.generation" :snapshot="story.focused.snapshot" :study="study" />
       </section>
-      <p class="method-link"><a :href="`${projectRepositoryUrl}/blob/main/findings/requirements/README.md`">Counting rules and source data ↗</a></p>
+      <p class="method-link"><a :href="`${projectRepositoryUrl}/blob/main/findings/${study}/README.md`" target="_blank" rel="noopener noreferrer">Methodology ↗</a></p>
     </template>
   </article>
 </template>
@@ -101,6 +104,7 @@ const responseGroup = computed<ResponseGroup | null>(() => story.value?.silver.s
 .story-introduction { align-items: center; margin-bottom: var(--space-6); }
 .story-kicker { margin: 0 0 var(--space-3); color: var(--rr-accent); font: 600 .6875rem/1.5 var(--font-control); letter-spacing: .1em; text-transform: uppercase; }
 h2 { margin: 0 0 var(--space-3); font: 400 clamp(2.5rem, 5vw, 3.5rem)/1.05 var(--font-serif); letter-spacing: -.025em; }
+.story-subtitle { margin: 0 0 var(--space-4); font: var(--type-heading); color: var(--rr-accent); }
 .story-deck { margin: 0; max-width: 52ch; font: var(--type-intro); color: var(--rr-muted); }
 p { max-width: 65ch; }
 .story-opening { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-areas: 'statement figure' 'definition figure'; gap: var(--space-5) var(--space-6); align-items: center; }

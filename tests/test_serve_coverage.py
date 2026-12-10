@@ -37,7 +37,7 @@ class LocalServerErrorTests(unittest.TestCase):
         assets = root / "dist"
         assets.mkdir()
         (assets / "index.html").write_text("<!doctype html><title>Fixture</title>")
-        with patch("serve.WebAssets", return_value=WebAssets(assets)):
+        with patch("service.WebAssets", return_value=WebAssets(assets)):
             cls.server = serve.SearchServer(cls.database, 0)
         cls.addClassCleanup(cls.server.server_close)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
@@ -50,6 +50,9 @@ class LocalServerErrorTests(unittest.TestCase):
         cls.thread.join(timeout=5)
         if cls.thread.is_alive():
             raise AssertionError("Local HTTP test server did not stop")
+
+    def setUp(self):
+        self.server.application.count_cache.clear()
 
     def request(self, path, query="", method="GET"):
         connection = HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
@@ -80,9 +83,9 @@ class LocalServerErrorTests(unittest.TestCase):
                 status, _, body = self.request("/api/criterion", urlencode({"id": criterion}))
                 self.assertEqual(status, 200)
                 self.assertEqual(body["criterion"], criterion)
-                self.assertEqual(body["variants"], self.server.criteria.get(criterion, []))
-                self.assertEqual(body["source"], self.server.criterion_source)
-        self.assertTrue(self.server.criteria["test"])
+                self.assertEqual(body["variants"], self.server.application.criteria.get(criterion, []))
+                self.assertEqual(body["source"], self.server.application.criterion_source)
+        self.assertTrue(self.server.application.criteria["test"])
 
     def test_invalid_suggestion_requests_return_client_errors(self):
         for path in ("/api/criteria", "/api/languages", "/api/projects"):
@@ -111,7 +114,7 @@ class LocalServerErrorTests(unittest.TestCase):
                   ("/api/project-search", conditions), ("/api/project-count", conditions)]
         for path, query in routes:
             with self.subTest(path=path):
-                with patch("serve.connect_database", side_effect=sqlite3.OperationalError("private database path")):
+                with patch("service.connect_database", side_effect=sqlite3.OperationalError("private database path")):
                     status, _, body = self.request(path, query)
                 self.assertEqual(status, 503)
                 self.assertIn("could not complete", body["error"])
@@ -121,21 +124,23 @@ class LocalServerErrorTests(unittest.TestCase):
     def test_all_query_routes_allow_nine_seconds_and_interrupt_after_ten(self):
         conditions = urlencode({"conditions": json.dumps([{"criterion": "test", "status": "Met"}])})
         routes = [("/api/search", "q=security", "search"),
-                  ("/api/count", "q=security", "count_response"),
+                  ("/api/count", "q=security", "count_summary"),
                   ("/api/project-search", conditions, "project_search"),
-                  ("/api/project-count", conditions, "project_count_response")]
+                  ("/api/project-count", conditions, "project_count")]
         sql = """WITH RECURSIVE numbers(n) AS (
             VALUES(1) UNION ALL SELECT n+1 FROM numbers WHERE n<10000
         ) SELECT sum(n) FROM numbers"""
         for path, query, operation in routes:
             for elapsed, expected_status in ((9, 200), (11, 503)):
                 with self.subTest(path=path, elapsed=elapsed):
+                    self.server.application.count_cache.clear()
                     with patch("query_deadline.monotonic", return_value=0) as clock:
-                        def execute(connection, *args, elapsed=elapsed, **kwargs):
+                        def execute(connection, *args, elapsed=elapsed, operation=operation, **kwargs):
                             clock.return_value = elapsed
-                            return {"total": connection.execute(sql).fetchone()[0]}
+                            total = connection.execute(sql).fetchone()[0]
+                            return total if operation == "project_count" else {"total": total}
 
-                        with patch(f"serve.{operation}", side_effect=execute):
+                        with patch(f"service.{operation}", side_effect=execute):
                             status, _, body = self.request(path, query)
                     self.assertEqual(status, expected_status)
                     if status == 200:
@@ -149,15 +154,9 @@ class LocalServerLifecycleTests(unittest.TestCase):
         for error in (BrokenPipeError, ConnectionResetError):
             with self.subTest(error=error.__name__):
                 handler = serve.SearchHandler.__new__(serve.SearchHandler)
-                handler.command = "GET"
-                handler.send_response = Mock()
-                handler.send_header = Mock()
-                handler.end_headers = Mock()
-                handler.wfile = Mock()
-                handler.wfile.write.side_effect = error("client cancelled request")
-                handler.respond_json(200, {"rows": []})
-                handler.send_response.assert_called_once_with(200)
-                self.assertEqual(json.loads(handler.wfile.write.call_args.args[0]), {"rows": []})
+                handler.handle_request = Mock(side_effect=error("client cancelled request"))
+                handler.handle()
+                handler.handle_request.assert_called_once_with()
 
     def test_main_validates_database_then_closes_server_on_exit(self):
         with tempfile.TemporaryDirectory() as directory:

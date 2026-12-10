@@ -6,8 +6,8 @@ import { languageCsv, languageLevels, languageRows, useLanguageFindings } from '
 import type { LanguageFindingsResult, LanguageProjectPage, LanguageRow } from './language-findings-types'
 import LanguageFindings from './components/LanguageFindings.vue'
 import LanguageEvidence from './components/LanguageEvidence.vue'
-import { leadingGoldLanguages, shellComparison } from './language-story'
-import { languageResponseFromHash } from './language-response-selection'
+import { leadingLanguages } from './language-story'
+import { readSharedSearch } from './search-sharing'
 
 function row(id: string, gold = 1, passing = 2): LanguageRow {
   return { id, label: id, levels: {
@@ -78,21 +78,26 @@ describe('short language finding', () => {
     vi.stubGlobal('fetch', fetch)
   })
 
-  it('opens with the Gold ranking, exact shares and a short observation before any control', async () => {
+  it('opens with three independent rankings and exact shares before any control', async () => {
     const wrapper = start()
     expect(wrapper.get('[role="status"]').text()).toBe('Reading the language counts…')
     await flushPromises()
-    expect(wrapper.get('h2').text()).toBe('The languages of Gold')
+    expect(wrapper.get('h2').text()).toBe('Languages across badge levels')
     const ranking = wrapper.get('[data-testid="gold-languages"]')
     expect(ranking.findAll('.share-label').map(label => label.text())).toEqual(['JavaScript', 'Shell', 'Python'])
     expect(ranking.findAll('.share-value').map(label => label.text())).toEqual(['43.8%', '43.0%', '40.5%'])
     expect(ranking.text()).toContain('53 of 121')
-    expect(wrapper.get('[data-testid="language-observation"]').text()).toBe('Shell is listed by one fewer Gold project than JavaScript.')
+    for (const level of ['passing', 'silver']) {
+      const chart = wrapper.get(`[data-testid="${level}-languages"]`)
+      expect(chart.findAll('.share-label').map(label => label.text())).toEqual(['Shell', 'Python', 'JavaScript'])
+      expect(chart.findAll('.share-value').map(label => label.text())).toEqual(level === 'passing'
+        ? ['45.8%', '40.5%', '32.6%'] : ['55.1%', '48.9%', '39.3%'])
+    }
+    expect(wrapper.get('#language-comparison-title').text()).toBe('Compare a language')
     expect(wrapper.get('[data-testid="language-badge-silver"]').text()).toContain('55.1%')
     expect(wrapper.get('[data-testid="language-badge-silver"]').text()).toContain('223 of 405')
     expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 10:01 UTC')
-    expect(wrapper.text()).toContain('shares include projects with no language entry')
-    expect(wrapper.text()).toContain('current archive')
+    expect(wrapper.text()).toContain('including those with no language entry')
     expect(wrapper.find('table').exists()).toBe(false)
     expect(wrapper.find('[data-testid="language-evidence"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="grouping-control"]').exists()).toBe(false)
@@ -111,7 +116,9 @@ describe('short language finding', () => {
     for (const level of ['passing', 'silver', 'gold']) {
       const link = wrapper.get(`[data-testid="language-badge-${level}"] a`)
       const selection = { language: { id: 'rust', label: 'Rust' }, level }
-      expect(languageResponseFromHash(link.attributes('href')!)).toEqual(selection)
+      expect(readSharedSearch(link.attributes('href')!)?.filters).toMatchObject({
+        languages: [{ id: 'rust' }], metal: level === 'passing' ? [100, 199] : level === 'silver' ? [200, 299] : [300, 300],
+      })
       expect(link.attributes('aria-label')).toContain('Rust')
       await link.trigger('click', { ctrlKey: true })
       expect(wrapper.emitted('language-responses')?.length ?? 0).toBe(['passing', 'silver', 'gold'].indexOf(level))
@@ -121,25 +128,27 @@ describe('short language finding', () => {
     expect(fetch).toHaveBeenCalledOnce()
   })
 
-  it('preserves ties and handles missing featured labels without inventing an observation', async () => {
-    current.languages = [row('Alpha', 9), row('Beta', 8), row('<script>unsafe</script>', 7), row('Delta', 7), row('Zero', 0)]
+  it('preserves ties, escapes labels, and chooses a fallback language', async () => {
+    current.languages = [row('Alpha', 9, 20), row('Beta', 8), row('<script>unsafe</script>', 7), row('Delta', 7), row('Zero', 0)]
     const wrapper = start(); await flushPromises()
     expect(wrapper.get('[data-testid="gold-languages"]').findAll('.share-row')).toHaveLength(4)
     expect(wrapper.get('[data-testid="gold-languages"]').text()).toContain('<script>unsafe</script>')
     expect(wrapper.find('script').exists()).toBe(false)
     expect(wrapper.find('[data-testid="language-observation"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="language-badges"]').attributes('aria-label')).toBe('Alpha by highest badge')
-    expect(leadingGoldLanguages([])).toEqual([])
-    expect(leadingGoldLanguages([row('One', 2)])).toHaveLength(1)
+    expect(leadingLanguages([], 'gold')).toEqual([])
+    expect(leadingLanguages([row('One', 2)], 'gold')).toHaveLength(1)
   })
 
-  it('keeps the observation true if new data ties or reverses the comparison', () => {
-    expect(shellComparison([row('shell', 2), row('javascript', 2)])).toContain('same number')
-    expect(shellComparison([row('shell', 3), row('javascript', 2)])).toBe('Shell is listed by one more Gold project than JavaScript.')
-    expect(shellComparison([row('shell', 1), row('javascript', 4)])).toContain('3 fewer Gold projects')
-    expect(shellComparison([row('shell', 6), row('javascript', 2)])).toContain('4 more Gold projects')
-    expect(shellComparison([row('shell')])).toBe('')
-    expect(shellComparison([row('shell', 0), row('javascript', 0)])).toBe('')
+  it('ranks each level independently, includes third-place ties, and excludes zero counts', () => {
+    const rows = [row('Passing only', 0, 20), row('Gold only', 10, 0), row('Third A', 0, 3),
+      row('Second', 2, 10), row('Third B', 0, 3), row('Zero', 0, 0)]
+    rows[2]!.levels.silver.projects = 12
+    expect(leadingLanguages(rows, 'passing').map(item => item.id)).toEqual(['Passing only', 'Second', 'Third A', 'Third B'])
+    expect(leadingLanguages(rows, 'silver').map(item => item.id)).toEqual(['Third A'])
+    expect(leadingLanguages(rows, 'gold').map(item => item.id)).toEqual(['Gold only', 'Second'])
+    expect(leadingLanguages([row('Zero', 0, 0)], 'passing')).toEqual([])
+    expect(rows[0]!.id).toBe('Passing only')
   })
 
   it('recovers from a failed request and distinguishes no members from no matching language', async () => {
@@ -157,7 +166,7 @@ describe('short language finding', () => {
     expect(gold.text()).toContain('0.0%')
     expect(gold.text()).toContain('No projects list this entry')
     expect(gold.find('a').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="language-empty"]').text()).toContain('No recorded languages')
+    expect(wrapper.get('[data-testid="gold-languages"] [data-testid="language-empty"]').text()).toContain('No recorded languages')
   })
 
   it('handles an empty publication or languages only outside Gold', async () => {

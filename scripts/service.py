@@ -14,6 +14,7 @@ from urllib.parse import parse_qs
 
 from advanced_filters import parse_advanced_filters
 from assessment_tracks import parse_scope, parse_track_filters
+from baseline_findings import BASELINE_FINDINGS_PATH, BaselineFindings
 from coupling_findings import COUPLING_FINDINGS_PATH, CouplingFindings
 from criterion_catalog import category_options, matching_category_keys, parse_category_filter, validate_catalog
 from criterion_text import load_criteria
@@ -33,7 +34,7 @@ from query_deadline import set_query_deadline
 from response_groups import resolve_response_group
 from response_statuses import parse_response_statuses
 from search_core import connect_database, count_summary, range_metadata, search
-from serve import (
+from search_requests import (
     load_criterion_options,
     parse_project_filter,
     parse_project_query,
@@ -52,7 +53,8 @@ class CountBusy(Exception):
 class SearchApplication:
     def __init__(self, database, count_cache_size=128, findings_path=FINDINGS_PATH, language_findings_path=LANGUAGE_FINDINGS_PATH,
                  mapping_findings_path=MAPPING_FINDINGS_PATH, coupling_findings_path=COUPLING_FINDINGS_PATH,
-                 mention_findings_path=MENTION_FINDINGS_PATH, missing_url_findings_path=MISSING_URL_FINDINGS_PATH):
+                 mention_findings_path=MENTION_FINDINGS_PATH, missing_url_findings_path=MISSING_URL_FINDINGS_PATH,
+                 baseline_findings_path=BASELINE_FINDINGS_PATH):
         self.database = Path(database).resolve()
         self.assets = WebAssets()
         self.policy = content_policy()
@@ -62,6 +64,7 @@ class SearchApplication:
         self.language_options = load_language_options(self.database)
         self.dataset_metadata = read_dataset_metadata(self.database)
         self.findings = Findings(findings_path)
+        self.baseline_findings = BaselineFindings(baseline_findings_path)
         self.language_findings = LanguageFindings(language_findings_path)
         self.mapping_findings = MappingFindings(mapping_findings_path)
         self.coupling_findings = CouplingFindings(coupling_findings_path)
@@ -84,6 +87,8 @@ class SearchApplication:
             "/api/dataset": lambda _query_string: self.dataset_metadata,
             "/api/findings": self.findings.summary,
             "/api/finding-projects": self.findings.projects,
+            "/api/baseline-findings": self.baseline_findings.summary,
+            "/api/baseline-finding-projects": self.baseline_findings.projects,
             "/api/language-findings": self.language_findings.summary,
             "/api/language-finding-projects": self.language_findings.projects,
             "/api/mapping-findings": self.mapping_findings.summary,

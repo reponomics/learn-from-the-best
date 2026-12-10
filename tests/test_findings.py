@@ -196,7 +196,7 @@ class FindingsTests(unittest.TestCase):
                     self.assertEqual(response.read(), b"")
                 app.findings = Findings(self.root / "unavailable")
                 app.routes["/api/findings"] = app.findings.summary
-                server.findings = app.findings
+                server.application.routes["/api/findings"] = app.findings.summary
                 status, body, headers = app.safe_dispatch({"PATH_INFO": "/api/findings"})
                 self.assertEqual(status, 503)
                 self.assertIn(("Retry-After", "1"), headers)

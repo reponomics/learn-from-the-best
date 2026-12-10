@@ -22,7 +22,7 @@ make refresh-index findings-refresh
 make serve
 ```
 
-Open <http://127.0.0.1:8765>. The Python server serves the compiled Vue application. The fetch downloads public project records from the OpenSSF Best Practices badge API at bestpractices.dev and records the retrieval interval. Each fetch needs a fresh output directory. For subsequent acquisitions, use `make fetch refresh-index findings-refresh SNAPSHOT_DIR=data/raw/new-capture` so both search and Findings use the newly downloaded capture.
+Open <http://127.0.0.1:8765>. The Python server serves the compiled Vue application and uses the same search application as production, including count caches, query deadlines, and error handling. It binds only to loopback and does not require origin authentication. The fetch downloads public project records from the OpenSSF Best Practices badge API at bestpractices.dev and records the retrieval interval. Each fetch needs a fresh output directory. For subsequent acquisitions, use `make fetch refresh-index findings-refresh SNAPSHOT_DIR=data/raw/new-capture` so both search and Findings use the newly downloaded capture.
 
 If an export already exists, skip fetching and build both search and Findings from its `projects.json` file:
 

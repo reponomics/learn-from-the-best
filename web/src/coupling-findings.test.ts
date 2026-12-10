@@ -24,6 +24,23 @@ let wrappers: VueWrapper[]
 beforeEach(() => { wrappers = [] })
 afterEach(() => { wrappers.forEach(wrapper => wrapper.unmount()); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
+it('renders coupling wording with each level’s URL rule and a legacy fallback', () => {
+  const data = detail()
+  data.pair.a_definition.wording = undefined
+  data.pair.a_definition.met_url_required = true
+  data.pair.b_definition.levels = ['silver', 'gold']
+  data.pair.b_definition.wording = [
+    { level: 'silver', description: 'Silver criterion.', met_url_required: false },
+    { level: 'gold', description: 'Gold criterion.', met_url_required: true },
+  ]
+  const wrapper = mount(CouplingDetailView, { props: { detail: data } })
+  wrappers.push(wrapper)
+  const definitions = wrapper.get('.criterion-definitions').findAll('section')
+  expect(definitions[0]!.text()).toContain('Criterion a description. (URL required)')
+  expect(definitions[1]!.findAll('p').map(p => p.text())).toContain('Silver criterion.')
+  expect(definitions[1]!.findAll('p').map(p => p.text())).toContain('Gold criterion. (URL required)')
+})
+
 describe('coupling helpers', () => {
   it('encodes filters and exports complete counts with safe text and numeric negative association', () => {
     const value = summary(); value.pairs = [pair('=SUM("x"):b', -.5)]; value.pairs[0]!.agreement_percent = null
