@@ -3,6 +3,7 @@ import csv
 import hashlib
 import io
 import json
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -11,8 +12,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from advanced_filters import parse_advanced_filters
 from analyze_hurdles import evaluate
 from analyze_missing_urls import analyze, main, summarize
+from build_index import insert_project
+from search_core import INDEX_SCHEMA, SCHEMA, count_summary, search
 from test_analyze_hurdles import criterion
 
 
@@ -69,11 +73,83 @@ class MissingUrlTests(unittest.TestCase):
                    self.record(id=5, ordinary_status="Unmet")]
         records[2]["badge_percentage_1"] = 95
         rows, counts = analyze(records, self.definitions, ("silver",))
-        self.assertEqual(counts, {"source_assessments": 5, "levels": {"silver": {"eligible_assessments": 3,
+        self.assertEqual({key: counts[key] for key in ("source_assessments", "levels")}, {"source_assessments": 5, "levels": {"silver": {"eligible_assessments": 3,
                                   "score_mismatch_excluded": 1, "verified_assessments": 2}}})
         self.assertEqual([(r["project_id"], r["criterion"]) for r in rows], [(4, "second"), (5, "first"), (5, "second")])
         self.assertTrue(all(row["other_remaining_conditions"] == 1 for row in rows))
         self.assertEqual(rows[-1]["percentage"], 0)
+
+    def test_missing_link_ranking_matches_search_within_badge_range_without_score_verification(self):
+        definitions = [[criterion("warnings_strict", met_url_required=index == 1,
+                                  met_justification_required=index == 1)] for index in range(3)]
+        texts = ["", "      ", "abcd", "abcde", "https://example.org", "HTTPS://example.org",
+                 "http://localhost", "// Generated hint", "a    ", " // comment", "Missing evidence"]
+        records = [{"id": index, "warnings_strict_status": "Unmet" if index == 11 else "Met",
+                    "warnings_strict_justification": text, "badge_percentage_0": 0,
+                    "badge_percentage_1": 100, "badge_percentage_2": 100,
+                    "tiered_percentage": 150} for index, text in enumerate(texts, 1)]
+        rows, counts = analyze(records, definitions)
+        self.assertEqual(rows, [])  # None qualifies for the next-badge completion subset.
+        summary, _ = summarize(rows, counts)
+        self.assertEqual(summary["missing_link_rankings"], [
+            {"level": "silver", "criterion": "warnings_strict", "assessments": 5}])
+        with sqlite3.connect(":memory:") as connection:
+            connection.row_factory = sqlite3.Row
+            connection.executescript(SCHEMA)
+            connection.execute("UPDATE catalog_levels SET met_url_required=0 WHERE criterion_id='warnings_strict'")
+            connection.execute("UPDATE catalog_levels SET met_url_required=1,met_justification_required=1 "
+                               "WHERE criterion_id='warnings_strict' AND level='silver'")
+            for record in records:
+                insert_project(connection, record)
+            connection.executescript(INDEX_SCHEMA)
+            filters = {"criterion": "warnings_strict", "statuses": ("Met",),
+                       "series_levels": ("silver", "none"), "tiered_range": (100, 199),
+                       "advanced": parse_advanced_filters("met_url_required=1&met_justification_required=1&"
+                                    "justification_present=1&justification_length=1&justification_url=0")}
+            expected = count_summary(connection, "", **filters)
+            self.assertEqual(expected, {"total": 5, "projects_total": 5})
+            self.assertEqual(summary["missing_link_rankings"][0]["assessments"], expected["projects_total"])
+            self.assertEqual([row["project_id"] for row in search(connection, "", **filters)["rows"]],
+                             [4, 6, 7, 9, 10])
+
+    def test_missing_link_rankings_and_search_share_all_three_progress_boundaries(self):
+        keys = ("report_process", "external_dependencies", "test_invocation")
+        levels = ("passing", "silver", "gold")
+        definitions = [[criterion(key, met_url_required=True, met_justification_required=True)] for key in keys]
+        records = [{"id": index, "tiered_percentage": progress,
+                    **{f"badge_percentage_{i}": 100 for i in range(3)},
+                    **{f"{key}_status": "Met" for key in keys},
+                    **{f"{key}_justification": "No supporting link" for key in keys}}
+                   for index, progress in enumerate((0, 99, 100, 199, 200, 299, 300, None, None), 1)]
+        del records[-1]["tiered_percentage"]
+        rows, counts = analyze(records, definitions)
+        self.assertEqual(rows, [])  # Recorded complete scores disagree with the missing URLs.
+        rankings = counts["missing_link_rankings"]
+        self.assertEqual(rankings, [{"level": level, "criterion": key, "assessments": 2}
+                                    for level, key in zip(levels, keys, strict=True)])
+        with sqlite3.connect(":memory:") as connection:
+            connection.row_factory = sqlite3.Row
+            connection.executescript(SCHEMA)
+            for key in keys:
+                connection.execute("UPDATE catalog_levels SET met_url_required=1,met_justification_required=1 "
+                                   "WHERE criterion_id=?", (key,))
+            for record in records:
+                insert_project(connection, record)
+            connection.executescript(INDEX_SCHEMA)
+            for index, (level, key) in enumerate(zip(levels, keys, strict=True)):
+                filters = {"criterion": key, "statuses": ("Met",), "series_levels": (level, "none"),
+                           "tiered_range": (index * 100, index * 100 + 99),
+                           "advanced": parse_advanced_filters("met_url_required=1&met_justification_required=1&"
+                                        "justification_present=1&justification_length=1&justification_url=0")}
+                with self.subTest(level=level):
+                    self.assertEqual(count_summary(connection, "", **filters), {"total": 2, "projects_total": 2})
+                    self.assertEqual([row["project_id"] for row in search(connection, "", **filters)["rows"]],
+                                     [index * 2 + 1, index * 2 + 2])
+
+    def test_missing_link_rankings_reject_progress_that_the_search_index_cannot_store(self):
+        for value in (-1, 301, True, 100.0, "100"):
+            with self.subTest(progress=value), self.assertRaisesRegex(ValueError, "tiered_percentage"):
+                analyze([self.record(tiered_percentage=value)], self.definitions)
 
     def test_rejects_duplicate_assessment_ids(self):
         with self.assertRaisesRegex(ValueError, "distinct integers"):
@@ -126,7 +202,7 @@ class MissingUrlTests(unittest.TestCase):
             root = Path(directory)
             public, private = root / "public", root / "private"
             self.run_export(public, [record], "--aggregate-only")
-            self.assertEqual({path.name for path in public.iterdir()}, {"summary.json", "rankings.csv", "provenance.json"})
+            self.assertEqual({path.name for path in public.iterdir()}, {"summary.json", "rankings.csv", "missing-link-rankings.csv", "provenance.json"})
             for path in public.iterdir():
                 content = path.read_text()
                 for value in (record["name"], record["first_justification"], record["project_entry_attribution"],
@@ -211,7 +287,7 @@ class MissingUrlTests(unittest.TestCase):
                     self.run_export(root, [self.record()], *options)
             self.run_export(root, [self.record()], "--aggregate-only", "--runtime")
             artifact = json.loads((root / "missing-urls.json").read_text())
-            self.assertEqual(set(artifact), {"format_version", "snapshot", "levels", "rankings"})
+            self.assertEqual(set(artifact), {"format_version", "snapshot", "levels", "rankings", "missing_link_rankings"})
             self.assertEqual(artifact["levels"][1]["only_url_condition_count_distribution"], {"2": 1})
             self.assertEqual(artifact["rankings"][0]["only_url_assessments"], 1)
             self.assertNotIn("project_id", json.dumps(artifact))

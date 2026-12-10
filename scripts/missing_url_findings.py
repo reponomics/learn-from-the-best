@@ -87,6 +87,23 @@ def validate_rankings(rows, levels):
         validate_distribution(population, len(selected))
 
 
+def validate_missing_link_rankings(rows, source_count):
+    if not isinstance(rows, list):
+        raise ValueError("Expected aggregate missing-link rankings")
+    seen = set()
+    for row in rows:
+        exact_fields(row, ("level", "criterion", "assessments"))
+        if (row["level"] not in LEVELS or not isinstance(row["criterion"], str)
+                or not re.fullmatch(r"[a-z][a-z0-9_]{0,99}", row["criterion"])):
+            raise ValueError("Invalid missing-link ranking criterion")
+        if type(row["assessments"]) is not int or not 1 <= row["assessments"] <= source_count:
+            raise ValueError("Invalid missing-link assessment count")
+        key = (row["level"], row["criterion"])
+        if key in seen:
+            raise ValueError("Duplicate missing-link ranking row")
+        seen.add(key)
+
+
 def validate_snapshot(snapshot):
     exact_fields(snapshot, ("sha256", "acquired_at", "acquisition_started_at", "acquisition_completed_at",
                             "projects", "catalog_revision"), ("analysis_completed_at",))
@@ -100,10 +117,14 @@ def validate_snapshot(snapshot):
 
 
 def validate_artifact(data):
-    exact_fields(data, ("format_version", "snapshot", "levels", "rankings"))
-    if type(data["format_version"]) is not int or data["format_version"] != 1:
+    exact_fields(data, ("format_version", "snapshot", "levels", "rankings"), ("missing_link_rankings",))
+    if type(data["format_version"]) is not int or data["format_version"] not in (1, 2):
         raise ValueError("Unsupported missing-URL findings artifact")
+    if (data["format_version"] == 2) != ("missing_link_rankings" in data):
+        raise ValueError("Missing-link rankings require artifact version 2")
     validate_snapshot(data["snapshot"])
+    if data["format_version"] == 2:
+        validate_missing_link_rankings(data["missing_link_rankings"], data["snapshot"]["projects"])
     if not isinstance(data["levels"], list) or len(data["levels"]) != len(LEVELS):
         raise ValueError("Expected all three badge levels")
     for level in data["levels"]:
@@ -123,7 +144,8 @@ def build_artifact(summary, rankings, provenance):
     levels = [{**level, "only_url_condition_count_distribution": {
         str(key): value for key, value in level["only_url_condition_count_distribution"].items()}}
               for level in summary["levels"]]
-    artifact = {"format_version": 1, "snapshot": snapshot, "levels": levels, "rankings": rankings}
+    artifact = {"format_version": 2, "snapshot": snapshot, "levels": levels, "rankings": rankings,
+                "missing_link_rankings": summary["missing_link_rankings"]}
     validate_artifact(artifact)
     return artifact
 
@@ -137,4 +159,7 @@ class MissingUrlFindings:
         if set(params) - {"generation"} or any(len(values) != 1 for values in params.values()):
             raise ValueError("Use only one optional generation parameter.")
         data = self.store.load(params.get("generation", [None])[0])
-        return {key: data[key] for key in ("snapshot", "levels", "rankings")}
+        result = {key: data[key] for key in ("snapshot", "levels", "rankings")}
+        if "missing_link_rankings" in data:
+            result["missing_link_rankings"] = data["missing_link_rankings"]
+        return result

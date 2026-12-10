@@ -16,6 +16,7 @@ export interface MissingUrlRanking {
 }
 export interface MissingUrlResult {
   snapshot: StudySnapshot; levels: MissingUrlLevel[]; rankings: MissingUrlRanking[];
+  missing_link_rankings?: { level: FindingLevel; criterion: string; assessments: number }[];
 }
 
 export function missingUrlCsv(rows: MissingUrlRanking[], only: boolean) {
@@ -25,9 +26,9 @@ export function missingUrlCsv(rows: MissingUrlRanking[], only: boolean) {
   ])])
 }
 
-export function useMissingUrlFindings() {
+export function useMissingUrlFindings(initialLevel: FindingLevel | 'all' = 'all') {
   const result = ref<MissingUrlResult | null>(null), busy = ref(false), error = ref('')
-  const level = ref<FindingLevel | 'all'>('all'), only = ref(false)
+  const level = ref<FindingLevel | 'all'>(initialLevel), only = ref(false)
   let controller: AbortController | undefined
   async function load() {
     controller?.abort()
@@ -50,6 +51,9 @@ export function useMissingUrlFindings() {
   const rows = computed(() => (result.value?.rankings || [])
     .filter(row => (level.value === 'all' || row.level === level.value) && count(row) > 0)
     .sort((a, b) => count(b) - count(a) || a.criterion.localeCompare(b.criterion) || a.level.localeCompare(b.level)))
+  const missingLinkRows = computed(() => (result.value?.missing_link_rankings || [])
+    .filter(row => (level.value === 'all' || row.level === level.value) && row.assessments > 0)
+    .sort((a, b) => b.assessments - a.assessments || a.criterion.localeCompare(b.criterion) || a.level.localeCompare(b.level)))
   const distribution = computed(() => {
     const counts = new Map<number, number>()
     for (const row of levels.value) for (const [urls, assessments] of Object.entries(row.only_url_condition_count_distribution)) {
@@ -59,5 +63,5 @@ export function useMissingUrlFindings() {
   })
   void load()
   onScopeDispose(() => controller?.abort())
-  return { result, busy, error, level, only, levels, totals, rows, distribution, count, load }
+  return { result, busy, error, level, only, levels, totals, rows, missingLinkRows, distribution, count, load }
 }

@@ -14,8 +14,7 @@ import { sharedSearchHash } from '../search-sharing'
 import type { Selection } from '../types'
 
 const emit = defineEmits<{ responses: [Selection] }>()
-const { result, busy, error, level, totals, rows, load, only } = useMissingUrlFindings()
-only.value = true
+const { result, busy, error, level, missingLinkRows, load } = useMissingUrlFindings('passing')
 const badges = computed(() => (result.value?.levels ?? []).map(row => ({
   level: row.level,
   label: languageLevels.find(item => item.value === row.level)!.label,
@@ -24,7 +23,7 @@ const badges = computed(() => (result.value?.levels ?? []).map(row => ({
 })))
 const total = computed(() => badges.value.reduce((sum, row) => sum + row.total, 0))
 const single = computed(() => badges.value.reduce((sum, row) => sum + row.single, 0))
-const leadingRows = computed(() => rows.value.slice(0, 5))
+const leadingRows = computed(() => missingLinkRows.value.slice(0, 5))
 const levelLabel = (value: string) => languageLevels.find(item => item.value === value)!.label
 </script>
 
@@ -75,16 +74,17 @@ const levelLabel = (value: string) => languageLevels.find(item => item.value ===
       </figure>
 
       <section class="url-explorer" aria-labelledby="url-ranking-title">
-        <div class="ranking-heading"><h3 id="url-ranking-title">Most common missing links</h3><label>Next badge<FindingSelect id="url-level-select" label="Next badge" data-testid="url-level-select" v-model="level" :options="[{ value: 'all', label: 'All levels' }, ...languageLevels]" /></label></div>
-        <p class="figure-note" data-testid="url-ranking-caption">{{ totals.only.toLocaleString() }} assessments · Up to five criteria · An assessment may appear in several rows</p>
+        <div class="ranking-heading"><h3 id="url-ranking-title">Most common missing links</h3><label>Next badge<FindingSelect id="url-level-select" label="Next badge" data-testid="url-level-select" v-model="level" :options="languageLevels" /></label></div>
+        <p class="figure-note" data-testid="url-ranking-caption">In-progress assessments targeting {{ levelLabel(level) }} · Up to five criteria · An assessment may appear in several rows</p>
         <ol v-if="leadingRows.length" class="criterion-rows">
           <li v-for="row in leadingRows" :key="`${row.level}-${row.criterion}`" data-testid="url-criterion-row" :data-criterion="row.criterion">
             <div class="criterion-name"><span class="badge-label">{{ levelLabel(row.level) }}</span><i>{{ criterionLabel(row.criterion) }}</i><CriterionDetails :criterion="row.criterion" :level="row.level" /><a class="explore-link" data-testid="url-responses" aria-describedby="url-response-scope" :aria-label="`Explore responses for ${criterionLabel(row.criterion)} at ${levelLabel(row.level)}`" :href="sharedSearchHash(missingUrlResponseSearch(row.level, row.criterion))" @click.exact.prevent="emit('responses', missingUrlResponseSearch(row.level, row.criterion))">Explore responses →</a></div>
-            <div class="criterion-count"><strong data-testid="url-criterion-count">{{ row.only_url_assessments.toLocaleString() }}</strong><span>assessments</span></div>
+            <div class="criterion-count"><strong data-testid="url-criterion-count">{{ row.assessments.toLocaleString() }}</strong><span>assessments</span></div>
           </li>
         </ol>
-        <p v-else class="figure-note" data-testid="url-empty" role="status">No assessments with only URL conditions remaining</p>
-        <p v-if="leadingRows.length" id="url-response-scope" class="figure-note" data-testid="url-response-scope">Links show responses missing a required URL for that criterion and badge level, including assessments with other unfinished criteria. Search counts may differ from the counts above.</p>
+        <p v-else-if="!result.missing_link_rankings" class="figure-note" data-testid="url-ranking-unavailable" role="status">Missing-link counts will be available after the findings refresh.</p>
+        <p v-else class="figure-note" data-testid="url-empty" role="status">No in-progress assessments with missing required URLs</p>
+        <p v-if="leadingRows.length" id="url-response-scope" class="figure-note" data-testid="url-response-scope">Each count and link includes Met responses with a justification of at least five characters and no URL, where the criterion requires a URL for Met.</p>
       </section>
       <p class="method-link"><a :href="`${projectRepositoryUrl}/blob/main/findings/missing-urls/README.md`" target="_blank" rel="noopener noreferrer">Methodology ↗</a></p>
     </template>

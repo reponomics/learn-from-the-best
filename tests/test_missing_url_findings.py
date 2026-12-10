@@ -55,6 +55,29 @@ class MissingUrlFindingsTests(unittest.TestCase):
         self.assertNotIn("justification\"", json.dumps(result))
         self.assertNotIn("project_name", json.dumps(result))
 
+    def test_new_artifact_exposes_missing_link_rankings_separately_from_completion_subset(self):
+        self.data.update(format_version=2, missing_link_rankings=[
+            {"level": "silver", "criterion": "alpha", "assessments": 6}])
+        self.write(self.data)
+        result = self.reader.summary("")
+        self.assertEqual(result["missing_link_rankings"], self.data["missing_link_rankings"])
+        self.assertEqual(result["rankings"][2]["only_url_assessments"], 1)
+        for row in [None, {}, {"level": "other", "criterion": "alpha", "assessments": 1},
+                    {"level": "silver", "criterion": "<script>", "assessments": 1},
+                    *[{"level": "silver", "criterion": "alpha", "assessments": count}
+                      for count in (0, -1, True, 1.5, 7)],
+                    {"level": "silver", "criterion": "alpha", "assessments": 1, "project_ids": [1]}]:
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                validate_artifact({**self.data, "missing_link_rankings": [row]})
+        for value in (None, self.data["missing_link_rankings"] * 2):
+            with self.subTest(rankings=value), self.assertRaises(ValueError):
+                validate_artifact({**self.data, "missing_link_rankings": value})
+        with self.assertRaises(ValueError):
+            validate_artifact({**self.data, "format_version": 1})
+        del self.data["missing_link_rankings"]
+        with self.assertRaises(ValueError):
+            validate_artifact(self.data)
+
     def test_query_rejects_filters_individual_requests_and_repeated_parameters(self):
         for query in ("project=1", "level=silver", "generation=", "generation=bad", "generation=a&generation=b"):
             with self.subTest(query=query), self.assertRaises(ValueError):

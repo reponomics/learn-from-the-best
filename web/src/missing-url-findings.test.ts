@@ -3,6 +3,7 @@ import { defineComponent, h } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { readSharedSearch } from './search-sharing'
 import MissingUrlFindings from './components/MissingUrlFindings.vue'
+import FindingSelect from './components/FindingSelect.vue'
 import { missingUrlCsv, useMissingUrlFindings, type MissingUrlResult } from './missing-url-findings'
 
 function result(): MissingUrlResult {
@@ -12,6 +13,12 @@ function result(): MissingUrlResult {
       { level: 'passing', eligible_assessments: 9298, score_mismatch_excluded: 1, verified_assessments: 9297, matching_assessments: 547, matching_responses: 770, justification_qualified_responses: 671, justification_qualified_assessments: 458, assessments_with_only_qualified_url_conditions: 19, only_url_responses: 58, only_url_condition_count_distribution: { 1: 8, 2: 4, 3: 1, 4: 1, 5: 1, 6: 1, 8: 3 } },
       { level: 'silver', eligible_assessments: 4838, score_mismatch_excluded: 0, verified_assessments: 4838, matching_assessments: 104, matching_responses: 181, justification_qualified_responses: 181, justification_qualified_assessments: 104, assessments_with_only_qualified_url_conditions: 8, only_url_responses: 29, only_url_condition_count_distribution: { 1: 4, 3: 1, 4: 2, 14: 1 } },
       { level: 'gold', eligible_assessments: 405, score_mismatch_excluded: 0, verified_assessments: 405, matching_assessments: 235, matching_responses: 447, justification_qualified_responses: 447, justification_qualified_assessments: 235, assessments_with_only_qualified_url_conditions: 0, only_url_responses: 0, only_url_condition_count_distribution: {} },
+    ],
+    missing_link_rankings: [
+      { level: 'passing', criterion: 'report_process', assessments: 400 },
+      { level: 'silver', criterion: 'external_dependencies', assessments: 200 },
+      { level: 'silver', criterion: 'bus_factor', assessments: 20 },
+      { level: 'gold', criterion: 'test_invocation', assessments: 300 },
     ],
     rankings: [
       { level: 'passing', criterion: 'report_process', assessments: 320, justification_qualified: 316, only_url_assessments: 12 },
@@ -31,7 +38,7 @@ describe('missing URL finding', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(result())))
     const wrapper = start(); await flushPromises()
     const rows = wrapper.findAll('[data-testid="url-criterion-row"]')
-    expect(rows).toHaveLength(3)
+    expect(rows).toHaveLength(1)
     for (const row of rows) {
       const link = row.get('[data-testid="url-responses"]')
       expect(link.text()).toBe('Explore responses →')
@@ -43,13 +50,12 @@ describe('missing URL finding', () => {
     }
     const passing = rows[0]!.get('[data-testid="url-responses"]')
     expect(readSharedSearch(passing.attributes('href')!)?.filters).toMatchObject({ metalLevel: ['passing'], metal: [0, 99] })
-    const silver = rows[1]!.get('[data-testid="url-responses"]')
-    expect(readSharedSearch(silver.attributes('href')!)?.filters).toMatchObject({ metalLevel: ['silver'], metal: [100, 199] })
-    expect(wrapper.get('[data-testid="url-response-scope"]').text()).toContain('including assessments with other unfinished criteria')
+    expect(wrapper.get('[data-testid="url-response-scope"]').text()).toContain('justification of at least five characters and no URL')
     await wrapper.getComponent('[data-testid="url-level-select"]').setValue('silver')
     const link = wrapper.get('[data-testid="url-responses"]')
     const selection = readSharedSearch(link.attributes('href')!)!
     expect(selection.filters.criteria).toEqual([{ id: 'external_dependencies' }])
+    expect(selection.filters.metal).toEqual([100, 199])
     for (const modifier of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey']) {
       const click = new MouseEvent('click', { bubbles: true, cancelable: true, [modifier]: true })
       link.element.dispatchEvent(click)
@@ -91,23 +97,25 @@ describe('missing URL finding', () => {
     }
   })
 
-  it('keeps the global observation fixed while exploring only-URL criteria by badge', async () => {
+  it('defaults to Passing, offers only badge levels, and keeps completion figures fixed', async () => {
     const fetch = vi.fn().mockResolvedValue(response(result())); vi.stubGlobal('fetch', fetch)
     const wrapper = start(); await flushPromises()
-    await wrapper.getComponent('[data-testid="url-level-select"]').setValue('all')
-    expect(wrapper.get('[data-testid="url-ranking-caption"]').text()).toMatch(/\b27\b/)
-    expect(wrapper.findAll('[data-testid="url-criterion-count"]').map(cell => cell.text())).toEqual(['12', '7', '3'])
+    expect(wrapper.getComponent(FindingSelect).props()).toMatchObject({
+      modelValue: 'passing', options: [{ value: 'passing' }, { value: 'silver' }, { value: 'gold' }],
+    })
+    expect(wrapper.get('[data-testid="url-ranking-caption"]').text()).toContain('In-progress assessments targeting Passing')
+    expect(wrapper.findAll('[data-testid="url-criterion-count"]').map(cell => cell.text())).toEqual(['400'])
     await wrapper.getComponent('[data-testid="url-level-select"]').setValue('silver')
-    expect(wrapper.get('[data-testid="url-ranking-caption"]').text()).toMatch(/\b8\b/)
-    expect(wrapper.findAll('[data-testid="url-criterion-count"]').map(cell => cell.text())).toEqual(['7', '3'])
+    expect(wrapper.findAll('[data-testid="url-criterion-count"]').map(cell => cell.text())).toEqual(['200', '20'])
     expect(wrapper.get('[data-testid="url-summary"]').text()).toMatch(/\b27\b/)
     expect(wrapper.get('[data-testid="url-single"]').text()).toMatch(/\b12\b/)
     expect(wrapper.findAll('[data-testid="url-badge-row"]')).toHaveLength(3)
     await wrapper.getComponent('[data-testid="url-level-select"]').setValue('gold')
-    expect(wrapper.find('[data-testid="url-empty"]').exists()).toBe(true)
-    expect(wrapper.findAll('[data-testid="url-criterion-row"]')).toHaveLength(0)
-    expect(wrapper.find('[data-testid="url-responses"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="url-response-scope"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="url-empty"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-testid="url-criterion-count"]').map(cell => cell.text())).toEqual(['300'])
+    expect(readSharedSearch(wrapper.get('[data-testid="url-responses"]').attributes('href')!)?.filters.metal).toEqual([200, 299])
+    expect(wrapper.get('[data-testid="url-ranking-caption"]').text()).toContain('In-progress assessments targeting Gold')
+    expect(wrapper.find('[data-testid="url-responses"]').exists()).toBe(true)
     expect(wrapper.get('[data-testid="url-summary"]').text()).toMatch(/\b27\b/)
     expect(wrapper.get('[data-testid="url-single"]').text()).toMatch(/\b12\b/)
     expect(fetch).toHaveBeenCalledOnce()
@@ -143,31 +151,45 @@ describe('missing URL finding', () => {
     expect(wrapper.get('[data-testid="url-summary"]').text()).toMatch(/\b109\b/)
   })
 
-  it('shows no affected criteria when the publication has no assessments with only URLs left', async () => {
+  it('still shows missing-link criteria when no assessments have only URLs left', async () => {
     const data = result()
     for (const row of data.levels) Object.assign(row, { assessments_with_only_qualified_url_conditions: 0, only_url_responses: 0, only_url_condition_count_distribution: {} })
     for (const row of data.rankings) row.only_url_assessments = 0
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(data)))
     const wrapper = start(); await flushPromises()
     expect(wrapper.get('[data-testid="url-summary"]').text()).toMatch(/\b0\b/)
-    expect(wrapper.find('[data-testid="url-empty"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="url-empty"]').exists()).toBe(false)
     expect(wrapper.findAll('[data-testid="url-assessment-dot"]')).toHaveLength(0)
-    expect(wrapper.findAll('[data-testid="url-criterion-row"]')).toHaveLength(0)
-    expect(wrapper.find('[data-testid="url-responses"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="url-response-scope"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-testid="url-criterion-row"]')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="url-responses"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="url-response-scope"]').exists()).toBe(true)
     expect(wrapper.text()).not.toContain('NaN')
     expect(wrapper.text()).not.toContain('Infinity')
   })
 
-  it('limits the criterion comparison to five rows ranked by only-URL assessments', async () => {
+  it('limits the criterion comparison to five rows within the selected badge level', async () => {
     const data = result()
-    data.rankings.push(...Array.from({ length: 7 }, (_, index) => ({ level: 'passing' as const, criterion: `extra_${index}`, assessments: 100, justification_qualified: 100, only_url_assessments: 6 - index })))
+    data.missing_link_rankings!.push(...Array.from({ length: 7 }, (_, index) => ({ level: 'passing' as const, criterion: `extra_${index}`, assessments: 100 - index })))
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(data)))
     const wrapper = start(); await flushPromises()
-    await wrapper.getComponent('[data-testid="url-level-select"]').setValue('all')
+    await wrapper.getComponent('[data-testid="url-level-select"]').setValue('passing')
     expect(wrapper.findAll('[data-testid="url-criterion-row"]')).toHaveLength(5)
-    expect(wrapper.findAll('[data-testid="url-criterion-count"]').map(cell => cell.text())).toEqual(['12', '7', '6', '5', '4'])
-    expect(wrapper.find('[data-criterion="test_invocation"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-testid="url-criterion-count"]').map(cell => cell.text())).toEqual(['400', '100', '99', '98', '97'])
+    expect(wrapper.find('[data-criterion="bus_factor"]').exists()).toBe(false)
+  })
+
+  it.each(['empty', 'legacy'])('distinguishes %s rankings without substituting the completion subset', async state => {
+    const data = result()
+    if (state === 'legacy') delete data.missing_link_rankings
+    else data.missing_link_rankings = []
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(data)))
+    const wrapper = start(); await flushPromises()
+    expect(wrapper.findAll('[data-testid="url-criterion-row"]')).toHaveLength(0)
+    expect(wrapper.find('[data-testid="url-responses"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="url-response-scope"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="url-empty"]').exists()).toBe(state === 'empty')
+    expect(wrapper.find('[data-testid="url-ranking-unavailable"]').exists()).toBe(state === 'legacy')
+    expect(wrapper.get('[data-testid="url-summary"]').text()).toMatch(/\b27\b/)
   })
 
   it('opens the selected criterion’s wording without requesting individual responses', async () => {

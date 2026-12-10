@@ -6,7 +6,16 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from analyze_hurdles import LEVELS, evaluate, good_justification, load_inputs, percentage, recorded_scores, sha256
+from analyze_hurdles import (
+    LEVELS,
+    contains_url,
+    evaluate,
+    good_justification,
+    load_inputs,
+    percentage,
+    recorded_scores,
+    sha256,
+)
 from analyze_languages import csv_text
 from provenance import acquisition_fields, timestamp
 from snapshot_reader import read_snapshot
@@ -63,8 +72,30 @@ def inspect_level(record, level, definitions, scores, failures, calculated, coun
     return project_rows(record, level, definitions[index], failures[index], matches, include_responses)
 
 
+def is_missing_link(record, criterion):
+    text = record.get(criterion["justification_field"])
+    return (criterion["met_url_required"] and record.get(criterion["status_field"]) == "Met"
+            and isinstance(text, str) and bool(text.strip()) and good_justification(text)
+            and not contains_url(text))
+
+
+def missing_link_criteria(record, criteria, level_index):
+    """Match response search using the recorded in-progress Metal range."""
+    progress = record.get("tiered_percentage")
+    if progress is None:
+        return
+    if type(progress) is not int or not 0 <= progress <= 300:
+        raise ValueError("Invalid recorded tiered_percentage.")
+    if not level_index * 100 <= progress <= level_index * 100 + 99:
+        return
+    for criterion in criteria:
+        if is_missing_link(record, criterion):
+            yield criterion["criterion_id"]
+
+
 def analyze(records, definitions, levels=LEVELS, include_responses=False):
     rows, seen = [], set()
+    missing_links: Counter[tuple[str, str]] = Counter()
     counts = {level: {"eligible_assessments": 0, "score_mismatch_excluded": 0,
                       "verified_assessments": 0} for level in levels}
     for record in records:
@@ -74,9 +105,13 @@ def analyze(records, definitions, levels=LEVELS, include_responses=False):
         scores = recorded_scores(record)
         failures, calculated = evaluate(record, definitions)
         for level in levels:
+            missing_links.update((level, key) for key in missing_link_criteria(record, definitions[LEVELS.index(level)], LEVELS.index(level)))
             rows.extend(inspect_level(record, level, definitions, scores, failures, calculated, counts[level], include_responses))
     ordered = sorted(rows, key=lambda row: (LEVELS.index(row["level"]), row["project_id"], row["criterion"]))
-    return ordered, {"source_assessments": len(seen), "levels": counts}
+    missing_link_rankings = [{"level": level, "criterion": key, "assessments": count}
+                             for (level, key), count in sorted(missing_links.items(),
+                             key=lambda item: (LEVELS.index(item[0][0]), -item[1], item[0][1]))]
+    return ordered, {"source_assessments": len(seen), "levels": counts, "missing_link_rankings": missing_link_rankings}
 
 
 def summarize_level(level, rows, counts):
@@ -106,7 +141,7 @@ def summarize(rows, counts):
         summaries.append(summary)
         rankings.extend(ranking)
     return {"format_version": 1, "study": "missing-urls", "source_assessments": counts["source_assessments"],
-            "levels": summaries}, rankings
+            "levels": summaries, "missing_link_rankings": counts["missing_link_rankings"]}, rankings
 
 
 def write_csv(path, rows, fields):
@@ -155,7 +190,7 @@ def main(argv=None):
         raise ValueError("Acquisition project count does not match the export")
     summary, rankings = summarize(rows, counts)
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    output_names = ["summary.json", "rankings.csv"]
+    output_names = ["summary.json", "rankings.csv", "missing-link-rankings.csv"]
     if not args.aggregate_only:
         write_csv(args.output_dir / "candidates.csv", rows, CANDIDATE_FIELDS + (RESPONSE_FIELDS if args.include_responses else []))
         output_names.append("candidates.csv")
@@ -165,11 +200,18 @@ def main(argv=None):
         output_names.append("responses.json")
     write_csv(args.output_dir / "rankings.csv", rankings,
               ["level", "criterion", "assessments", "justification_qualified", "only_url_assessments"])
+    write_csv(args.output_dir / "missing-link-rankings.csv", summary["missing_link_rankings"],
+              ["level", "criterion", "assessments"])
     (args.output_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     provenance.update(analyzed_at=timestamp(), includes_responses=args.include_responses,
                       selection={"levels": levels, "prior_level_percentages": 100,
                       "target_percentage": "0–99",
-                      "status": "Met", "explanation": "nonblank", "failure_reason": "met_missing_url"})
+                      "status": "Met", "explanation": "nonblank", "failure_reason": "met_missing_url"},
+                      missing_link_selection={"levels": levels, "status": "Met", "met_url_required": True,
+                      "justification": "nonblank, excluding leading // generated hints", "contains_url": False,
+                      "minimum_length": 5, "tiered_percentage": {
+                          level: [LEVELS.index(level) * 100, LEVELS.index(level) * 100 + 99] for level in levels},
+                      "score_verification": False})
     provenance["code_sha256"].update({name: sha256(Path(__file__).with_name(name)) for name in
                                      ("analyze_missing_urls.py", "analyze_languages.py", "provenance.py")})
     provenance["code_sha256"]["findings/missing-urls/run.py"] = sha256(

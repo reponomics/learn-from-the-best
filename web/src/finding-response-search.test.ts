@@ -19,6 +19,9 @@ describe('Findings shared searches', () => {
     expect(params.get('status')).toBe('Met')
     expect(params.get('met_url_required')).toBe('1')
     expect(params.get('justification_url')).toBe('0')
+    expect(params.get('justification_length')).toBe('1')
+    expect(params.get('gteq')).toBe(String(metal[0]))
+    expect(params.get('lteq')).toBe(String(metal[1]))
     expect(hash).not.toMatch(/generation|response_group|group_/)
   })
 
