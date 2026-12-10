@@ -55,7 +55,7 @@ watch(result, value => {
         <header class="study-section-heading">
           <h3 id="language-rankings-title">Most common entries</h3>
         </header>
-        <p class="language-context">Projects are grouped by their highest Metal badge: Passing, Silver, or Gold. Each percentage is the share of all projects in that group, including those with no language entry.</p>
+        <p class="language-context">Projects are grouped by their highest Metal badge. Each percentage is the share of all projects in that group, including those with no language entry.</p>
         <div class="language-rankings">
           <figure v-for="group in rankings" :key="group.value" class="language-ranking" :data-testid="`${group.value}-languages`">
             <figcaption><h4>{{ group.label }}</h4><span>{{ group.total.toLocaleString() }} projects</span></figcaption>
