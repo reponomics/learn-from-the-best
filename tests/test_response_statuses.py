@@ -15,7 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_index import insert_project
 from response_statuses import parse_response_statuses, validate_statuses
 from search_core import INDEX_SCHEMA, SCHEMA, count_matches, count_summary, matching_ids, search
-from serve import SearchServer, parse_search
+from search_requests import parse_search
+from serve import SearchServer
 from service import SearchApplication
 
 RAW_STATUSES = [3, "Met", 1, "Unmet", 2, "N/A", 0, "?", None, "", "No status", "Odd"]

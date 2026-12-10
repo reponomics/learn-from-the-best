@@ -1,6 +1,5 @@
-"""Shared request parsing and explicit uncached count utilities."""
+"""Shared search request parsing and criterion suggestions."""
 
-import time
 from contextlib import closing
 from urllib.parse import parse_qs
 
@@ -14,11 +13,11 @@ from assessment_tracks import (
 )
 from criterion_catalog import parse_category_filter
 from criterion_text import criterion_search_key, display_metadata
-from project_dates import date_metadata, parse_date_filter
+from project_dates import parse_date_filter
 from project_languages import parse_language_filter
-from project_query import parse_conditions, project_count, validate_project_selection
+from project_query import parse_conditions, validate_project_selection
 from response_statuses import parse_response_statuses
-from search_core import connect_database, count_summary, range_metadata, validate_project_query, validate_tiered_range
+from search_core import connect_database, validate_project_query, validate_tiered_range
 
 PROJECT_QUERY_PATHS = frozenset({"/api/project-search", "/api/project-count"})
 
@@ -39,25 +38,6 @@ def parse_project_query(query_string):
                "date_filter": parse_date_filter(query_string), **parse_baseline_filters(query_string), "language": parse_language_filter(query_string)}
     validate_project_selection(conditions, **filters)
     return conditions, after, filters
-
-
-def project_count_response(connection, conditions, filters):
-    """Execute an uncached project count for direct callers and benchmarks."""
-    started = time.perf_counter()
-    total = project_count(connection, conditions, **filters)
-    return {"total": total, "count_ms": (time.perf_counter() - started) * 1000}
-
-
-def count_response(connection, query, criterion=None, project_id=None, include_empty=False, tiered_range=None, date_filter=None, **track_filters):
-    """Execute an uncached response count for direct callers and benchmarks."""
-    started = time.perf_counter()
-    counts = count_summary(connection, query, criterion=criterion, project_id=project_id,
-                          include_empty=include_empty, tiered_range=tiered_range, date_filter=date_filter, **track_filters)
-    result = {"query": query, "criterion": criterion, **counts,
-            "count_ms": (time.perf_counter() - started) * 1000, **range_metadata(tiered_range), **date_metadata(date_filter)}
-    if project_id is not None:
-        result.update(project_id=project_id, include_empty=include_empty)
-    return result
 
 
 def parse_cursor(value):

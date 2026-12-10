@@ -15,18 +15,6 @@ from mapping_findings import MAPPING_FINDINGS_PATH
 from mention_findings import MENTION_FINDINGS_PATH
 from missing_url_findings import MISSING_URL_FINDINGS_PATH
 from search_core import connect_database
-
-# Retain direct helper imports for existing callers; HTTP requests use SearchApplication.
-from search_requests import count_response as count_response
-from search_requests import load_criterion_options as load_criterion_options
-from search_requests import parse_cursor as parse_cursor
-from search_requests import parse_project_filter as parse_project_filter
-from search_requests import parse_project_query as parse_project_query
-from search_requests import parse_search as parse_search
-from search_requests import parse_tiered_filter as parse_tiered_filter
-from search_requests import project_count_response as project_count_response
-from search_requests import query_length_limit as query_length_limit
-from search_requests import suggest_criteria as suggest_criteria
 from service import SearchApplication
 
 

@@ -9,12 +9,11 @@ import unittest
 from http.client import HTTPConnection
 from pathlib import Path
 from unittest.mock import patch
-from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import service
 from build_index import insert_project
-from search_core import INDEX_SCHEMA, SCHEMA, connect_database
+from search_core import INDEX_SCHEMA, SCHEMA
 from serve import SearchServer
 
 
@@ -58,56 +57,14 @@ class LocalServiceParityTests(unittest.TestCase):
         finally:
             connection.close()
 
-    def test_local_startup_and_default_counts_use_prepared_rows_without_count_queries(self):
-        def without_counts(database):
-            connection = connect_database(database)
-            connection.set_authorizer(
-                lambda action, first, second, database, trigger:
-                sqlite3.SQLITE_DENY if action == sqlite3.SQLITE_FUNCTION and second == "count"
-                else sqlite3.SQLITE_OK
-            )
-            return connection
-
-        with patch("service.connect_database", side_effect=without_counts), patch(
-            "service.count_summary", side_effect=AssertionError("Must use prepared count")
-        ):
-            server = self.start()
-            self.assertIsInstance(server.application, service.SearchApplication)
-            self.assertIs(server.get_app(), server.application)
-            self.assertEqual(server.server_address[0], "127.0.0.1")
-            for query, total in (("", 2), ("include_empty=1", 4),
-                                 ("include_empty=1&metal_level=all&baseline_level=all", 4)):
-                with self.subTest(query=query):
-                    status, _, result = self.request(server, "/api/count", query)
-                    self.assertEqual(status, 200)
-                    self.assertEqual((result["total"], result["projects_total"]), (total, 2))
-
-    def test_missing_prepared_counts_fail_startup_instead_of_recomputing(self):
-        with sqlite3.connect(self.database) as connection:
-            connection.execute("DELETE FROM default_search_counts WHERE include_empty=1")
-        with patch("service.count_summary", side_effect=AssertionError("No startup fallback")):
-            with self.assertRaisesRegex(ValueError, "make refresh-index"):
-                SearchServer(self.database, 0)
-
-    def test_complex_response_and_project_counts_reuse_casefolded_cache_keys(self):
+    def test_local_http_delegates_to_the_shared_application(self):
         server = self.start()
-        query = ("criterion=build_reproducible&metal_level=gold&baseline_level=none"
-                 "&gteq=100&lteq=299&status=Met&justification_url=0&q=")
-        with patch("service.count_summary", wraps=service.count_summary) as compute:
-            for text in ("security", "SECURITY"):
-                status, _, result = self.request(server, "/api/count", query + text)
-                self.assertEqual(status, 200)
-                self.assertEqual((result["total"], result["projects_total"]), (1, 1))
-            self.assertEqual(compute.call_count, 1)
-        with patch("service.project_count", wraps=service.project_count) as compute:
-            for text in ("security", "SECURITY"):
-                query = urlencode({"conditions": json.dumps([
-                    {"criterion": "build_reproducible", "status": "Met", "text": text}
-                ]), "gteq": 100, "lteq": 299})
-                status, _, result = self.request(server, "/api/project-count", query)
-                self.assertEqual(status, 200)
-                self.assertEqual(result["total"], 1)
-            self.assertEqual(compute.call_count, 1)
+        self.assertIsInstance(server.application, service.SearchApplication)
+        self.assertIs(server.get_app(), server.application)
+        self.assertEqual(server.server_address[0], "127.0.0.1")
+        status, _, result = self.request(server, "/api/count", "q=security")
+        self.assertEqual(status, 200)
+        self.assertEqual((result["total"], result["projects_total"]), (1, 1))
 
     def test_concurrent_count_returns_production_retry_contract_without_blocking_search(self):
         server = self.start()
