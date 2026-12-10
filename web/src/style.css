@@ -80,8 +80,6 @@ svg { width: 1em; height: 1em; flex-shrink: 0; }
 .masthead-body { display: flex; justify-content: space-between; gap: var(--space-5); align-items: center; padding: var(--space-4) 0; }
 .brand-title { color: var(--rr-blue-900); font: var(--type-display-small); font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; font-variation-settings: 'opsz' 48; letter-spacing: -.035em; margin: 0; }
 .brand-title a { color: inherit; text-decoration: none; }
-.brand-title em { font-weight: inherit; }
-.brand-period { color: var(--rr-accent); }
 .eyebrow { margin: 0 0 var(--space-3); font: 600 .6875rem/1.5 var(--font-control); letter-spacing: .11em; text-transform: uppercase; color: var(--rr-muted); }
 .independence { max-width: 68ch; margin: 0; font: var(--type-caption); color: var(--rr-muted); }
 .workspace-toolbar { position: relative; background: var(--rr-surface); border: 1px solid var(--rr-line); border-radius: var(--card-radius); padding: var(--space-4) var(--space-5); }

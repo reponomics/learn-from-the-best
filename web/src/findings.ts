@@ -11,6 +11,9 @@ export const reasonLabels: Record<string, string> = {
   unmet_missing_justification: 'Unmet SHOULD, explanation required',
 }
 export function reasonLabel(reason: string): string { return reasonLabels[reason] || reason.replaceAll('_', ' ') }
+export function criterionId(criterion: string): string {
+  return criterion.replace(/^osps_([a-z]+)_(\d+)_(\d+)$/, (_, category: string, control: string, requirement: string) => `OSPS-${category.toUpperCase()}-${control}.${requirement}`)
+}
 export function criterionLabel(criterion: string): string {
   const labels: Record<string, string> = {
     osps_ac_03_01: 'Prevent direct commits',
@@ -26,8 +29,9 @@ export function criterionLabel(criterion: string): string {
     test_statement_coverage90: 'Statement coverage of 90%',
     regression_tests_added50: 'Regression tests for 50% of bug fixes',
   }
-  if (labels[criterion]) return labels[criterion]
-  if (criterion.startsWith('osps_')) return criterion.toUpperCase().replace(/^OSPS_([A-Z]+)_(\d+)_(\d+)$/, 'OSPS-$1-$2.$3')
+  const id = criterionId(criterion)
+  if (labels[criterion]) return id !== criterion ? `${id} (${labels[criterion]})` : labels[criterion]
+  if (id !== criterion) return id
   const label = criterion.replaceAll('_', ' ').replace(/([a-z])(\d)/g, '$1 $2')
   return label.charAt(0).toUpperCase() + label.slice(1)
 }

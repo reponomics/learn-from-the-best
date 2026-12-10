@@ -53,7 +53,9 @@ describe('remaining requirements table', () => {
     expect(fetch.mock.calls[0]![0]).toBe(`/api/baseline-findings?level=baseline-3&mode=remaining&value=1&generation=${generation}`)
     expect(wrapper.getComponent(ElSegmented).text()).toBe('Baseline 1Baseline 2Baseline 3')
     expect(wrapper.get('.table-caption').text()).toContain('before Baseline 3')
+    expect(wrapper.get('[data-testid="requirement-name"] i').text()).toBe('OSPS-QA-07.01')
     await wrapper.get('[data-testid="requirement-name"]').trigger('click')
+    expect(wrapper.get('[data-testid="findings-wording"] code').text()).toBe('OSPS-QA-07.01')
     const selection = readSharedSearch(wrapper.get('[data-testid="findings-responses"]').attributes('href')!)!
     expect(selection.filters).toMatchObject({ criteria: [{ id: 'OSPS-QA-07.01' }], baseline: [295, 295], baselineLevel: ['baseline-3'], metalLevel: 'none', metal: null })
     await wrapper.get('[data-testid="findings-responses"]').trigger('click')

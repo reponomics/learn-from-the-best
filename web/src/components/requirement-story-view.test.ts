@@ -67,8 +67,13 @@ describe('requirements finding', () => {
     expect(wrapper.get('h2').text()).toBe('The last hurdle')
     expect(wrapper.text()).toContain('Part II: Baseline Series')
     expect(wrapper.get('[data-testid="badge-comparison"]').findAll('figcaption strong').map(item => item.text())).toEqual(['Baseline 1', 'Baseline 2', 'Baseline 3'])
-    expect(wrapper.get('.opening-copy h3').text()).toContain('independent human approval')
-    expect(wrapper.get('.study-takeaway').text()).toBe('75 of 77 projects one criterion away from Baseline 3 have independent human approval left.')
+    expect(wrapper.get('.opening-copy h3').text()).toContain('OSPS-QA-07.01 (Independent human approval)')
+    expect(wrapper.get('.study-takeaway').text()).toBe('75 of 77 projects one criterion away from Baseline 3 have OSPS-QA-07.01 (Independent human approval) left.')
+    expect(wrapper.get('[data-testid="badge-comparison"]').findAll('.share-label').map(item => item.text())).toEqual([
+      'OSPS-QA-04.01 (Document project codebases)', 'OSPS-AC-03.01 (Prevent direct commits)', 'OSPS-BR-01.03 (Protect privileged CI/CD access)',
+      'OSPS-BR-06.01 (Sign releases)', 'OSPS-QA-06.01 (Run automated tests)', 'OSPS-LE-01.01 (Assert contribution rights)',
+      'OSPS-QA-07.01 (Independent human approval)', 'OSPS-SA-03.02 (Threat modeling)', 'OSPS-VM-04.02 (Document non-exploitable vulnerabilities)',
+    ])
     expect(wrapper.get('blockquote').text()).toBe('Exact wording for osps_qa_07_01.')
     expect(wrapper.get('.figure-stat').text()).toBe('97.4%')
     expect(wrapper.findAll('rect')).toHaveLength(77)

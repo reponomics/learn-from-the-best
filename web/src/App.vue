@@ -146,7 +146,7 @@ function groupHeading(index: number): string {
     <header class="masthead">
       <div class="publication-line"><a href="https://reponomics.org" target="_blank" rel="noopener noreferrer">Reponomics</a><span>Open source data</span><a class="publication-source" :href="projectRepositoryUrl" target="_blank" rel="noopener noreferrer">Source &amp; methods ↗</a></div>
       <div class="masthead-body">
-        <h1 data-testid="app-title" class="brand-title"><a href="https://best.reponomics.org/">Learn from the <em>BEST</em><span class="brand-period">.</span></a></h1>
+        <h1 data-testid="app-title" class="brand-title"><a href="https://best.reponomics.org/">Learn from the BEST</a></h1>
       </div>
     </header>
     <WorkspaceTabs id="workspace" tabindex="-1" :model-value="activeView" @update:model-value="chooseView">
@@ -195,7 +195,7 @@ function groupHeading(index: number): string {
       </template>
     </WorkspaceTabs>
     <footer data-testid="data-attribution" class="data-credit" aria-label="Licensing and attribution">
-      <div class="footer-introduction"><span class="footer-title">Learn from the BEST.</span><p class="independence">An <strong>independent community project</strong>, built by <a href="https://reponomics.org" target="_blank" rel="noopener noreferrer">Reponomics</a>. No affiliation with or endorsement by OpenSSF or the Best Practices contributors.</p></div>
+      <div class="footer-introduction"><span class="footer-title">Learn from the BEST</span><p class="independence">An <strong>independent community project</strong>, built by <a href="https://reponomics.org" target="_blank" rel="noopener noreferrer">Reponomics</a>. No affiliation with or endorsement by OpenSSF or the Best Practices contributors.</p></div>
       <p><span v-if="activeView === 'responses'" data-testid="search-retrieval">{{ retrievalLabel }} · </span><a href="/licenses/CDLA-Permissive-2.0/LICENSE.txt" target="_blank" rel="noopener noreferrer">CDLA-Permissive-2.0</a>; older content: <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a> or later, as applicable</p>
       <p>Source: <a href="https://www.bestpractices.dev/" target="_blank" rel="noopener noreferrer">OpenSSF Best Practices badge contributors</a>.</p>
       <p>Application: <a data-testid="footer-app-license" :href="`${projectRepositoryUrl}/blob/main/LICENSE`" target="_blank" rel="noopener noreferrer">MIT License</a> · Copyright (c) 2026 Reponomics</p>

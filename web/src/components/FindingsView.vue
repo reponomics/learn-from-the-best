@@ -17,6 +17,8 @@ import FindingShareRows from './FindingShareRows.vue'
 
 const props = withDefaults(defineProps<{ study?: HurdleStudy }>(), { study: 'requirements' })
 const series = requirementSeries[props.study]
+const focusTitle = props.study === 'baseline-requirements' ? criterionLabel(series.focusCriterion) : series.focusLabel
+const focusName = props.study === 'baseline-requirements' ? focusTitle : series.focusLabel.toLowerCase()
 const focusLevel = series.levels.find(level => level.value === series.focusLevel)!.label
 const sectionId = (name: string) => `${props.study}-${name}`
 const emit = defineEmits<{ responses: [Selection] }>()
@@ -67,8 +69,8 @@ const responseSearch = computed(() => story.value?.focused.cohort.criteria_count
 
       <section v-if="focus && total" class="story-section story-opening" :aria-labelledby="sectionId('continuity-title')">
         <div class="opening-copy">
-          <h3 :id="sectionId('continuity-title')">{{ focusLevel }} · <i>{{ series.focusLabel.toLowerCase() }}</i></h3>
-          <p class="study-takeaway"><strong>{{ focus.projects.toLocaleString() }} of {{ total.toLocaleString() }}</strong> projects one criterion away from {{ focusLevel }} have <i>{{ series.focusLabel.toLowerCase() }}</i> left.</p>
+          <h3 :id="sectionId('continuity-title')">{{ focusLevel }} · <i>{{ focusName }}</i></h3>
+          <p class="study-takeaway"><strong>{{ focus.projects.toLocaleString() }} of {{ total.toLocaleString() }}</strong> projects one criterion away from {{ focusLevel }} have <i>{{ focusName }}</i> left.</p>
         </div>
         <figure class="continuity-figure" data-testid="continuity-figure">
           <div class="figure-stat">{{ percent(focusShare) }}</div>
@@ -77,7 +79,7 @@ const responseSearch = computed(() => story.value?.focused.cohort.criteria_count
           </svg>
           <div v-else class="continuity-proportion" aria-hidden="true"><i :style="{ width: `${focusShare}%` }" /></div>
           <figcaption>
-            <span><i class="legend-unit continuity-unit" aria-hidden="true" /><span>{{ focus.projects.toLocaleString() }} <i>{{ series.focusLabel.toLowerCase() }}</i></span></span>
+            <span><i class="legend-unit continuity-unit" aria-hidden="true" /><span>{{ focus.projects.toLocaleString() }} <i>{{ focusName }}</i></span></span>
             <span><i class="legend-unit other-unit" aria-hidden="true" />{{ (total - focus.projects).toLocaleString() }} another criterion</span>
           </figcaption>
         </figure>
@@ -86,12 +88,12 @@ const responseSearch = computed(() => story.value?.focused.cohort.criteria_count
           <a v-if="responseSearch && focus.projects" :href="sharedSearchHash(responseSearch)" data-testid="continuity-responses" @click.exact.prevent="emit('responses', responseSearch)">View these responses →</a>
         </div>
       </section>
-      <p v-else class="story-status" data-testid="story-empty">{{ total ? `${series.focusLabel} is not listed in this publication.` : `No projects are exactly one requirement short of ${focusLevel} in this snapshot.` }}</p>
+      <p v-else class="story-status" data-testid="story-empty">{{ total ? `${focusTitle} is not listed in this publication.` : `No projects are exactly one requirement short of ${focusLevel} in this snapshot.` }}</p>
 
       <section v-if="focus && total" class="story-section" :aria-labelledby="sectionId('wider-title')">
-        <header class="study-section-heading"><h3 :id="sectionId('wider-title')"><i>{{ series.focusLabel }}</i> across {{ focusLevel }} candidates</h3></header>
+        <header class="study-section-heading"><h3 :id="sectionId('wider-title')"><i>{{ focusTitle }}</i> across {{ focusLevel }} candidates</h3></header>
         <figure class="threshold-figure" data-testid="threshold-figure" :aria-labelledby="sectionId('wider-title')">
-          <figcaption class="threshold-columns"><span>Before {{ focusLevel }}</span><span><i>{{ series.focusLabel }}</i> remaining</span><span>Projects</span></figcaption>
+          <figcaption class="threshold-columns"><span>Before {{ focusLevel }}</span><span><i>{{ focusTitle }}</i> remaining</span><span>Projects</span></figcaption>
           <FindingShareRows :rows="widerRows" aligned remaining />
         </figure>
       </section>
