@@ -189,7 +189,7 @@ class ResponseStatusServerTests(unittest.TestCase):
         app = SearchApplication(self.database)
         app.findings = findings
         app.dataset_metadata = {"snapshot_sha256": "snapshot"}
-        with patch.object(self.server, "findings", findings), patch.object(self.server, "dataset_metadata", app.dataset_metadata):
+        with patch.object(self.server.application, "findings", findings), patch.object(self.server.application, "dataset_metadata", app.dataset_metadata):
             for project in (None, "3", "4"):
                 selected = {**params, **({"project": project} if project else {})}
                 expected = {3, 7} if project is None else {3} if project == "3" else set()

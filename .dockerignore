@@ -9,7 +9,7 @@
 !scripts/response_statuses.py
 !scripts/response_groups.py
 !scripts/criterion_text.py
-!scripts/serve.py
+!scripts/search_requests.py
 !scripts/service.py
 !scripts/origin_auth.py
 !scripts/project_finder.py
