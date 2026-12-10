@@ -2,7 +2,7 @@
 
 Which mechanically unsatisfied conditions occur most often among assessments close to their next Metal badge? The unit is an assessment ID; the analysis reconstructs scoring before defining cohorts.
 
-The web finding, **The last hurdle — Part I: Metal Series**, compares the leading final conditions at each badge level, shows the Silver access-continuity count alongside the criterion's wording, and compares the overlapping one-to-three and one-to-five Silver groups. A full table provides badge and remaining-count selections, sorting, criterion wording, CSV export, and shareable links into Responses filtered by criterion, badge level, and corresponding tiered progress. Counts and shares come from five cohort responses pinned to the same published analysis. The scoring and cohort definitions below also support percentage-based API queries.
+The web finding, **The last hurdle — Part I: Metal Series**, compares the leading final conditions at each badge level, shows the Silver access-continuity count alongside the criterion's wording, and compares the overlapping one-to-three and one-to-five Silver groups. A full table provides badge and remaining-count selections, sorting, criterion wording, and CSV export. Counts and shares come from five cohort responses pinned to the same published analysis. The scoring and cohort definitions below also support percentage-based API queries.
 
 The companion study, [Part II: Baseline Series](../baseline-requirements/README.md), uses the same structure for Baseline levels and focuses on independent human approval before Level 3.
 
@@ -29,15 +29,7 @@ For `s` sufficient conditions among `n` active criteria, the score is zero when 
 
 Percentage cohorts use target scores 90–99, 95–99, or 98–99. Remaining-count cohorts use one, one-to-three, or one-to-five unsatisfied conditions, without a percentage cutoff. Completed records are excluded. These slices overlap; counts across slices must not be added.
 
-Response links use the ordinary search filters. For a group with one to `k` criteria remaining out of `n`, the progress bounds are the rounded scores for `n-k` and `n-1` sufficient conditions, using the scoring rule above, plus the tier offset (0 for Passing, 100 for Silver, 200 for Gold). The criterion count comes from the loaded finding. With the current catalog's 67 Passing, 55 Silver, and 23 Gold criteria, the bounds are:
-
-| Criteria remaining | Passing | Silver | Gold |
-| --- | --- | --- | --- |
-| 1 | 99–99 | 198–198 | 296–296 |
-| 1–3 | 96–99 | 195–198 | 287–296 |
-| 1–5 | 93–99 | 191–198 | 278–296 |
-
-These links search the current response archive and can be refined or shared through the UI. They do not carry a Findings generation or a stored project group. The search includes all answer statuses for the selected criterion within the progress range; it does not repeat the study's scoring verification or restrict results to assessments where that particular criterion is unsatisfied. Search results can therefore differ from the study's counts.
+Links into Responses are temporarily omitted until the search interface can reproduce the counted criterion failures.
 
 Every cohort excludes unfinished prerequisites and any mismatch between reconstructed and recorded scores through the target level. Counts reconcile as `candidates = prerequisite_excluded + eligible` and `eligible = score_mismatch_excluded + verified`. A percentage cutoff can yield an empty cohort because scores are discrete.
 

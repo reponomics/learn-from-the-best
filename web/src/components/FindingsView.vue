@@ -6,9 +6,6 @@ import { ElButton } from 'element-plus'
 import { criterionLabel } from '../findings'
 import { focusRow, share, topRows, useRequirementStory } from '../requirement-story'
 import { projectRepositoryUrl } from '../project-links'
-import type { Selection } from '../types'
-import { requirementResponseSearch } from '../finding-response-search'
-import { sharedSearchHash } from '../search-sharing'
 import { requirementSeries } from '../requirement-series'
 import type { FindingsResult, HurdleStudy } from '../findings-types'
 import DataProvenance from './DataProvenance.vue'
@@ -21,7 +18,6 @@ const focusTitle = props.study === 'baseline-requirements' ? criterionLabel(seri
 const focusName = props.study === 'baseline-requirements' ? focusTitle : series.focusLabel.toLowerCase()
 const focusLevel = series.levels.find(level => level.value === series.focusLevel)!.label
 const sectionId = (name: string) => `${props.study}-${name}`
-const emit = defineEmits<{ responses: [Selection] }>()
 const { story, busy, error, load } = useRequirementStory(props.study)
 const focus = computed(() => story.value ? focusRow(story.value.focused, series.focusCriterion) : undefined)
 const total = computed(() => story.value?.focused.cohort.denominator ?? 0)
@@ -36,8 +32,6 @@ const widerRows = computed(() => (story.value?.wider ?? []).map(cohort => ({
   id: String(cohort.cohort.value), label: cohort.cohort.value === 1 ? '1 criterion left' : `1–${cohort.cohort.value} criteria left`,
   count: focusRow(cohort, series.focusCriterion)?.projects ?? null, total: cohort.cohort.denominator,
 })))
-const responseSearch = computed(() => story.value?.focused.cohort.criteria_count
-  ? requirementResponseSearch(story.value.focused.cohort, series.focusCriterion) : null)
 </script>
 
 <template>
@@ -85,7 +79,6 @@ const responseSearch = computed(() => story.value?.focused.cohort.criteria_count
         </figure>
         <div class="continuity-definition">
           <blockquote>{{ criterionDescription(focus.description, focus.rules) }}</blockquote>
-          <a v-if="responseSearch && focus.projects" :href="sharedSearchHash(responseSearch)" data-testid="continuity-responses" @click.exact.prevent="emit('responses', responseSearch)">View these responses →</a>
         </div>
       </section>
       <p v-else class="story-status" data-testid="story-empty">{{ total ? `${focusTitle} is not listed in this publication.` : `No projects are exactly one requirement short of ${focusLevel} in this snapshot.` }}</p>
@@ -99,7 +92,7 @@ const responseSearch = computed(() => story.value?.focused.cohort.criteria_count
       </section>
 
       <section class="story-section" data-testid="story-explorer" aria-label="Explore the data">
-        <RequirementExplorer :key="story.focused.snapshot.generation" :snapshot="story.focused.snapshot" :study="study" @responses="emit('responses', $event)" />
+        <RequirementExplorer :key="story.focused.snapshot.generation" :snapshot="story.focused.snapshot" :study="study" />
       </section>
       <p class="method-link"><a :href="`${projectRepositoryUrl}/blob/main/findings/${study}/README.md`" target="_blank" rel="noopener noreferrer">Methodology ↗</a></p>
     </template>

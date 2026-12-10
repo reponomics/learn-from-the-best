@@ -6,11 +6,10 @@ import App from './App.vue'
 import FilterPanel from './components/FilterPanel.vue'
 import { findingStudies, visibleFindingStudies } from './finding-studies'
 import { projectMethodologyUrl, projectRepositoryUrl } from './project-links'
-import { defaults } from './search'
 import { responseGroupHash, type ResponseGroup } from './response-selection'
 import { languageResponseHash, type LanguageResponseSelection } from './language-response-selection'
 import { readSharedSearch } from './search-sharing'
-import { missingUrlResponseSearch, requirementResponseSearch } from './finding-response-search'
+import { missingUrlResponseSearch } from './finding-response-search'
 
 let mountedApp: ReturnType<typeof mount> | undefined
 let findingsMounts = 0
@@ -18,7 +17,6 @@ let languageMounts = 0
 let mappingMounts = 0
 const FindingsStub = defineComponent({
   props: ['study'],
-  emits: ['responses'],
   setup() {
     findingsMounts++
     return { selected: ref('silver') }
@@ -93,7 +91,7 @@ describe('workspace tabs', () => {
     expect(app.get('[data-testid="missing-urls-study-filter"]').element).toHaveProperty('value', 'silver')
   })
 
-  it('opens the Baseline companion independently, retains both studies, and shares editable Baseline responses', async () => {
+  it('opens the Baseline companion independently and retains both study selections across tabs', async () => {
     window.history.replaceState(null, '', '/#findings/baseline-requirements')
     const app = createApp()
     expect(app.getComponent('[data-testid="finding-study"]').getComponent(ElSelect).props('modelValue')).toBe('baseline-requirements')
@@ -105,16 +103,7 @@ describe('workspace tabs', () => {
     expect(app.get('[data-testid="baseline-requirement-selection"]').element).toHaveProperty('value', 'baseline-2')
     expect(app.get('[data-testid="requirement-selection"]').isVisible()).toBe(false)
     expect(findingsMounts).toBe(2)
-    const baselineStudy = app.findAllComponents(FindingsStub).find(component => component.props('study') === 'baseline-requirements')!
-    const selection = requirementResponseSearch({ level: 'baseline-3', mode: 'remaining', value: 1, criteria_count: 21 }, 'osps_qa_07_01')
-    baselineStudy.vm.$emit('responses', selection)
-    await flushPromises()
-    expect(readSharedSearch(window.location.hash)).toEqual(selection)
-    expect(app.get('[data-testid="panel-responses"]').isVisible()).toBe(true)
-    const panel = app.getComponent(FilterPanel)
-    panel.vm.$emit('update:filters', { ...panel.props('filters'), statuses: ['Unmet'] })
-    await settleSharing()
-    expect(readSharedSearch(window.location.hash)?.filters).toMatchObject({ baseline: [295, 295], baselineLevel: ['baseline-3'], metalLevel: 'none', statuses: ['Unmet'] })
+    await app.get('[data-testid="view-responses"]').trigger('click')
     await app.get('[data-testid="view-findings"]').trigger('click')
     expect(window.location.hash).toBe('#findings/baseline-requirements')
     expect(app.get('[data-testid="baseline-requirement-selection"]').element).toHaveProperty('value', 'baseline-2')
@@ -203,28 +192,6 @@ describe('workspace tabs', () => {
     window.history.replaceState(null, '', '#responses')
     window.dispatchEvent(new HashChangeEvent('hashchange')); await flushPromises()
     expect(panel.props('filters')).toMatchObject({ responseGroup: null, languages, metal: [200, 299] })
-  })
-
-  it('opens a progress-filtered search from a study and retains study and response selections across tabs', async () => {
-    window.history.replaceState(null, '', '/#findings/requirements')
-    const app = createApp()
-    await app.get('[data-testid="requirement-selection"]').setValue('gold')
-    const group = { criterion: 'access_continuity' }
-    const selection = { query: '', filters: { ...defaults(), criteria: [{ id: group.criterion }], metalLevel: ['silver'] as ['silver'], baselineLevel: 'none' as const, metal: [198, 198] as [number, number] } }
-    app.getComponent(FindingsStub).vm.$emit('responses', selection)
-    await flushPromises()
-    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { responseGroup: null, metal: [198, 198], criteria: [{ id: group.criterion }], metalLevel: ['silver'], baselineLevel: 'none', statuses: [] } })
-    expect(app.get('[data-testid="panel-responses"]').isVisible()).toBe(true)
-    expect(document.activeElement).toBe(app.get('#workspace').element)
-    const panel = app.getComponent(FilterPanel)
-    expect(panel.props('filters')).toMatchObject({ responseGroup: null, metal: [198, 198], criteria: [{ id: group.criterion }],
-      metalLevel: ['silver'], baselineLevel: 'none', includeEmpty: true, statuses: [] })
-    panel.vm.$emit('update:filters', { ...panel.props('filters'), statuses: ['Unmet'] })
-    await app.get('[data-testid="view-findings"]').trigger('click')
-    expect(app.get('[data-testid="requirement-selection"]').element).toHaveProperty('value', 'gold')
-    await app.get('[data-testid="view-responses"]').trigger('click')
-    expect(panel.props('filters').statuses).toEqual(['Unmet'])
-    expect(readSharedSearch(window.location.hash)).toMatchObject({ query: '', filters: { responseGroup: null, metal: [198, 198], criteria: [{ id: group.criterion }], metalLevel: ['silver'], baselineLevel: 'none', statuses: ['Unmet'] } })
   })
 
   it('restores a response-group link on reload and does not resurrect it after removing the group', async () => {

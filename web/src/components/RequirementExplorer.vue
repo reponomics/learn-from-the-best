@@ -7,14 +7,10 @@ import FindingSelect from './FindingSelect.vue'
 import CriterionRules from './CriterionRules.vue'
 import { criterionId, criterionLabel, rankingCsv, useFindings } from '../findings'
 import type { HurdleLevel, HurdleStudy, FindingRow, FindingsResult } from '../findings-types'
-import type { Selection } from '../types'
-import { requirementResponseSearch } from '../finding-response-search'
-import { sharedSearchHash } from '../search-sharing'
 import { requirementSeries } from '../requirement-series'
 import { useTableSort } from '../useTableSort'
 
 const props = withDefaults(defineProps<{ snapshot?: FindingsResult['snapshot']; study?: HurdleStudy }>(), { study: 'requirements' })
-const emit = defineEmits<{ responses: [Selection] }>()
 const state = useFindings(props.snapshot, props.study)
 const { selection, result, busy, error } = state
 const expanded = ref<string | null>(null)
@@ -42,9 +38,6 @@ function countsFor(row: FindingRow) {
     field, count: row[field],
     share: denominator > 0 && row.percent_of_cohort !== null ? row[field] / denominator * 100 : null,
   }))
-}
-function searchFor(row: FindingRow): Selection | null {
-  return result.value?.cohort.criteria_count ? requirementResponseSearch(result.value.cohort, row.criterion) : null
 }
 function download() {
   if (!result.value) return
@@ -87,7 +80,7 @@ function download() {
                     <th scope="row"><button class="requirement-name" data-testid="requirement-name" :aria-expanded="expanded === row.criterion" :aria-controls="elementId(row.criterion)" @click="expanded = expanded === row.criterion ? null : row.criterion"><span class="disclosure-arrow" aria-hidden="true">{{ expanded === row.criterion ? '▾' : '▸' }}</span><i>{{ study === 'baseline-requirements' ? criterionId(row.criterion) : criterionLabel(row.criterion) }}</i></button></th>
                     <td v-for="cell in countsFor(row)" :key="cell.field"><span class="aggregate-count">{{ cell.count.toLocaleString() }}</span><span class="cohort-share">{{ cell.share === null ? '—' : `${cell.share.toFixed(1)}%` }}</span><span class="share-bar study-remaining-track" aria-hidden="true"><i v-if="cell.share !== null" :style="{ width: `${Math.min(100, cell.share)}%` }" /></span></td>
                   </tr>
-                  <tr v-if="expanded === row.criterion" :id="elementId(row.criterion)" data-testid="findings-wording"><td :colspan="columns" class="criterion-wording"><code>{{ criterionId(row.criterion) }}</code><p>{{ criterionDescription(row.description, row.rules) }}</p><CriterionRules v-if="row.rules" :rules="row.rules" /><a v-if="row.projects && searchFor(row)" :href="sharedSearchHash(searchFor(row)!)" data-testid="findings-responses" @click.exact.prevent="emit('responses', searchFor(row)!)">View these responses →</a></td></tr>
+                  <tr v-if="expanded === row.criterion" :id="elementId(row.criterion)" data-testid="findings-wording"><td :colspan="columns" class="criterion-wording"><code>{{ criterionId(row.criterion) }}</code><p>{{ criterionDescription(row.description, row.rules) }}</p><CriterionRules v-if="row.rules" :rules="row.rules" /></td></tr>
                 </tbody>
               </table>
             </div>
@@ -134,7 +127,6 @@ tbody td { text-align: right; }
 tbody .criterion-wording { text-align: left; padding: var(--space-4); }
 .criterion-wording code { font: var(--type-caption); color: var(--rr-muted); overflow-wrap: anywhere; }
 .criterion-wording p { margin: var(--space-2) 0 var(--space-3); max-width: 78ch; font: var(--type-body); }
-.criterion-wording a { font: var(--type-control); }
 .table-note { color: var(--rr-muted); font: var(--type-caption); margin: var(--space-3) 0 0; }
 .findings-status, .findings-empty { margin: var(--space-4) 0; }
 .findings-status { color: var(--rr-muted); font: var(--type-control); }

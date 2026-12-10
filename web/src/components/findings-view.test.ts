@@ -4,8 +4,6 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import RequirementExplorer from './RequirementExplorer.vue'
 import FindingEvidence from './FindingEvidence.vue'
 import type { FindingProjectPage, FindingsResult } from '../findings-types'
-import { readSharedSearch } from '../search-sharing'
-import { requirementResponseSearch } from '../finding-response-search'
 
 const generation = 'a'.repeat(64)
 function summary(): FindingsResult {
@@ -43,7 +41,7 @@ beforeEach(() => {
 afterEach(() => { wrappers.forEach(wrapper => wrapper.unmount()); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('remaining requirements table', () => {
-  it('explores Baseline levels and wider groups with pinned requests and shareable Baseline response filters', async () => {
+  it('explores Baseline levels and wider groups with pinned requests without response links', async () => {
     current.cohort = { ...current.cohort, level: 'baseline-3', denominator: 77, criteria_count: 21 }
     current.ranking = [{ criterion: 'osps_qa_07_01', description: 'Require independent human approval before merging.',
       projects: 75, percent_of_cohort: 97.4, sole_remaining: 75, reasons: { unmet_required: 75 } }]
@@ -56,10 +54,7 @@ describe('remaining requirements table', () => {
     expect(wrapper.get('[data-testid="requirement-name"] i').text()).toBe('OSPS-QA-07.01')
     await wrapper.get('[data-testid="requirement-name"]').trigger('click')
     expect(wrapper.get('[data-testid="findings-wording"] code').text()).toBe('OSPS-QA-07.01')
-    const selection = readSharedSearch(wrapper.get('[data-testid="findings-responses"]').attributes('href')!)!
-    expect(selection.filters).toMatchObject({ criteria: [{ id: 'OSPS-QA-07.01' }], baseline: [295, 295], baselineLevel: ['baseline-3'], metalLevel: 'none', metal: null })
-    await wrapper.get('[data-testid="findings-responses"]').trigger('click')
-    expect(wrapper.emitted('responses')).toEqual([[selection]])
+    expect(wrapper.find('[data-testid="findings-responses"]').exists()).toBe(false)
     await wrapper.getComponent(ElSegmented).setValue('baseline-2')
     await wrapper.getComponent('[data-testid="findings-threshold"]').setValue(3)
     await flushPromises()
@@ -189,7 +184,7 @@ describe('remaining requirements table', () => {
     expect(wrapper.get('[data-testid="requirement-name"]').text()).toContain('Access continuity')
   })
 
-  it('expands exact wording across the whole row and links to the selected response group', async () => {
+  it('expands exact wording and rules across the whole row without response links', async () => {
     current.ranking[0]!.rules = { requirement: 'MUST', na_allowed: false, na_justification_required: false, met_justification_required: true, met_url_required: true }
     const wrapper = start(); await flushPromises()
     const trigger = wrapper.get('[data-testid="requirement-name"]')
@@ -201,11 +196,7 @@ describe('remaining requirements table', () => {
     expect(wording.get('td').attributes('colspan')).toBe('2')
     expect(wording.get('p').text()).toBe(`${current.ranking[0]!.description} (URL required)`)
     expect(wording.get('[data-testid="criterion-rules"]').findAll('.el-tag').map(tag => tag.text())).toEqual(['MUST', 'URL for Met'])
-    const link = wrapper.get('[data-testid="findings-responses"]')
-    const expected = requirementResponseSearch(current.cohort, 'access_continuity')
-    expect(readSharedSearch(link.attributes('href')!)).toEqual(expected)
-    await link.trigger('click')
-    expect(wrapper.emitted('responses')).toEqual([[expected]])
+    expect(wrapper.find('[data-testid="findings-responses"]').exists()).toBe(false)
     expect(fetch).toHaveBeenCalledOnce()
     expect(wrapper.findComponent(FindingEvidence).exists()).toBe(false)
     await trigger.trigger('click')
@@ -214,11 +205,10 @@ describe('remaining requirements table', () => {
     await wrapper.getComponent('[data-testid="findings-threshold"]').setValue(3); await flushPromises()
     await wrapper.get('[data-testid="requirement-name"]').trigger('click')
     expect(wrapper.get('[data-testid="findings-wording"] td').attributes('colspan')).toBe('3')
-    await wrapper.get('[data-testid="findings-responses"]').trigger('click')
-    expect(wrapper.emitted('responses')?.at(-1)).toEqual([requirementResponseSearch({ ...current.cohort, value: 3 }, 'access_continuity')])
+    expect(wrapper.find('[data-testid="findings-responses"]').exists()).toBe(false)
   })
 
-  it('escapes criterion text, skips empty groups, and links without a publication generation', async () => {
+  it('escapes criterion text and resets expanded rows when changing levels', async () => {
     const wrapper = start(); await flushPromises()
     const triggers = wrapper.findAll('[data-testid="requirement-name"]')
     await triggers.find(item => item.text().includes('Other condition 0'))!.trigger('click')
@@ -231,21 +221,7 @@ describe('remaining requirements table', () => {
     await wrapper.getComponent(ElSegmented).setValue('passing'); await flushPromises()
     expect(wrapper.find('[data-testid="findings-wording"]').exists()).toBe(false)
     await wrapper.get('[data-testid="requirement-name"]').trigger('click')
-    expect(readSharedSearch(wrapper.get('[data-testid="findings-responses"]').attributes('href')!)?.filters).toMatchObject({ responseGroup: null, metal: [98, 98] })
-  })
-
-  it('preserves browser navigation for modified response-link clicks', async () => {
-    const wrapper = start(); await flushPromises()
-    await wrapper.get('[data-testid="requirement-name"]').trigger('click')
-    const link = wrapper.get('[data-testid="findings-responses"]')
-    for (const modifier of ['ctrlKey', 'metaKey']) {
-      const event = new MouseEvent('click', { bubbles: true, cancelable: true, [modifier]: true })
-      link.element.dispatchEvent(event)
-      expect(event.defaultPrevented).toBe(false)
-    }
-    expect(wrapper.emitted('responses')).toBeUndefined()
-    await link.trigger('click')
-    expect(wrapper.emitted('responses')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="findings-responses"]').exists()).toBe(false)
   })
 
   it('offers a wider group when the selected group is empty', async () => {

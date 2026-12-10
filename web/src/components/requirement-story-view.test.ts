@@ -3,8 +3,6 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, nextTick, ref } from 'vue'
 import type { HurdleLevel, FindingRow, FindingsResult } from '../findings-types'
 import { type RequirementStory, useRequirementStory } from '../requirement-story'
-import { requirementResponseSearch } from '../finding-response-search'
-import { readSharedSearch } from '../search-sharing'
 import FindingsView from './FindingsView.vue'
 
 vi.mock('../requirement-story', async importOriginal => ({
@@ -43,7 +41,7 @@ let wrappers: VueWrapper[]
 let state: ReturnType<typeof useRequirementStory>
 let explorerMounts: number
 const ExplorerStub = defineComponent({
-  props: ['snapshot', 'study'], emits: ['responses'],
+  props: ['snapshot', 'study'],
   setup() { explorerMounts++; return { query: ref('') } },
   template: '<label>Explorer selection<input aria-label="Explorer selection" v-model="query"></label>',
 })
@@ -83,11 +81,7 @@ describe('requirements finding', () => {
     const methodology = wrapper.get('.method-link a')
     expect(methodology.attributes('href')).toContain('/findings/baseline-requirements/README.md')
     expect(methodology.attributes('target')).toBe('_blank')
-    const link = wrapper.get('[data-testid="continuity-responses"]')
-    const selection = readSharedSearch(link.attributes('href')!)!
-    expect(selection.filters).toMatchObject({ baselineLevel: ['baseline-3'], metalLevel: 'none', baseline: [295, 295], criteria: [{ id: 'OSPS-QA-07.01' }] })
-    await link.trigger('click')
-    expect(wrapper.emitted('responses')).toEqual([[selection]])
+    expect(wrapper.find('[data-testid="continuity-responses"]').exists()).toBe(false)
   })
 
   it('presents badge comparison, continuity, wider groups, and the table in that order without a narrative preamble', () => {
@@ -108,6 +102,7 @@ describe('requirements finding', () => {
     expect(explorerMounts).toBe(1)
     expect(wrapper.getComponent(ExplorerStub).props('snapshot')).toEqual(state.story.value!.focused.snapshot)
     expect(wrapper.find('details').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="continuity-responses"]').exists()).toBe(false)
   })
 
   it('prints the criterion verbatim and represents the exact counts in the square and wider-group figures', () => {
@@ -164,27 +159,6 @@ describe('requirements finding', () => {
     expect(passing.findAll('.share-value').map(item => item.text())).toEqual(['6.7%', '6.7%', '5.7%', '5.7%'])
     expect(passing.findAll('.share-count').map(item => item.text())).toEqual(['13 of 193', '13 of 193', '11 of 193', '11 of 193'])
     expect(wrapper.get('[aria-labelledby="requirements-badges-title"]').text()).not.toMatch(/including ties|all bars|share of each group/)
-  })
-
-  it('opens the equivalent continuity progress search and forwards table selections through the same event', async () => {
-    const wrapper = start()
-    const group = requirementResponseSearch(state.story.value!.focused.cohort, 'access_continuity')
-    const link = wrapper.get('[data-testid="continuity-responses"]')
-    expect(readSharedSearch(link.attributes('href')!)).toEqual(group)
-    for (const modifier of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey']) {
-      const click = new MouseEvent('click', { bubbles: true, cancelable: true, [modifier]: true })
-      link.element.dispatchEvent(click)
-      expect(click.defaultPrevented).toBe(false)
-      expect(wrapper.emitted('responses')).toBeUndefined()
-    }
-    await link.trigger('click')
-    expect(wrapper.emitted('responses')).toEqual([[group]])
-    const other = requirementResponseSearch({ level: 'gold', mode: 'remaining', value: 3, criteria_count: 23 }, 'hardened_site')
-    wrapper.getComponent(ExplorerStub).vm.$emit('responses', other)
-    expect(wrapper.emitted('responses')?.at(-1)).toEqual([other])
-    delete state.story.value!.focused.snapshot.generation
-    await nextTick()
-    expect(readSharedSearch(wrapper.get('[data-testid="continuity-responses"]').attributes('href')!)).toEqual(group)
   })
 
   it('keeps zero distinct from missing values and empty populations', async () => {
