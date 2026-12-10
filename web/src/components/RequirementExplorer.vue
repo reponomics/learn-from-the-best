@@ -18,6 +18,9 @@ const resultsRegion = ref<HTMLElement>()
 const pendingHeight = ref(0)
 const { sort, direction, sortArrow, toggleSort, ariaSort, sortAction } = useTableSort<'projects' | 'sole_remaining'>('projects')
 const levels = requirementSeries[props.study].levels
+const levelLabel = props.study === 'baseline-requirements' ? 'Next Baseline level' : 'Next badge'
+const levelOptions = props.study === 'baseline-requirements'
+  ? levels.map(level => ({ ...level, label: level.value.replace('baseline-', '') })) : levels
 const elementId = (name: string) => `${props.study}-${name}`
 function compareRows(a: FindingRow, b: FindingRow) {
   return (direction.value === 'ascending' ? 1 : -1) * (a[sort.value] - b[sort.value]) || a.criterion.localeCompare(b.criterion)
@@ -52,8 +55,8 @@ function download() {
   <div class="requirement-explorer">
     <header class="explorer-heading"><h3>Explore the data</h3><ElButton :disabled="!result" text data-testid="findings-export" @click="download">Download CSV ↓</ElButton></header>
     <div class="findings-controls">
-      <fieldset><legend>Next badge</legend>
-        <ElSegmented class="level-choices" aria-label="Next badge" :model-value="selection.level" :options="levels" @update:model-value="state.selectCohort({ ...selection, level: $event as HurdleLevel })" />
+      <fieldset><legend>{{ levelLabel }}</legend>
+        <ElSegmented class="level-choices" :aria-label="levelLabel" :model-value="selection.level" :options="levelOptions" @update:model-value="state.selectCohort({ ...selection, level: $event as HurdleLevel })" />
       </fieldset>
       <label class="threshold-control">Requirements left
         <FindingSelect data-testid="findings-threshold" :model-value="selection.value" @update:model-value="state.selectCohort({ ...selection, value: Number($event) })" :id="elementId('findings-threshold')" label="Requirements left" :options="[{ value: 1, label: 'Exactly one' }, { value: 3, label: 'One to three' }, { value: 5, label: 'One to five' }]" />
