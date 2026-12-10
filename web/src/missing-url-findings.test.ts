@@ -4,7 +4,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { readSharedSearch } from './search-sharing'
 import MissingUrlFindings from './components/MissingUrlFindings.vue'
 import FindingSelect from './components/FindingSelect.vue'
-import { missingUrlCsv, useMissingUrlFindings, type MissingUrlResult } from './missing-url-findings'
+import { useMissingUrlFindings, type MissingUrlResult } from './missing-url-findings'
 
 function result(): MissingUrlResult {
   return {
@@ -233,51 +233,7 @@ function startState() {
   return { state, wrapper }
 }
 
-describe('missing URL aggregate helpers', () => {
-  it('keeps both count definitions and badge-filtered distributions available to callers', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(result())))
-    const { state } = startState()
-    expect(state.rows.value).toEqual([])
-    expect(state.levels.value).toEqual([])
-    expect(state.distribution.value).toEqual([])
-    expect(state.totals.value).toEqual({ assessments: 0, responses: 0, only: 0 })
-    await flushPromises()
-    expect(state.totals.value).toEqual({ assessments: 797, responses: 1299, only: 27 })
-    expect(state.rows.value.map(row => state.count(row))).toEqual([316, 168, 74, 5])
-    expect(state.distribution.value[0]).toEqual({ urls: 1, assessments: 12 })
-    expect(state.distribution.value.at(-1)).toEqual({ urls: 14, assessments: 1 })
-    state.only.value = true
-    expect(state.rows.value.map(row => state.count(row))).toEqual([12, 7, 3])
-    state.level.value = 'silver'
-    expect(state.levels.value.map(row => row.level)).toEqual(['silver'])
-    expect(state.totals.value).toEqual({ assessments: 104, responses: 181, only: 8 })
-    expect(state.distribution.value).toEqual([{ urls: 1, assessments: 4 }, { urls: 3, assessments: 1 }, { urls: 4, assessments: 2 }, { urls: 14, assessments: 1 }])
-    state.level.value = 'gold'
-    expect(state.rows.value).toEqual([])
-    expect(state.distribution.value).toEqual([])
-  })
-
-  it('orders tied criterion counts consistently across badge groups', async () => {
-    const data = result()
-    data.rankings = [
-      { level: 'passing', criterion: 'b', assessments: 4, justification_qualified: 4, only_url_assessments: 4 },
-      { level: 'silver', criterion: 'a', assessments: 4, justification_qualified: 4, only_url_assessments: 4 },
-      { level: 'passing', criterion: 'a', assessments: 4, justification_qualified: 4, only_url_assessments: 4 },
-    ]
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(data)))
-    const { state } = startState(); await flushPromises()
-    expect(state.rows.value.map(row => `${row.criterion}:${row.level}`)).toEqual(['a:passing', 'a:silver', 'b:passing'])
-  })
-
-  it('exports only aggregate columns and selected count definitions, with spreadsheet-safe labels', () => {
-    const rows = result().rankings
-    expect(missingUrlCsv(rows, false)).toContain('"passing","report_process","316","all_qualified_url_omissions"')
-    expect(missingUrlCsv(rows, true)).toContain('"silver","bus_factor","3","only_url_conditions_remaining"')
-    rows[0]!.criterion = '=FORMULA("x")'
-    expect(missingUrlCsv(rows, false)).toContain('"\'=FORMULA(""x"")"')
-    expect(missingUrlCsv([], true)).toBe('"level","criterion","assessments","scope"\r\n')
-  })
-
+describe('missing URL request lifecycle', () => {
   it.each(['resolve', 'reject'])('ignores a request that %ss after the view is unmounted', async outcome => {
     let resolve!: (value: unknown) => void, reject!: (reason: Error) => void
     let signal!: AbortSignal

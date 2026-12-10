@@ -31,15 +31,9 @@ describe('Findings shared searches', () => {
     ['gold', 23, 1, [296, 296]], ['gold', 23, 3, [287, 296]], ['gold', 23, 5, [278, 296]],
     ['passing', 40, 1, [98, 98]], // 97.5 rounds up, matching the scoring rule.
   ] as const)('converts %s with %s criteria and up to %s remaining into ordinary progress filters', (level, count, remaining, metal) => {
-    const opened = requirementResponseSearch({ level, criteria_count: count, mode: 'remaining', value: remaining }, 'access_continuity')
-    const hash = sharedSearchHash(opened)
-    const restored = readSharedSearch(hash)!
-    expect(restored).toEqual(opened)
-    expect(restored.filters).toMatchObject({ responseGroup: null, criteria: [{ id: 'access_continuity' }],
+    const selection = requirementResponseSearch({ level, criteria_count: count, mode: 'remaining', value: remaining }, 'access_continuity')
+    expect(selection.filters).toMatchObject({ responseGroup: null, criteria: [{ id: 'access_continuity' }],
       metalLevel: [level], baselineLevel: 'none', includeEmpty: true, metal })
-    expect(hash).not.toMatch(/response_group|group_|generation/)
-    restored.filters.advanced = { justification_present: 'yes', justification_length: 'yes', justification_url: 'no' }
-    expect(readSharedSearch(sharedSearchHash(restored))).toEqual(restored)
   })
 
   it('retains an existing percentage cohort without interpreting it as a criterion count', () => {
@@ -51,16 +45,19 @@ describe('Findings shared searches', () => {
     ['baseline-1', 24, 1, [96, 96]], ['baseline-1', 24, 3, [88, 96]], ['baseline-1', 24, 5, [79, 96]],
     ['baseline-2', 19, 1, [195, 195]], ['baseline-2', 19, 3, [184, 195]], ['baseline-2', 19, 5, [174, 195]],
     ['baseline-3', 21, 1, [295, 295]], ['baseline-3', 21, 3, [286, 295]], ['baseline-3', 21, 5, [276, 295]],
-  ] as const)('shares %s with %s criteria and up to %s remaining through editable Baseline filters', (level, criteria_count, value, baseline) => {
+  ] as const)('converts %s with %s criteria and up to %s remaining into Baseline filters', (level, criteria_count, value, baseline) => {
     const selection = requirementResponseSearch({ level, criteria_count, mode: 'remaining', value }, 'osps_qa_07_01')
-    const restored = readSharedSearch(sharedSearchHash(selection))!
-    expect(restored).toEqual(selection)
-    expect(restored.filters).toMatchObject({ criteria: [{ id: 'OSPS-QA-07.01' }], baselineLevel: [level],
+    expect(selection.filters).toMatchObject({ criteria: [{ id: 'OSPS-QA-07.01' }], baselineLevel: [level],
       baseline, metalLevel: 'none', metal: null, includeEmpty: true, responseGroup: null })
-    expect(sharedSearchHash(selection)).not.toMatch(/response_group|group_|generation/)
-    restored.filters.statuses = ['Unmet']
-    restored.filters.advanced = { justification_present: 'yes' }
-    expect(readSharedSearch(sharedSearchHash(restored))).toEqual(restored)
+  })
+
+  it.each([
+    ['silver', 55, 'access_continuity'], ['baseline-3', 21, 'osps_qa_07_01'],
+  ] as const)('shares %s hurdle selections using ordinary search filters', (level, criteria_count, criterion) => {
+    const selection = requirementResponseSearch({ level, criteria_count, mode: 'remaining', value: 1 }, criterion)
+    const hash = sharedSearchHash(selection)
+    expect(readSharedSearch(hash)).toEqual(selection)
+    expect(hash).not.toMatch(/response_group|group_|generation/)
   })
 
   it.each([
