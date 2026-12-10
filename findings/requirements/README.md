@@ -29,8 +29,6 @@ For `s` sufficient conditions among `n` active criteria, the score is zero when 
 
 Percentage cohorts use target scores 90–99, 95–99, or 98–99. Remaining-count cohorts use one, one-to-three, or one-to-five unsatisfied conditions, without a percentage cutoff. Completed records are excluded. These slices overlap; counts across slices must not be added.
 
-Links into Responses are temporarily omitted until the search interface can reproduce the counted criterion failures.
-
 Every cohort excludes unfinished prerequisites and any mismatch between reconstructed and recorded scores through the target level. Counts reconcile as `candidates = prerequisite_excluded + eligible` and `eligible = score_mismatch_excluded + verified`. A percentage cutoff can yield an empty cohort because scores are discrete.
 
 For each criterion, count affected assessments once and divide by the verified cohort size. Count cases where it is the sole remaining condition, and retain reason categories: MUST Unmet, unanswered, missing required Met URL, missing Met justification, missing N/A justification, and insufficient Unmet SHOULD justification. Rank by affected count descending, then criterion ID. Zero-count criteria remain; empty-denominator percentages are null. An assessment may contribute to several criteria, so shares need not total 100%.
