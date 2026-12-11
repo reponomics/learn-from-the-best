@@ -1,7 +1,7 @@
 import type { AdvancedFilters, Filters, TriState } from './types'
 
 export const advancedKeys = ['na_allowed', 'na_justification_required', 'met_justification_required', 'met_url_required',
-  'justification_present', 'justification_length', 'justification_url'] as const
+  'justification_present', 'justification_length', 'justification_url', 'received_points'] as const
 
 // Each stronger requirement entails its broader requirement.
 export const requirementPairs = [

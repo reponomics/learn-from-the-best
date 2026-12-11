@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from advanced_filters import ADVANCED_PROPERTIES, parse_advanced_filters, validate_advanced_filters
 from build_index import insert_project
+from response_features import text_features
 from search_core import INDEX_SCHEMA, SCHEMA, count_matches, count_summary, search
 
 
@@ -106,8 +107,9 @@ class AdvancedFilterTests(unittest.TestCase):
         ]
         for text, eligible in cases:
             self.connection.execute("UPDATE justifications SET text=? WHERE project_id=7", (text,))
+            self.connection.execute("UPDATE response_features SET justification_present=?,justification_length=?,justification_url=? WHERE project_id=7", text_features(text))
             for selection in (7, (7,)):
-                for key in ADVANCED_PROPERTIES[4:]:
+                for key in ADVANCED_PROPERTIES[4:7]:
                     for value in (False, True):
                         with self.subTest(text=text, project=selection, key=key, value=value):
                             expected = [7] if value == eligible else []

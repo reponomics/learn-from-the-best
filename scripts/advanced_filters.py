@@ -1,6 +1,5 @@
 """Descriptive criterion and justification filters for response search."""
 
-import re
 from urllib.parse import parse_qs
 
 from assessment_tracks import LEVEL_TRACKS, single_parameter, validate_scope
@@ -9,8 +8,7 @@ CRITERION_PROPERTIES = (
     "na_allowed", "na_justification_required", "met_justification_required", "met_url_required",
 )
 JUSTIFICATION_PROPERTIES = ("justification_present", "justification_length", "justification_url")
-ADVANCED_PROPERTIES = CRITERION_PROPERTIES + JUSTIFICATION_PROPERTIES
-URL_PATTERN = re.compile(r"https?://[^/. ]+\.[^ ]")
+ADVANCED_PROPERTIES = CRITERION_PROPERTIES + JUSTIFICATION_PROPERTIES + ("received_points",)
 
 
 def parse_advanced_filters(query_string):
@@ -37,7 +35,7 @@ def validate_advanced_filters(filters):
     if filters is None:
         return
     validate_filter_values(filters)
-    present, length, url = filters[4:]
+    present, length, url = filters[4:7]
     if (present is False and (length is True or url is True)) or (length is False and url is True):
         raise ValueError("URL-like text requires at least five characters and a justification.")
 
@@ -54,7 +52,7 @@ def selected_levels(track="all", level=None, series_levels=None):
 
 def criterion_properties_predicate(filters, track="all", level=None, series_levels=None, column="j.criterion"):
     validate_advanced_filters(filters)
-    if filters is None or all(value is None for value in filters[:4]):
+    if filters is None or (all(value is None for value in filters[:4]) and filters[7] is None):
         return "1=1", []
     levels = selected_levels(track, level, series_levels)
     terms = [f"c.level IN ({','.join('?' for _ in levels)})"]
@@ -63,49 +61,51 @@ def criterion_properties_predicate(filters, track="all", level=None, series_leve
         if value is not None:
             terms.append(f"c.{key}=?")
             values.append(int(value))
+    if filters[7] is not None:
+        return received_points_predicate(filters, levels, terms, values, column)
     return (f"{column} IN (SELECT a.alias FROM catalog_aliases a JOIN catalog_levels c "
             f"ON c.criterion_id=a.criterion_id WHERE {' AND '.join(terms)})", values)
 
 
-def justification_predicate(filters, assessments=False):
+def received_points_predicate(filters, levels, terms, values, column):
+    """Probe only this response's levels; prepare criterion properties once."""
+    if any(value is not None for value in filters[:4]):
+        scope = ("(rp.criterion,rp.level) IN (SELECT a.alias,c.level FROM catalog_aliases a "
+                 f"JOIN catalog_levels c ON c.criterion_id=a.criterion_id WHERE {' AND '.join(terms)})")
+    else:
+        # Avoid one PK seek per selected level; inspect the few levels for this response.
+        scope = f"+rp.level IN ({','.join('?' for _ in levels)})"
+    return (f"EXISTS (SELECT 1 FROM response_points rp WHERE rp.project_id=j.project_id "
+            f"AND rp.criterion={column} AND {scope} AND rp.received_points=?)", [*values, int(filters[7])])
+
+
+def justification_predicate(filters):
     validate_advanced_filters(filters)
-    if filters is None or all(value is None for value in filters[4:]):
+    if filters is None or all(value is None for value in filters[4:7]):
         return "1=1", []
-    text = ("coalesce((SELECT e.text FROM justifications e WHERE e.project_id=j.project_id "
-            "AND e.criterion=j.criterion LIMIT 1),'')") if assessments else "j.text"
-    # BadgeApp treats the entire field as a generic comment only at this exact prefix.
-    rationale = f"substr({text},1,3) <> '// '"
-    expressions = (f"{rationale} AND length({text}) > 0",
-                   f"{rationale} AND length({text}) >= 5", f"{rationale} AND has_url({text})")
     terms, values = [], []
-    for expression, value in zip(expressions, filters[4:], strict=True):
+    for key, value in zip(JUSTIFICATION_PROPERTIES, filters[4:7], strict=True):
         if value is not None:
-            terms.append(f"({expression})=?")
+            terms.append(f"coalesce((SELECT f.{key} FROM response_features f "
+                         "WHERE f.project_id=j.project_id AND f.criterion=j.criterion),0)=?")
             values.append(int(value))
     return " AND ".join(terms), values
 
 
-def register_advanced_functions(connection, filters):
-    validate_advanced_filters(filters)
-    if filters is not None and filters[6] is not None:
-        connection.create_function("has_url", 1, lambda text: bool(URL_PATTERN.search(text or "")), deterministic=True)
-
-
 def needs_populated_responses(filters):
-    return filters is not None and any(value is True for value in filters[4:])
+    return filters is not None and any(value is True for value in filters[4:7])
 
 
 def filter_advanced_rows(connection, rows, filters, track="all", level=None, series_levels=None):
     validate_advanced_filters(filters)
     if filters is None:
         return rows
-    clause, values = criterion_properties_predicate(filters, track, level, series_levels, "a.alias")
-    keys = {row[0] for row in connection.execute(f"SELECT a.alias FROM catalog_aliases a WHERE {clause}", values)} if clause != "1=1" else None
-    return [row for row in rows if (keys is None or row["criterion"] in keys) and matches_justification(row["text"], filters)]
-
-
-def matches_justification(text, filters):
-    if text.startswith("// "):
-        text = ""
-    actual = (bool(text), len(text) >= 5, bool(URL_PATTERN.search(text)))
-    return all(expected is None or expected == value for expected, value in zip(filters[4:], actual, strict=True))
+    properties, values = criterion_properties_predicate(filters, track, level, series_levels)
+    justification, justification_values = justification_predicate(filters)
+    projects = {row["project_id"] for row in rows}
+    keys: set[tuple[int, str]] = set()
+    for project in projects:
+        keys.update((project, row[0]) for row in connection.execute(
+            f"SELECT j.criterion FROM response_features j WHERE j.project_id=? AND {properties} AND {justification}",
+            [project, *values, *justification_values]))
+    return [row for row in rows if (row["project_id"], row["criterion"]) in keys]

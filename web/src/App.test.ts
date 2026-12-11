@@ -175,6 +175,31 @@ describe('explorer workflows', () => {
     expect(wrapper.text()).toContain('MUST have a reproducible build')
   })
 
+  it('applies Received points to results, counts, and shared links alongside answer status', async () => {
+    const wrapper = mount(App, { global })
+    const paramsFor = (path: string) => new URL(fetch.mock.calls.filter(([url]) => url.startsWith(path)).at(-1)![0], 'https://example.test').searchParams
+    await settle()
+    await wrapper.get('[data-testid="filter-status-tab"]').trigger('click')
+    await wrapper.get('[data-testid="filter-status-met"] input').setValue(true)
+    await wrapper.get('[data-testid="filter-received-points"] [data-value="no"]').trigger('click')
+    await settle()
+    for (const params of [paramsFor('/api/search?'), paramsFor('/api/count?'), new URLSearchParams(window.location.hash.slice('#responses?'.length))]) {
+      expect(params.get('received_points')).toBe('0')
+      expect(params.getAll('status')).toEqual(['Met'])
+      expect(params.get('include_empty')).toBe('1')
+    }
+    await wrapper.get('[data-testid="filter-received-points"] [data-value="yes"]').trigger('click')
+    await settle()
+    for (const params of [paramsFor('/api/search?'), paramsFor('/api/count?')]) expect(params.get('received_points')).toBe('1')
+    await wrapper.get('[data-testid="filters-clear-all"]').trigger('click')
+    await settle()
+    for (const params of [paramsFor('/api/search?'), paramsFor('/api/count?')]) {
+      expect(params.has('received_points')).toBe(false)
+      expect(params.has('status')).toBe(false)
+    }
+    wrapper.unmount()
+  })
+
   it('keeps advanced controls, search requests, shared URLs, and focus in sync through real interactions', async () => {
     const host = document.createElement('div')
     document.body.append(host)

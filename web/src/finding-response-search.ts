@@ -13,6 +13,7 @@ export function missingUrlResponseSearch(level: FindingLevel, criterion: string)
 }
 
 export function requirementResponseSearch(cohort: Pick<FindingsResult['cohort'], 'criteria_count' | 'level' | 'mode' | 'value'>, criterion: string): Selection {
+  const advanced = { received_points: 'no' } as const
   const count = cohort.criteria_count
   const offset = { passing: 0, silver: 100, gold: 200, 'baseline-1': 0, 'baseline-2': 100, 'baseline-3': 200 }[cohort.level]
   // Match analyze_hurdles.percentage: positive half-up rounding, capped below completion.
@@ -22,10 +23,10 @@ export function requirementResponseSearch(cohort: Pick<FindingsResult['cohort'],
   if (cohort.level === 'baseline-1' || cohort.level === 'baseline-2' || cohort.level === 'baseline-3') {
     const id = criterion.replace(/^osps_([a-z]+)_(\d+)_(\d+)$/, (_, category: string, control: string, requirement: string) => `OSPS-${category.toUpperCase()}-${control}.${requirement}`)
     return { query: '', filters: { ...defaults(), criteria: [{ id }], metalLevel: 'none',
-      baselineLevel: [cohort.level], baseline: [offset + minimum, offset + maximum] } }
+      advanced, baselineLevel: [cohort.level], baseline: [offset + minimum, offset + maximum] } }
   }
   return { query: '', filters: { ...defaults(), criteria: [{ id: criterion }], metalLevel: [cohort.level],
-    baselineLevel: 'none', metal: [offset + minimum, offset + maximum] } }
+    advanced, baselineLevel: 'none', metal: [offset + minimum, offset + maximum] } }
 }
 
 export function languageResponseSearch(value: LanguageResponseSelection): Selection {

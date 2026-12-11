@@ -79,7 +79,18 @@ def index_catalog(database, catalog=CATALOG):
             for statement in CATALOG_SCHEMA.split(";"):
                 if statement.strip():
                     connection.execute(statement)
+            reject_stale_points(connection, catalog)
             populate_catalog(connection, catalog)
+
+
+def reject_stale_points(connection, catalog):
+    """A catalog-only update cannot safely rescore the original raw responses."""
+    exists = connection.execute("SELECT 1 FROM sqlite_master WHERE name='response_points' AND type='table'").fetchone()
+    if exists is None:
+        return
+    current = connection.execute("SELECT value FROM catalog_metadata WHERE key='catalog_sha256'").fetchone()
+    if current is None or current[0] != hashlib.sha256(catalog.read_bytes()).hexdigest():
+        raise ValueError("Scoring metadata changed; run make refresh-index to rebuild received-points values.")
 
 
 def validate_catalog(connection, path=CATALOG):
