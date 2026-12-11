@@ -4,7 +4,7 @@ import { ElButton } from 'element-plus'
 import AnimatedDisclosure from './AnimatedDisclosure.vue'
 import SelectionChip from './SelectionChip.vue'
 import YesNoToggle from './YesNoToggle.vue'
-import { changeAdvanced } from '../advanced-filters'
+import { changeAdvanced, normalizeAdvanced } from '../advanced-filters'
 import type { AdvancedFilters as AdvancedFilterValues, Filters, TriState } from '../types'
 
 const props = defineProps<{ filters: Filters }>()
@@ -40,7 +40,7 @@ async function remove(key: keyof AdvancedFilterValues) {
   disclosure.value?.focus()
 }
 async function clear() {
-  emit('update:filters', { ...props.filters, advanced: {} })
+  emit('update:filters', { ...props.filters, advanced: normalizeAdvanced({ received_points: values.value.received_points }) })
   await nextTick()
   disclosure.value?.focus()
 }

@@ -31,6 +31,7 @@ from project_finder import load_project_options, suggest_projects
 from project_languages import load_language_options, parse_language_filter, suggest_languages
 from project_query import project_count, project_search
 from query_deadline import set_query_deadline
+from response_features import validate_response_features
 from response_groups import resolve_response_group
 from response_statuses import parse_response_statuses
 from search_core import connect_database, count_summary, range_metadata, search
@@ -105,6 +106,7 @@ class SearchApplication:
         }
         with closing(self.connection()) as connection:
             validate_catalog(connection)
+            validate_response_features(connection)
         self.health_response("")  # Fail startup if the artifact is missing or incompatible.
         self.default_count_cache = self.load_default_counts()
 

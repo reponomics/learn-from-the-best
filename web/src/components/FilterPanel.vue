@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { handleTabNavigation } from '../tab-keyboard'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { ElButton, ElCheckbox, ElDatePicker, ElRadioButton, ElRadioGroup, ElTabs, ElTabPane } from 'element-plus'
 import AdvancedFilters from './AdvancedFilters.vue'
-import { hasAdvanced } from '../advanced-filters'
+import { changeAdvanced, hasAdvanced } from '../advanced-filters'
 import ProgressFilter from './ProgressFilter.vue'
 import LookupField from './LookupField.vue'
 import CategoryFilter from './CategoryFilter.vue'
 import SelectionChip from './SelectionChip.vue'
+import YesNoToggle from './YesNoToggle.vue'
 import { filterGroups } from '../filter-groups'
 import { responseGroupLabel } from '../response-selection'
 import { categoryLabel, rangeLabel } from '../search'
@@ -17,6 +18,7 @@ const emit = defineEmits<{ 'update:filters': [Filters]; 'clear-filters': [] }>()
 const groups = filterGroups.map(group => group.label)
 const groupIds = filterGroups.map(group => group.id)
 const active = ref(0)
+const pointsLabelId = useId()
 const root = ref<HTMLElement>()
 watch(() => [props.filters.criteria.length, props.filters.languages.length, props.filters.projects.length], async (lengths, previous) => {
   if (!lengths.some((length, index) => length > previous[index])) return
@@ -62,6 +64,10 @@ function scoreValue(f: Filters): string {
   if (f.baselineAnswered !== '') values.push(f.baselineAnswered === '1' ? 'has Baseline answers' : 'no Baseline answers')
   return values.join(', ')
 }
+function statusValue(f: Filters): string {
+  const points = f.advanced?.received_points
+  return [...f.statuses, ...(points === 'yes' || points === 'no' ? [`Received points: ${points === 'yes' ? 'Yes' : 'No'}`] : [])].join(', ')
+}
 function dateValue(f: Filters): string {
   if (!f.dateFrom && !f.dateTo) return ''
   const field = f.dateField === 'updated_at' ? 'Updated' : 'Created'
@@ -69,11 +75,11 @@ function dateValue(f: Filters): string {
 }
 const groupValues = computed(() => {
   const f = props.filters
-  return [seriesValue(f), scoreValue(f), [...f.categories.map(categoryLabel), ...f.criteria.map(item => item.id)].join(', '), f.statuses.join(', '), f.languages.map(item => item.label).join(', '), f.projects.map(item => item.name || `Project ${item.id}`).join(', '), dateValue(f)]
+  return [seriesValue(f), scoreValue(f), [...f.categories.map(categoryLabel), ...f.criteria.map(item => item.id)].join(', '), statusValue(f), f.languages.map(item => item.label).join(', '), f.projects.map(item => item.name || `Project ${item.id}`).join(', '), dateValue(f)]
 })
 function patch(value: Partial<Filters>) { emit('update:filters', { ...props.filters, ...value }) }
 function clearGroup(index: number) {
-  const values: Partial<Filters>[] = [{ metalLevel: 'all', baselineLevel: 'all' }, { metal: null, baseline: null, baselineAnswered: '' }, { criteria: [], categories: [] }, { statuses: [] }, { languages: [] }, { projects: [] }, { dateField: 'updated_at', dateFrom: '', dateTo: '' }]
+  const values: Partial<Filters>[] = [{ metalLevel: 'all', baselineLevel: 'all' }, { metal: null, baseline: null, baselineAnswered: '' }, { criteria: [], categories: [] }, { statuses: [], advanced: changeAdvanced(props.filters.advanced || {}, 'received_points', 'any') }, { languages: [] }, { projects: [] }, { dateField: 'updated_at', dateFrom: '', dateTo: '' }]
   patch(values[index])
 }
 function choose(option: Suggestion) {
@@ -251,6 +257,10 @@ function language(label: string) {
                 <div class="radio-row" role="group" aria-label="Answer status">
                   <ElCheckbox v-for="status in answerStatuses" :key="status.value" :data-testid="`filter-status-${status.id}`" :model-value="filters.statuses.includes(status.value)" @update:model-value="toggleStatus(status.value, Boolean($event))">{{ status.label }}</ElCheckbox>
                 </div>
+                <div class="points-field">
+                  <span :id="pointsLabelId">Received points</span>
+                  <YesNoToggle data-testid="filter-received-points" :model-value="filters.advanced?.received_points" :aria-labelledby="pointsLabelId" @update:model-value="patch({ advanced: changeAdvanced(filters.advanced || {}, 'received_points', $event) })" />
+                </div>
               </template>
             </div>
             <div v-else-if="index === 4" class="lookup-panel">
@@ -375,6 +385,7 @@ function language(label: string) {
 .action-label { display: none; }
 /* Reserve a steady minimum while allowing expanded content to grow. */
 .filter-panel { display: grid; align-content: start; min-height: var(--filter-panel-height); padding: var(--space-3) var(--space-1) var(--space-1); outline-offset: 3px; }
+.points-field { display: flex; align-items: center; gap: var(--space-3); }
 .radio-row { display: flex; gap: var(--space-2) var(--space-4); flex-wrap: wrap; }
 .radio-row :deep(.el-checkbox) { margin-right: 0; height: 32px; }
 .series-fields, .score-rows, .lookup-panel, .date-panel, .status-panel { display: grid; gap: var(--space-2); }

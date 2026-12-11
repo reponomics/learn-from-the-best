@@ -163,6 +163,8 @@ class CategoryTests(unittest.TestCase):
         self.connection.close()
         with closing(sqlite3.connect(self.database)) as connection, connection:
             original = connection.execute('SELECT * FROM justifications').fetchall()
+            # Simulate a legacy index created before catalog and scoring tables existed.
+            connection.execute('DROP TABLE response_points')
             for table in ('catalog_metadata', 'catalog_levels', 'catalog_aliases', 'catalog_criteria', 'catalog_categories'):
                 connection.execute(f'DROP TABLE {table}')
         bad = Path(self.directory.name) / 'bad.json'

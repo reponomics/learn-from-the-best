@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from default_counts import refresh_default_counts
+from response_features import insert_response_features
 from search_core import INDEX_SCHEMA, SCHEMA, connect_database
 from service import SearchApplication
 
@@ -25,6 +26,10 @@ class ServiceTests(unittest.TestCase):
                 (project_id,criterion,status,text,search_text) VALUES (1,?,'Met',?,?)""",
                 [("build_reproducible", "Security is useful.", "security is useful."),
                  ("other", "Security evidence.", "security evidence.")])
+            insert_response_features(connection, {"id": 1,
+                "build_reproducible_status": "Met", "build_reproducible_justification": "Security is useful.",
+                "other_status": "Met", "other_justification": "Security evidence."},
+                {"build_reproducible": "Met", "other": "Met"})
             connection.executescript(INDEX_SCHEMA)
         self.application = SearchApplication(self.database, count_cache_size=2)
 
@@ -147,7 +152,8 @@ class ServiceTests(unittest.TestCase):
     def test_advanced_filters_reach_search_counts_and_cache(self):
         for suffix, expected in (("justification_present=1", 2), ("justification_present=0", 0),
                                  ("justification_url=1", 0), ("justification_url=0", 2),
-                                 ("met_url_required=1", 1), ("met_url_required=0", 0)):
+                                 ("met_url_required=1", 1), ("met_url_required=0", 0),
+                                 ("received_points=1", 0), ("received_points=0", 1)):
             with self.subTest(suffix=suffix):
                 query = "include_empty=1&" + suffix
                 page = self.request("/api/search", query)
@@ -158,6 +164,10 @@ class ServiceTests(unittest.TestCase):
                 self.assertEqual(count["json"]["total"], expected)
                 with patch("service.count_summary", side_effect=AssertionError("Must use cached filtered count")):
                     self.assertEqual(self.request("/api/count", query)["json"]["total"], expected)
+        self.assertEqual(self.request("/api/count", "include_empty=1")["json"]["total"], 2)
+        for path in ("/api/search", "/api/count", "/api/project-search", "/api/project-count"):
+            self.assertEqual(self.request(path, "received_points=bad")["status"], 400)
+        self.assertEqual(self.request("/api/project-search", "received_points=1")["status"], 400)
         query = "include_empty=1&q=useful&justification_present=1"
         self.assertEqual(len(self.request("/api/search", query)["json"]["rows"]), 1)
         self.assertEqual(self.request("/api/count", query)["json"]["total"], 1)

@@ -4,6 +4,7 @@ import { defineComponent, nextTick, ref } from 'vue'
 import type { HurdleLevel, FindingRow, FindingsResult } from '../findings-types'
 import { type RequirementStory, useRequirementStory } from '../requirement-story'
 import FindingsView from './FindingsView.vue'
+import { readSharedSearch } from '../search-sharing'
 
 vi.mock('../requirement-story', async importOriginal => ({
   ...await importOriginal<typeof import('../requirement-story')>(), useRequirementStory: vi.fn(),
@@ -81,7 +82,7 @@ describe('requirements finding', () => {
     const methodology = wrapper.get('.method-link a')
     expect(methodology.attributes('href')).toContain('/findings/baseline-requirements/README.md')
     expect(methodology.attributes('target')).toBe('_blank')
-    expect(wrapper.find('[data-testid="continuity-responses"]').exists()).toBe(false)
+    expect(readSharedSearch(wrapper.get('[data-testid="continuity-responses"]').attributes('href')!)?.filters).toMatchObject({ criteria: [{ id: 'OSPS-QA-07.01' }], metalLevel: 'none', baselineLevel: ['baseline-3'], baseline: [295, 295], advanced: { received_points: 'no' } })
   })
 
   it('presents badge comparison, continuity, wider groups, and the table in that order without a narrative preamble', () => {
@@ -102,7 +103,7 @@ describe('requirements finding', () => {
     expect(explorerMounts).toBe(1)
     expect(wrapper.getComponent(ExplorerStub).props('snapshot')).toEqual(state.story.value!.focused.snapshot)
     expect(wrapper.find('details').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="continuity-responses"]').exists()).toBe(false)
+    expect(readSharedSearch(wrapper.get('[data-testid="continuity-responses"]').attributes('href')!)?.filters).toMatchObject({ criteria: [{ id: 'access_continuity' }], metalLevel: ['silver'], baselineLevel: 'none', metal: [198, 198], advanced: { received_points: 'no' } })
   })
 
   it('prints the criterion verbatim and represents the exact counts in the square and wider-group figures', () => {

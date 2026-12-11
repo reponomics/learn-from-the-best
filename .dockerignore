@@ -6,6 +6,8 @@
 !scripts/advanced_filters.py
 !scripts/query_deadline.py
 !scripts/default_counts.py
+!scripts/response_features.py
+!scripts/criterion_scoring.py
 !scripts/response_statuses.py
 !scripts/response_groups.py
 !scripts/criterion_text.py
