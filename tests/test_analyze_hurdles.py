@@ -201,7 +201,7 @@ class CohortTests(unittest.TestCase):
     def test_standalone_cli_does_not_import_app_or_require_default_catalog(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
-            for name in ("analyze_hurdles.py", "hurdle_sensitivity.py", "snapshot_reader.py", "refresh_catalog.py"):
+            for name in ("analyze_hurdles.py", "criterion_scoring.py", "hurdle_sensitivity.py", "snapshot_reader.py", "refresh_catalog.py"):
                 shutil.copyfile(analysis.ROOT / "scripts" / name, directory / name)
             process = subprocess.run([sys.executable, str(directory / "analyze_hurdles.py"), "--help"],
                                      capture_output=True, text=True, check=True)

@@ -19,6 +19,7 @@ export type TriState = 'any' | 'yes' | 'no'
 export interface AdvancedFilters {
   na_allowed?: TriState; na_justification_required?: TriState;
   met_justification_required?: TriState; met_url_required?: TriState;
+  received_points?: TriState;
   justification_present?: TriState; justification_length?: TriState; justification_url?: TriState;
 }
 export interface Filters {

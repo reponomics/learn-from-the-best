@@ -35,8 +35,8 @@ watch(() => props.study, study => { if (study !== 'overview') visited.value[stud
     </div>
     <div id="selected-study" tabindex="-1">
       <FindingsIndex v-if="study === 'overview'" />
-      <div v-show="study === 'requirements'"><FindingsView v-if="visited.requirements" /></div>
-      <div v-show="study === 'baseline-requirements'"><FindingsView v-if="visited['baseline-requirements']" study="baseline-requirements" /></div>
+      <div v-show="study === 'requirements'"><FindingsView v-if="visited.requirements" @responses="emit('responses', $event)" /></div>
+      <div v-show="study === 'baseline-requirements'"><FindingsView v-if="visited['baseline-requirements']" study="baseline-requirements" @responses="emit('responses', $event)" /></div>
       <div v-show="study === 'languages'"><LanguageFindings v-if="visited.languages" @language-responses="emit('language-responses', $event)" /></div>
       <div v-show="study === 'mappings'"><MappingFindings v-if="visited.mappings" /></div>
       <div v-show="study === 'coupling'"><CouplingFindings v-if="visited.coupling" /></div>

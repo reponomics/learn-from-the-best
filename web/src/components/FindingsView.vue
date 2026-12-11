@@ -4,6 +4,9 @@ import './finding-layout.css'
 import { computed } from 'vue'
 import { ElButton } from 'element-plus'
 import { criterionLabel } from '../findings'
+import { requirementResponseSearch } from '../finding-response-search'
+import { sharedSearchHash } from '../search-sharing'
+import type { Selection } from '../types'
 import { focusRow, share, topRows, useRequirementStory } from '../requirement-story'
 import { projectRepositoryUrl } from '../project-links'
 import { requirementSeries } from '../requirement-series'
@@ -13,6 +16,7 @@ import RequirementExplorer from './RequirementExplorer.vue'
 import FindingShareRows from './FindingShareRows.vue'
 
 const props = withDefaults(defineProps<{ study?: HurdleStudy }>(), { study: 'requirements' })
+const emit = defineEmits<{ responses: [Selection] }>()
 const series = requirementSeries[props.study]
 const focusTitle = props.study === 'baseline-requirements' ? criterionLabel(series.focusCriterion) : series.focusLabel
 const focusName = props.study === 'baseline-requirements' ? focusTitle : series.focusLabel.toLowerCase()
@@ -79,6 +83,7 @@ const widerRows = computed(() => (story.value?.wider ?? []).map(cohort => ({
         </figure>
         <div class="continuity-definition">
           <blockquote>{{ criterionDescription(focus.description, focus.rules) }}</blockquote>
+          <a v-if="focus.projects" data-testid="continuity-responses" :href="sharedSearchHash(requirementResponseSearch(story.focused.cohort, series.focusCriterion))" @click.exact.prevent="emit('responses', requirementResponseSearch(story.focused.cohort, series.focusCriterion))">Explore responses →</a>
         </div>
       </section>
       <p v-else class="story-status" data-testid="story-empty">{{ total ? `${focusTitle} is not listed in this publication.` : `No projects are exactly one requirement short of ${focusLevel} in this snapshot.` }}</p>

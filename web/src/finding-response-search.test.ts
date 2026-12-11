@@ -58,6 +58,9 @@ describe('Findings shared searches', () => {
     const hash = sharedSearchHash(selection)
     expect(readSharedSearch(hash)).toEqual(selection)
     expect(hash).not.toMatch(/response_group|group_|generation/)
+    expect(new URLSearchParams(hash.split('?')[1]).get('received_points')).toBe('0')
+    expect(searchParams(selection).get('received_points')).toBe('0')
+    expect(selection.filters.advanced).toEqual({ received_points: 'no' })
   })
 
   it.each([

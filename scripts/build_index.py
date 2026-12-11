@@ -15,6 +15,7 @@ from project_attribution import insert_attribution
 from project_dates import insert_dates
 from project_languages import insert_languages
 from project_query import insert_statuses
+from response_features import insert_response_features
 from retired_criteria import is_retired_criterion
 from search_core import INDEX_SCHEMA, SCHEMA
 from snapshot_reader import read_snapshot
@@ -25,6 +26,7 @@ def insert_project(connection, record):
         record["id"], record.get("name"), record.get("repo_url")))
     insert_assessment(connection, record)
     insert_statuses(connection, record["id"], assessment_statuses(record))
+    insert_response_features(connection, record, assessment_statuses(record))
     insert_progress(connection, record)
     insert_baseline_progress(connection, record)
     insert_dates(connection, record)

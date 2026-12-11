@@ -15,6 +15,9 @@ describe('advanced response filters', () => {
   })
 
   it.each<AdvancedFilters>([
+    { received_points: 'yes' }, { received_points: 'no' },
+    { received_points: 'no', justification_present: 'no' },
+    { received_points: 'yes', justification_present: 'yes', justification_length: 'yes', justification_url: 'no' },
     { justification_present: 'no' }, { justification_present: 'yes' },
     { justification_present: 'yes', justification_length: 'no' },
     { justification_present: 'yes', justification_length: 'yes' },
@@ -39,6 +42,20 @@ describe('advanced response filters', () => {
     expect(searchParams({ query: '', filters: { ...defaults(), advanced: { na_allowed: 'any' } } }).has('na_allowed')).toBe(false)
   })
 
+  it('keeps received points independent of answer status, text, and justification choices', () => {
+    const selection = { query: 'security', filters: { ...defaults(), statuses: ['Met'] as ['Met'], metalLevel: ['silver'] as ['silver'], baselineLevel: 'none' as const,
+      advanced: { received_points: 'no' as const } } }
+    const params = searchParams(selection)
+    expect(params.get('received_points')).toBe('0')
+    expect(params.getAll('status')).toEqual(['Met'])
+    expect(params.get('q')).toBe('security')
+    expect(readSharedSearch(sharedSearchHash(selection))).toEqual(selection)
+    expect(changeAdvanced({ received_points: 'no' }, 'justification_present', 'no')).toEqual({ received_points: 'no', justification_present: 'no' })
+    expect(changeAdvanced({ received_points: 'yes', justification_present: 'no' }, 'received_points', 'any')).toEqual({ justification_present: 'no' })
+    expect(searchParams({ query: '', filters: { ...defaults(), advanced: { received_points: 'any' } } }).has('received_points')).toBe(false)
+    expect(() => readSharedSearch('#responses?search=1&conditions=[]&project=1&received_points=0')).toThrow('Do not mix project conditions and response filters.')
+  })
+
   it('restores the justification scope of earlier links', () => {
     const selection = readSharedSearch('#responses?search=1&q=security&track=all')!
     expect(selection.filters.advanced).toEqual({ justification_present: 'yes' })
@@ -52,7 +69,7 @@ describe('advanced response filters', () => {
     expect(searchParams(selection).get('justification_present')).toBe('0')
   })
 
-  it.each(['justification_url=0', 'justification_present=0&justification_length=1', 'na_allowed=yes', 'q=security&justification_present=0'])('rejects invalid or hidden shared constraints: %s', params => {
+  it.each(['justification_url=0', 'justification_present=0&justification_length=1', 'na_allowed=yes', 'received_points=yes', 'received_points=1&received_points=0', 'q=security&justification_present=0'])('rejects invalid or hidden shared constraints: %s', params => {
     expect(() => readSharedSearch(`#responses?search=1&include_empty=1&${params}`)).toThrow()
   })
 })
