@@ -14,6 +14,7 @@ from urllib.request import urlopen
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_index import insert_project
 from criterion_catalog import CATALOG, category_options, index_catalog, parse_category_filter, validate_catalog
+from default_counts import refresh_default_counts
 from search_core import INDEX_SCHEMA, SCHEMA, count_matches, count_summary, matching_ids, search
 from serve import SearchServer
 from service import SearchApplication
@@ -83,6 +84,7 @@ class CategoryTests(unittest.TestCase):
             "test_justification": "Metal quality evidence",
             "osps_qa_01_01_justification": "Baseline quality evidence",
         })
+        refresh_default_counts(self.connection)
         self.connection.commit()
         for project in (None, 5):
             for category, expected in (("metal:Quality", {"test"}),

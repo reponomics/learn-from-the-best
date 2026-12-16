@@ -384,12 +384,19 @@ describe('explorer workflows', () => {
     const original = fetch.getMockImplementation() as (address: string) => Promise<ReturnType<typeof response>>
     let failCount = true
     fetch.mockImplementation((address: string) => {
-      if (address.startsWith('/api/count?') && failCount) return Promise.reject(new Error('Count unavailable'))
+      if (address.startsWith('/api/count?') && failCount) return Promise.resolve({ ...response({ error: 'Search could not complete. Try a more specific substring.' }), ok: false, status: 503 })
+      if (address.startsWith('/api/search?')) return Promise.resolve(response({ rows: [answer], has_more: true, next_after: 1, query_ms: 1 }))
       return original(address)
     })
     const wrapper = mount(App, { global })
     await settle()
-    expect(wrapper.get('[data-testid="results-count-error"]').isVisible()).toBe(true)
+    const note = wrapper.get('[data-testid="results-summary"] [data-testid="results-count-error"]')
+    expect(note.isVisible()).toBe(true)
+    expect(note.text()).toContain('Showing 1 response · Total unavailable')
+    expect(note.classes()).not.toContain('message')
+    expect(wrapper.find('[data-testid="results-error"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="results-summary"]').attributes('aria-busy')).toBe('false')
+    expect(wrapper.get<HTMLButtonElement>('[data-testid="results-load-more"]').element.disabled).toBe(false)
     expect(wrapper.text()).toContain(answer.text)
     expect(wrapper.find('[data-testid="results-activity"]').exists()).toBe(false)
     failCount = false
@@ -415,6 +422,40 @@ describe('explorer workflows', () => {
     expect(wrapper.get('[data-testid="results-error"]').text()).toContain('Search temporarily unavailable')
     expect(wrapper.text()).toContain(answer.text)
     expect(wrapper.find('[data-testid="results-activity"]').exists()).toBe(false)
+  })
+
+  it('hides an old count notice while a replacement search is pending or fails', async () => {
+    const original = fetch.getMockImplementation() as (address: string) => Promise<ReturnType<typeof response>>
+    fetch.mockImplementation((address: string) => {
+      const url = new URL(address, 'https://example.test')
+      if (url.pathname === '/api/count') return Promise.reject(new Error('Count unavailable'))
+      if (url.pathname === '/api/search' && url.searchParams.get('q') === 'failure') return Promise.reject(new Error('Search temporarily unavailable'))
+      return original(address)
+    })
+    const wrapper = mount(App, { global })
+    await settle()
+    expect(wrapper.get('[data-testid="results-count-error"]').isVisible()).toBe(true)
+    await wrapper.get('[data-testid="response-search"]').setValue('failure')
+    expect(wrapper.find('[data-testid="results-count-error"]').exists()).toBe(false)
+    await settle()
+    expect(wrapper.find('[data-testid="results-count-error"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="results-error"]').attributes('role')).toBe('alert')
+    expect(wrapper.get('[data-testid="results-error"]').text()).toContain('Search temporarily unavailable')
+    expect(wrapper.text()).toContain(answer.text)
+  })
+
+  it('keeps an empty result page clear when its count is unavailable', async () => {
+    const original = fetch.getMockImplementation() as (address: string) => Promise<ReturnType<typeof response>>
+    fetch.mockImplementation((address: string) => {
+      if (address.startsWith('/api/count?')) return Promise.reject(new Error('Count unavailable'))
+      if (address.startsWith('/api/search?')) return Promise.resolve(response({ rows: [], has_more: false, next_after: 0, query_ms: 1 }))
+      return original(address)
+    })
+    const wrapper = mount(App, { global })
+    await settle()
+    expect(wrapper.get('[data-testid="results-count-error"]').text()).toContain('Showing 0 responses · Total unavailable')
+    expect(wrapper.get('[data-testid="results-empty"]').isVisible()).toBe(true)
+    expect(wrapper.find('[data-testid="results-error"]').exists()).toBe(false)
   })
 
   it('resets an empty search and returns to browsing assessments', async () => {
