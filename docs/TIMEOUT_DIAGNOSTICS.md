@@ -4,7 +4,7 @@ Use the diagnostic harness to reproduce response-query timeouts under controlled
 
 ## Requirements
 
-The harness requires Docker, a local search database with prepared default counts, the generated criterion catalog, Findings, and a compiled frontend. Use locally generated artifacts or artifacts already available to you. Access to private Fly deployment images is limited to maintainers; it is not required by the harness.
+The harness requires Docker, a local search database with prepared default counts, the generated criterion catalog, Findings, and a compiled frontend.
 
 Build the diagnostic runtime once, rebuilding when the Python base, service dependencies, or target architecture changes:
 
@@ -45,6 +45,6 @@ Run `venv/bin/python scripts/diagnose_timeouts.py --help` for scenario names and
 
 Each scenario and CPU quota starts a fresh service process. Successful filtered counts can be cached for subsequent requests; failed counts are not cached. Process restarts do not clear filesystem caches. Evaluate first requests separately from repeats, and distinguish slow page retrieval from slow counting.
 
-JSON reports record queries, revisions, database hashes, runtime identity, HTTP results, timings, and CPU/memory measurements. A diagnostic wrapper observes SQLite errors without changing query behavior. Confirm `SQLITE_INTERRUPT` before calling an HTTP 503 a query timeout; count contention and other failures are reported separately.
+JSON reports record queries, revisions, database hashes, runtime identity, HTTP results, timings, and CPU/memory measurements. A diagnostic wrapper observes SQLite errors without changing query behavior. Reports classify observed `SQLITE_INTERRUPT` errors as SQL timeouts and distinguish them from count contention and other failures.
 
-Compare runs with identical snapshots, architectures, and resource limits. Lower CPU quotas test sensitivity to constrained CPU availability; they do not reproduce Fly's shared-CPU scheduling exactly. AMD64 emulation on Apple Silicon affects absolute timings. The single-client harness also excludes production routing and concurrent traffic. Retain reports as experimental evidence rather than treating local timing as a hosted-capacity estimate.
+CPU-quota sweeps measure sensitivity to constrained CPU availability. Absolute timings also depend on host hardware and architecture emulation. The single-client harness supports controlled comparisons; it does not model shared-host scheduling, production routing, or concurrent traffic.
