@@ -30,9 +30,3 @@ Data source: [bestpractices.dev](https://www.bestpractices.dev/en). Credit: **Op
 This project's own source code, including the scripts used to generate the Findings, is licensed under MIT. Original research prose and figures published in Findings are licensed under CC-BY-4.0. Reproduced upstream material retains its applicable license and attribution.
 
 MIT (c) 2026 Reponomics
-
-### Broad-filter count performance
-
-Badge-level, criterion, and category selections with no text or project filters can use per-criterion response totals prepared with the search index. Populated-response searches restricted to explicit criteria or categories use the criterion index. Project totals remain exact, including criteria shared across badge levels. Existing indexes without these summaries continue to work through the original count query. Run `make index-counts` to prepare the summaries in an existing local database; full builds and status refreshes also prepare them automatically. As with the default totals, refresh these summaries whenever the underlying response or status records change.
-
-`make benchmark-tracks` measures first-page and exact response/project count timings, including unchecking each metal badge level. These local measurements do not represent hosted capacity.
