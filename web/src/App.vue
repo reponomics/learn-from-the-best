@@ -169,11 +169,11 @@ function groupHeading(index: number): string {
           <h2 v-else-if="!displayed">Searching assessments</h2>
           <span v-if="busy || pending && displayed && !error" class="activity" data-testid="results-activity">Updating results…</span>
           <span v-else-if="displayed && total === null && !countError" class="activity" data-testid="results-activity">Counting...</span>
+          <span v-else-if="displayed && countError && !pending && !error" data-testid="results-count-error" class="count-note"><span>Showing {{ shown.toLocaleString() }} {{ unit }} · Total unavailable</span><ElButton data-testid="results-retry-count" link type="primary" size="small" @click="retryCount">Retry count</ElButton></span>
         </div>
       </div>
       <div v-if="busy && !hasResults" data-testid="results-loading" class="rr-shuffle" aria-hidden="true"><span class="rr-deck"><i></i><i></i><i></i><i></i></span><p class="rr-shuffle-label">Searching the catalogue…</p></div>
       <div v-if="error" data-testid="results-error" role="alert" class="message">{{ error }}<span v-if="hasResults"> Previous results remain below.</span><ElButton v-if="canRetry" data-testid="results-retry" text type="primary" size="small" @click="retry">Retry search</ElButton></div>
-      <div v-if="countError" data-testid="results-count-error" class="message">The full count could not load. <ElButton data-testid="results-retry-count" text type="primary" size="small" @click="retryCount">Retry count</ElButton></div>
       <div v-if="displayed && !hasResults && !busy" data-testid="results-empty" class="empty-state"><h3>No matches for these filters.</h3><p>Try a shorter phrase or remove a filter.</p><ElButton data-testid="results-reset" plain type="primary" @click="explorer.reset">Reset search</ElButton></div>
       <div v-if="displayedProjects" class="result-list">
         <ProjectCard v-for="project in projects" :key="project.id" :project="project" :conditions="displayed?.filters.conditions || []" @project="explorer.browse" @criterion="explorer.filterCriterion" />

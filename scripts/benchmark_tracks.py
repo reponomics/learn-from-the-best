@@ -8,16 +8,19 @@ from pathlib import Path
 from typing import TypedDict
 
 from benchmark_projects import timing_summary
-from search_core import connect_database, count_matches, search
+from search_core import connect_database, count_summary, search
 
 
 class TrackCase(TypedDict):
     name: str
     query: str
-    filters: dict[str, str | tuple[int, int] | bool]
+    filters: dict[str, str | tuple[int, int] | tuple[str, str] | bool]
 
 
 CASES: list[TrackCase] = [
+    {"name": "unchecked_gold", "query": "", "filters": {"include_empty": True, "series_levels": ("passing,silver", "all")}},
+    {"name": "unchecked_passing", "query": "", "filters": {"include_empty": True, "series_levels": ("silver,gold", "all")}},
+    {"name": "unchecked_silver", "query": "", "filters": {"include_empty": True, "series_levels": ("passing,gold", "all")}},
     {"name": "baseline_all", "query": "", "filters": {"track": "baseline"}},
     {"name": "metal_all", "query": "", "filters": {"track": "metal"}},
     {"name": "baseline_level_1", "query": "", "filters": {"track": "baseline", "level": "baseline-1"}},
@@ -34,16 +37,16 @@ def measure_case(connection, case, rounds):
     query, filters = case["query"], case["filters"]
     # Exercise both operations before measuring the reused connection.
     search(connection, query, **filters)
-    matching = count_matches(connection, query, **filters)
+    matching = count_summary(connection, query, **filters)
     pages, counts = [], []
     for _ in range(rounds):
         started = time.perf_counter()
         search(connection, query, **filters)
         pages.append((time.perf_counter() - started) * 1000)
         started = time.perf_counter()
-        count_matches(connection, query, **filters)
+        count_summary(connection, query, **filters)
         counts.append((time.perf_counter() - started) * 1000)
-    return {**case, "matching_justifications": matching,
+    return {**case, "matching_responses": matching["total"], "matching_projects": matching["projects_total"],
             "first_page": timing_summary(pages), "exact_count": timing_summary(counts)}
 
 
