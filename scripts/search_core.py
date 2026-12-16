@@ -274,7 +274,7 @@ def count_summary(connection, query: str, criterion: str | tuple[str, ...] | Non
                               include_empty=include_empty, **filters)
         return {"total": total, "projects_total": int(total > 0)}
     source, condition, parameters, strategy = filtered_predicate(query, criterion=criterion, project_id=project_id, include_empty=include_empty, **filters)
-    if can_use_prepared_scope_counts(query, criterion, project_id, filters):
+    if can_use_prepared_scope_counts(query, criterion, project_id, include_empty, filters):
         prepared = prepared_scope_count(connection, condition, parameters, include_empty)
         if prepared is not None:
             return prepared
@@ -286,9 +286,13 @@ def count_summary(connection, query: str, criterion: str | tuple[str, ...] | Non
     return {"total": row[0], "projects_total": row[1]}
 
 
-def can_use_prepared_scope_counts(query, criterion, project_id, filters):
+def can_use_prepared_scope_counts(query, criterion, project_id, include_empty, filters):
     """Only criterion-level predicates can be applied to prepared response totals."""
     if query or project_id is not None:
+        return False
+    # Explicit populated criteria can use the criterion index for both totals,
+    # avoiding existence probes through every project's unrelated responses.
+    if criterion is not None and not include_empty:
         return False
     if any(value is not None and key not in {"track", "level", "series_levels", "category"}
            for key, value in filters.items()):
