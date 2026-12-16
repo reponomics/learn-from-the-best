@@ -295,3 +295,7 @@ deploy-image: ## Push IMAGE as REGISTRY_IMAGE and deploy to Fly APP; run contain
 .PHONY: index-catalog
 index-catalog: catalog-check ## Update criterion definitions and categories in DATABASE from the local catalog
 	$(PYTHON) scripts/criterion_catalog.py --database "$(DATABASE)"
+
+.PHONY: index-counts
+index-counts: ## Refresh prepared default and criterion totals in an existing search index
+	$(PYTHON) scripts/default_counts.py --database "$(DATABASE)"
