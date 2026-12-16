@@ -25,7 +25,12 @@ from assessment_tracks import (
 )
 from criterion_catalog import category_predicate, filter_category_rows, initialized_catalog_schema, validate_category
 from criterion_text import display_metadata
-from default_counts import DEFAULT_COUNTS_SCHEMA, POPULATE_DEFAULT_COUNTS_SQL
+from default_counts import (
+    DEFAULT_COUNTS_SCHEMA,
+    POPULATE_CRITERION_COUNTS_SQL,
+    POPULATE_DEFAULT_COUNTS_SQL,
+    prepared_scope_count,
+)
 from project_attribution import ATTRIBUTION_SCHEMA, attribute_rows
 from project_dates import DATE_SCHEMA, date_metadata, date_predicate, project_in_dates, validate_date_filter
 from project_languages import (
@@ -67,7 +72,7 @@ CREATE VIRTUAL TABLE substrings USING fts5(
 INSERT INTO substrings(substrings) VALUES ('rebuild');
 INSERT INTO substrings(substrings) VALUES ('optimize');
 """
-INDEX_SCHEMA += POPULATE_DEFAULT_COUNTS_SQL
+INDEX_SCHEMA += POPULATE_DEFAULT_COUNTS_SQL + POPULATE_CRITERION_COUNTS_SQL
 
 
 def connect_database(path: Path) -> sqlite3.Connection:
@@ -269,12 +274,32 @@ def count_summary(connection, query: str, criterion: str | tuple[str, ...] | Non
                               include_empty=include_empty, **filters)
         return {"total": total, "projects_total": int(total > 0)}
     source, condition, parameters, strategy = filtered_predicate(query, criterion=criterion, project_id=project_id, include_empty=include_empty, **filters)
+    if can_use_prepared_scope_counts(query, criterion, project_id, include_empty, filters):
+        prepared = prepared_scope_count(connection, condition, parameters, include_empty)
+        if prepared is not None:
+            return prepared
     if strategy == "assessments":
         return count_assessments(connection, condition, parameters, filters.get("advanced"), criterion)
     row = connection.execute(
         f"SELECT count(*), count(DISTINCT j.project_id) FROM {source} WHERE {condition}", parameters
     ).fetchone()
     return {"total": row[0], "projects_total": row[1]}
+
+
+def can_use_prepared_scope_counts(query, criterion, project_id, include_empty, filters):
+    """Only criterion-level predicates can be applied to prepared response totals."""
+    if query or project_id is not None:
+        return False
+    # Populated criterion/category selections use the criterion index for both totals,
+    # avoiding existence probes through every project's unrelated responses.
+    if not include_empty and (criterion is not None or filters.get("category") is not None):
+        return False
+    if any(value is not None and key not in {"track", "level", "series_levels", "category"}
+           for key, value in filters.items()):
+        return False
+    # Keep unrestricted counts as an independent source scan for offline validation.
+    return criterion is not None or filters.get("track", "all") != "all" or any(
+        filters.get(key) is not None for key in ("level", "series_levels", "category"))
 
 
 def facet_values(value):

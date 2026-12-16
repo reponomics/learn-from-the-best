@@ -13,6 +13,7 @@ from urllib.request import urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_index import insert_project
+from default_counts import refresh_default_counts
 from search_core import INDEX_SCHEMA, SCHEMA, count_matches, count_summary, filtered_predicate, search
 from search_requests import parse_project_filter, parse_search
 from serve import SearchServer
@@ -126,6 +127,7 @@ class ResponseFacetTests(unittest.TestCase):
             "orphan_justification": "Populated without a recorded status",
         })
         self.connection.execute("UPDATE justifications SET status=NULL WHERE project_id=1 AND criterion='interact'")
+        refresh_default_counts(self.connection)
         # Deliberately perturb unordered SQLite scans; pagination must retain its
         # explicit project/criterion order independently of the query planner.
         self.connection.execute("PRAGMA reverse_unordered_selects=ON")

@@ -57,6 +57,8 @@ The development server (`make serve`) and production service (`make service`) ru
 
 Filtered counts use a separate 128-entry least-recently-used cache per application instance. Repeated matching queries reuse both response and project totals; restarting either server clears this cache. `make benchmark` calls the database functions directly, so its query timings remain uncached. `make benchmark-http` exercises the application caches through HTTP.
 
+For repeatable metal and Baseline checkbox diagnostics with configurable CPU quotas, a fixed snapshot, and separate page/count measurements, see [Local checkbox timeout diagnostics](TIMEOUT_DIAGNOSTICS.md).
+
 Existing artifacts without prepared totals must pass through `make refresh-index` before starting the updated service. Both deployment workflows already run that step; changes to the index builder fingerprint force older artifacts to rebuild. Missing or malformed totals fail startup with a rebuild instruction rather than triggering an expensive fallback scan.
 
 Machine count is managed by Fly's scaling state. To establish this configuration, run `fly scale count 2 --region iad --app APP_NAME`. Subsequent deployments preserve that count, and the deployment targets enable Fly's default redundancy when creating Machines. `min_machines_running = 2` does not create Machines; it sets the minimum to retain if autostop is enabled later. Autostop is currently disabled.
