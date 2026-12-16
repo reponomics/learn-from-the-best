@@ -58,3 +58,30 @@ For additional controls, run `venv/bin/python scripts/diagnose_timeouts.py --hel
 Start with one CPU and 512 MiB, matching the configured resources of one deployment Machine. Lower quotas are sensitivity experiments for reduced CPU availability; they are not a calibrated model of Fly's shared-CPU scheduling. Docker's [CPU and memory constraint documentation](https://docs.docker.com/engine/containers/resource_constraints/) explains the limits. On Apple Silicon, AMD64 emulation also affects absolute timing. The report records the runtime architecture so this limitation remains visible.
 
 The harness deliberately uses one client and one service instance to isolate the checkbox query. It does not reproduce Cloudflare, network latency, two-Machine routing, browser request cancellation, or concurrent production traffic. Cached repeats should not be presented as evidence that an uncached query is fast. Compare before and after using the same snapshot, architecture, quota, memory limit, and first-request measurements; investigate the page and count requests independently.
+
+## Recorded reproduction
+
+The initial experiment used the local snapshot acquired on 2026-12-08: 15,137 projects, 553,088 populated responses, and 2,921,441 status records. The database SHA-256 was `363b2e81fb7874dff623ee99d6f21db85e3d0b76f571c0da5b5ade6b820d439b`. Both revisions used the same AMD64 diagnostic image and Docker-volume copy, with 512 MiB RAM and no swap. The host was Apple Silicon; these measurements include AMD64 emulation.
+
+For the reported Baseline-3 deselection, the first count request produced:
+
+| CPU quota | Main (`423a4d4`) | Prepared-count implementation (`d940dd8`) |
+| --- | --- | --- |
+| 1 | HTTP 200, 2,238 ms | HTTP 200, 46 ms |
+| 0.5 | HTTP 200, 4,191 ms | HTTP 200, 42 ms |
+| 0.25 | HTTP 503, 10,034 ms, `SQLITE_INTERRUPT` | HTTP 200, 147 ms |
+
+At 0.25 CPU, a second main count also interrupted at 10,010 ms; the failed count was not cached. Every page request succeeded. Successful counts on both revisions agreed on 2,603,564 responses and 15,137 projects. The local evidence files are `output/diagnostics/baseline-before.json` and `output/diagnostics/baseline-after.json`; reports are ignored by Git and can be regenerated with the commands above.
+
+A separate six-case run at 0.25 CPU reproduced count interruptions for every metal and Baseline deselection on main, with all pages succeeding. The prepared-count implementation completed every first count in 158–427 ms and every repeated count in under 5 ms. These reports are `output/diagnostics/all-checkboxes-before.json` and `output/diagnostics/all-checkboxes-after.json`.
+
+To assert reproduction for this exact built-in scenario:
+
+```sh
+make diagnose-timeouts \
+  DIAG_REF=423a4d426bbe4f22b0b12e6b49a1d3819209df40 \
+  DIAG_SCENARIO=unchecked_baseline_3 DIAG_CPUS=0.25 \
+  DIAG_EXPECT_TIMEOUT=true DIAG_REPORT=output/diagnostics/reproduction.json
+```
+
+This establishes a local count-deadline failure under constrained CPU availability, not the effective CPU availability or precise cause of a particular hosted request. Timing varies across hosts; if the assertion does not reproduce there, sweep lower quotas explicitly and retain the settings in the report rather than shortening the application deadline.
