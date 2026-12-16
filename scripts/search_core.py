@@ -290,9 +290,9 @@ def can_use_prepared_scope_counts(query, criterion, project_id, include_empty, f
     """Only criterion-level predicates can be applied to prepared response totals."""
     if query or project_id is not None:
         return False
-    # Explicit populated criteria can use the criterion index for both totals,
+    # Populated criterion/category selections use the criterion index for both totals,
     # avoiding existence probes through every project's unrelated responses.
-    if criterion is not None and not include_empty:
+    if not include_empty and (criterion is not None or filters.get("category") is not None):
         return False
     if any(value is not None and key not in {"track", "level", "series_levels", "category"}
            for key, value in filters.items()):

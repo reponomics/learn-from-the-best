@@ -96,30 +96,35 @@ class DefaultCountTests(unittest.TestCase):
         self.assertEqual(count_summary(self.connection, '', include_empty=True, track='metal'),
                          {'total': 5, 'projects_total': 3})
 
-    def test_sparse_populated_criteria_fit_a_bounded_query_budget(self):
+    def test_sparse_populated_selections_fit_a_bounded_query_budget(self):
         self.connection.executemany('INSERT INTO projects (id) VALUES (?)',
                                     ((project,) for project in range(1, 3001)))
         rows = [(project, f'unrelated_{index}', 'Evidence', 'evidence')
                 for project in range(1, 3001) for index in range(4)]
         rows.extend([(1, 'build_reproducible', 'Evidence', 'evidence'),
                      (1, 'dynamic_analysis', 'Evidence', 'evidence'),
-                     (2, 'dynamic_analysis', 'Evidence', 'evidence')])
+                     (2, 'dynamic_analysis', 'Evidence', 'evidence'),
+                     (1, 'OSPS-AC-01.01', 'Evidence', 'evidence'),
+                     (1, 'osps_ac_02_01', 'Evidence', 'evidence'),
+                     (2, 'osps_ac_01_01', 'Evidence', 'evidence')])
         self.connection.executemany(
             'INSERT INTO justifications (project_id,criterion,text,search_text) VALUES (?,?,?,?)', rows)
         refresh_default_counts(self.connection)
 
-        for criterion, expected in (
-            ('build_reproducible', {'total': 1, 'projects_total': 1}),
-            (('build_reproducible', 'dynamic_analysis'), {'total': 3, 'projects_total': 2}),
+        for filters, expected in (
+            ({'criterion': 'build_reproducible'}, {'total': 1, 'projects_total': 1}),
+            ({'criterion': ('build_reproducible', 'dynamic_analysis')}, {'total': 3, 'projects_total': 2}),
+            ({'category': 'baseline:Access Control'}, {'total': 3, 'projects_total': 2}),
+            ({'category': ('baseline:Access Control', 'Access Control')}, {'total': 3, 'projects_total': 2}),
         ):
-            with self.subTest(criterion=criterion):
+            with self.subTest(**filters):
                 # A sparse selection should not inspect every project's unrelated
                 # responses. Count SQLite instructions, independently of host speed.
                 budget = iter([0] * 20)
                 self.connection.set_progress_handler(lambda budget=budget: next(budget, 1), 1000)
                 try:
                     self.assertEqual(count_summary(
-                        self.connection, '', criterion=criterion,
+                        self.connection, '', **filters,
                         series_levels=('silver,gold', 'all')), expected)
                 finally:
                     self.connection.set_progress_handler(None, 0)
