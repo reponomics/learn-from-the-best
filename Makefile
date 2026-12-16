@@ -24,6 +24,15 @@ ROUNDS ?= 2
 HTTP_REPORT ?= benchmarks/http.json
 PROJECT_REPORT ?= benchmarks/project-queries.json
 TRACK_REPORT ?= benchmarks/tracks.json
+DIAG_IMAGE ?= best-practices-data:diagnostics
+DIAG_PLATFORM ?= linux/amd64
+DIAG_CPUS ?= 1
+DIAG_MEMORY ?= 512m
+DIAG_REF ?=
+DIAG_SCENARIO ?=
+DIAG_QUERY ?=
+DIAG_REPORT ?= output/diagnostics/timeouts.json
+DIAG_EXPECT_TIMEOUT ?= false
 SNAPSHOT_DIR ?= data/raw/daily
 REFRESH_REPORT ?= data/refresh-report.json
 COUNT_REPORT ?= $(dir $(SNAPSHOT))count-check.json
@@ -299,3 +308,17 @@ index-catalog: catalog-check ## Update criterion definitions and categories in D
 .PHONY: index-counts
 index-counts: ## Refresh prepared default and criterion totals in an existing search index
 	$(PYTHON) scripts/default_counts.py --database "$(DATABASE)"
+
+.PHONY: diagnostic-build diagnose-timeouts
+diagnostic-build: ## Build the deployment-matched runtime for local timeout diagnostics
+	$(DOCKER) build --platform "$(DIAG_PLATFORM)" -f docker/diagnostics.Dockerfile -t "$(DIAG_IMAGE)" .
+
+diagnose-timeouts: ## Measure checkbox HTTP queries in constrained containers; configure DIAG_CPUS, DIAG_REF, DIAG_QUERY
+	$(PYTHON) scripts/diagnose_timeouts.py --docker "$(DOCKER)" --image "$(DIAG_IMAGE)" \
+		--database "$(DATABASE)" \
+		--platform "$(DIAG_PLATFORM)" --cpus "$(DIAG_CPUS)" --memory "$(DIAG_MEMORY)" \
+		--rounds "$(ROUNDS)" --output "$(DIAG_REPORT)" \
+		$(if $(DIAG_REF),--ref "$(DIAG_REF)",) \
+		$(if $(DIAG_SCENARIO),--scenario "$(DIAG_SCENARIO)",) \
+		$(if $(DIAG_QUERY),--query "$(DIAG_QUERY)",) \
+		$(if $(filter true,$(DIAG_EXPECT_TIMEOUT)),--expect-timeout,)
