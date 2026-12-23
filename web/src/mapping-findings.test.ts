@@ -144,7 +144,7 @@ describe('mapping findings view', () => {
     const wrapper = start()
     expect(wrapper.get('[role="status"]').text()).toContain('Reading the mapping analysis')
     await flushPromises()
-    expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 10:01 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:00:00 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:18:33 UTC')
+    expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 10:01:02 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:00:00 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:18:33 UTC')
     expect(wrapper.text()).toContain('14 mapped criterion pairs across 956 assessments')
     expect(wrapper.get('[data-testid="mapping-row"]').text()).toContain('OSPS-license')
     expect(wrapper.get('[data-testid="mapping-sort-comparable"]').attributes('aria-sort')).toBe('descending')

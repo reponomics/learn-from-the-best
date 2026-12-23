@@ -96,7 +96,7 @@ describe('short language finding', () => {
     expect(wrapper.get('#language-comparison-title').text()).toBe('Compare a language')
     expect(wrapper.get('[data-testid="language-badge-silver"]').text()).toContain('55.1%')
     expect(wrapper.get('[data-testid="language-badge-silver"]').text()).toContain('223 of 405')
-    expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 10:01 UTC')
+    expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 10:01:02 UTC')
     expect(wrapper.text()).toContain('including those with no language entry')
     expect(wrapper.find('table').exists()).toBe(false)
     expect(wrapper.find('[data-testid="language-evidence"]').exists()).toBe(false)

@@ -76,7 +76,7 @@ describe('mention findings view', () => {
     expect(wrapper.find('[data-testid="mention-scope"]').exists()).toBe(false)
     expect(wrapper.findAllComponents(FindingSelect).find(control => control.attributes('data-testid') === 'mention-metric')!.props()).toMatchObject({ options: [{ value: 'responses' }, { value: 'projects' }] })
     expect(wrapper.get('[data-testid="mention-count-note"]').text()).toContain('Each response from another project counts once')
-    expect(wrapper.text()).toContain('523,293 nonblank responses'); expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 10:01 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:00:00 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:18:33 UTC')
+    expect(wrapper.text()).toContain('523,293 nonblank responses'); expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 10:01:02 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:00:00 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:18:33 UTC')
     expect(wrapper.findAll('[data-testid="mention-row"]')).toHaveLength(FINDING_TABLE_LIMITS.mentions)
     await wrapper.get('[data-testid="mention-show-all"]').trigger('click'); expect(wrapper.findAll('[data-testid="mention-row"]')).toHaveLength(data.projects.length)
     await wrapper.get('[data-testid="mention-show-all"]').trigger('click')

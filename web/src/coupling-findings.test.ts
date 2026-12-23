@@ -74,7 +74,7 @@ describe('coupling view', () => {
   })
   it('explains support and association, updates every selection, and shows all returned rows', async () => {
     const wrapper = start(); expect(wrapper.text()).toContain('Reading the coupling analysis'); await flushPromises()
-    expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 10:01 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:00:00 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:18:33 UTC'); expect(wrapper.text()).toContain('900 eligible criterion pairs')
+    expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 10:01:02 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:00:00 UTC'); expect(wrapper.text()).toContain('1 Dec 2026, 04:18:33 UTC'); expect(wrapper.text()).toContain('900 eligible criterion pairs')
     expect(wrapper.findAll('[data-testid="coupling-row"]')).toHaveLength(FINDING_TABLE_LIMITS.coupling)
     await wrapper.get('[data-testid="coupling-show-all"]').trigger('click'); expect(wrapper.findAll('[data-testid="coupling-row"]')).toHaveLength(data.pairs.length)
     await wrapper.get('[data-testid="coupling-show-all"]').trigger('click')

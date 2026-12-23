@@ -49,9 +49,9 @@ watch(() => props.study, study => { if (study !== 'overview') visited.value[stud
 <style scoped>
 .findings-workspace { background: var(--rr-surface); border: 1px solid var(--rr-line); border-radius: var(--card-radius); }
 .study-navigation { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--rr-line); background: var(--rr-blue-50); }
-.study-navigation a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; color: var(--rr-muted); text-decoration: none; font: var(--type-caption); }
+.study-navigation a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; border-bottom: 1px solid transparent; color: var(--rr-muted); text-decoration: none; font: var(--type-caption); }
 .study-navigation a span { font-size: .625rem; font-variant-numeric: tabular-nums; }
-.study-navigation a[aria-current], .study-navigation a:hover { color: var(--rr-accent); text-decoration: underline; text-underline-offset: 6px; }
+.study-navigation a[aria-current], .study-navigation a:hover { color: var(--rr-accent); border-bottom-color: currentColor; }
 .study-navigation a[aria-current] { font-weight: 700; }
 .study-selector { display: none; align-items: center; flex-wrap: wrap; gap: var(--space-4); margin: 0 var(--space-5); padding: var(--space-4) 0; border-bottom: 1px solid var(--rr-line); }
 .study-selector label { font: 600 .875rem/1.4 var(--font-control); color: var(--rr-muted); }
