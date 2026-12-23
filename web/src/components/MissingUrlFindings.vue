@@ -75,7 +75,7 @@ const levelLabel = (value: string) => languageLevels.find(item => item.value ===
 
       <section class="url-explorer" aria-labelledby="url-ranking-title">
         <div class="ranking-heading"><h3 id="url-ranking-title">Most common missing links</h3><label>Next badge<FindingSelect id="url-level-select" label="Next badge" data-testid="url-level-select" v-model="level" :options="languageLevels" /></label></div>
-        <p class="figure-note" data-testid="url-ranking-caption">In-progress assessments targeting {{ levelLabel(level) }} · Up to five criteria · An assessment may appear in several rows</p>
+        <p class="figure-note" data-testid="url-ranking-caption">In-progress assessments targeting {{ levelLabel(level) }} · Top five criteria · An assessment may appear in several rows</p>
         <ol v-if="leadingRows.length" class="criterion-rows">
           <li v-for="row in leadingRows" :key="`${row.level}-${row.criterion}`" data-testid="url-criterion-row" :data-criterion="row.criterion">
             <div class="criterion-name"><span class="badge-label">{{ levelLabel(row.level) }}</span><i>{{ criterionLabel(row.criterion) }}</i><CriterionDetails :criterion="row.criterion" :level="row.level" /><a class="explore-link" data-testid="url-responses" aria-describedby="url-response-scope" :aria-label="`Explore responses for ${criterionLabel(row.criterion)} at ${levelLabel(row.level)}`" :href="sharedSearchHash(missingUrlResponseSearch(row.level, row.criterion))" @click.exact.prevent="emit('responses', missingUrlResponseSearch(row.level, row.criterion))">Explore responses →</a></div>

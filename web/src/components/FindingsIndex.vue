@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import AnimatedDisclosure from './AnimatedDisclosure.vue'
 import { visibleFindingStudies } from '../finding-studies'
 import { projectMethodologyUrl, projectRepositoryUrl } from '../project-links'
 </script>
@@ -22,13 +21,8 @@ import { projectMethodologyUrl, projectRepositoryUrl } from '../project-links'
         </li>
       </ul>
     </nav>
-    <aside data-testid="findings-methodology" class="index-method" aria-labelledby="index-method-title">
-      <div><p class="eyebrow">Reading the findings</p><h3 id="index-method-title">Patterns, with context.</h3></div>
-      <div><p>These studies describe patterns in recorded assessments, not ratings of individual projects. Analyses are recalculated as the data changes; source-level evidence is deliberately limited.</p><p>Explore the <a data-testid="project-repository-link" :href="projectRepositoryUrl" target="_blank" rel="noopener noreferrer">analysis code</a> and our <a data-testid="project-methodology-link" :href="projectMethodologyUrl" target="_blank" rel="noopener noreferrer">methodology and limitations</a>.</p>
-        <AnimatedDisclosure label="About the research approach">
-          <p><strong>Methodology:</strong> Each study addresses an intuitive question regarding the Best Practices dataset, and applies a data-driven analysis that attempts to address that question. The findings are, in general, meant to provide insight into the demographic trends that are discernible in the data; they are not meant to highlight specific positive or negative qualities of individual projects. For this reason, we have decided to omit the specific projects or responses whose captured data informs the analysis. Each finding is produced by a script that can be run against the dataset, and which is reviewable at the project <a :href="projectRepositoryUrl" target="_blank" rel="noopener noreferrer">repository</a>. The findings are recalculated on a regular basis. Therefore, if one wishes to replicate these findings, a close approximation can be achieved by downloading the dataset from the upstream repository, and running the relevant script ("approximate" only because the dataset will likely have changed if it is downloaded again). We acknowledge that this falls short of a fully reproducible analysis. For more information about this decision, see the <a :href="projectMethodologyUrl" target="_blank" rel="noopener noreferrer"><code>METHODOLOGY.md</code></a> document in this project's repository.</p>
-        </AnimatedDisclosure>
-      </div>
+    <aside data-testid="findings-methodology" class="index-method" aria-label="Methodology">
+      <p><strong>Methodology:</strong> Each study addresses an intuitive question regarding the Best Practices dataset, and applies a data-driven analysis to it. The scripts that are used to generate these findings can be found in this project's <a data-testid="project-repository-link" :href="projectRepositoryUrl" target="_blank" rel="noopener noreferrer">GitHub repository</a>, and the findings are recalculated on a regular basis. If one wishes to replicate the findings, a close approximation can be achieved by downloading the data using the export script provided in the <a href="https://github.com/ossf/best-practices-badge" target="_blank" rel="noopener noreferrer">best-practices-badge repository</a>, and running the relevant analysis script. The data may have changed since the current findings were published. More information about the methodology may be found in <a data-testid="project-methodology-link" :href="projectMethodologyUrl" target="_blank" rel="noopener noreferrer">our repository's documentation</a>.</p>
     </aside>
   </section>
 </template>
@@ -47,14 +41,11 @@ h3 { margin: 0 0 var(--space-3); font: var(--type-heading); text-wrap: balance; 
 .study-entry > p { margin: 0 0 var(--space-5); max-width: 55ch; font: var(--type-helper); color: var(--rr-muted); }
 .study-entry-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: auto; padding-top: var(--space-4); border-top: 1px solid var(--rr-line); font: var(--type-caption); color: var(--rr-accent); }
 .study-arrow { font-size: 1.25rem; }
-.index-method { display: grid; grid-template-columns: 1fr 2fr; gap: var(--space-6); margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--rr-line-strong); }
+.index-method { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--rr-line-strong); }
 .index-method p { margin: 0 0 var(--space-3); max-width: 70ch; color: var(--rr-muted); }
-.index-method :deep(summary) { color: var(--rr-accent); }
-.index-method .animated-disclosure p { margin-top: var(--space-3); }
 @media (max-width: 700px) {
   .findings-index { padding: var(--space-5) var(--space-4); }
-  ul, .index-method { grid-template-columns: 1fr; }
-  .index-method { gap: var(--space-2); }
+  ul { grid-template-columns: 1fr; }
   .study-entry { padding: var(--space-5); }
   .study-kicker { margin-bottom: var(--space-4); }
 }

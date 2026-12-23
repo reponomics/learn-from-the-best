@@ -201,20 +201,16 @@ function groupHeading(index: number): string {
       <p>Application: <a data-testid="footer-app-license" :href="`${projectRepositoryUrl}/blob/main/LICENSE`" target="_blank" rel="noopener noreferrer">MIT License</a> · Copyright (c) 2026 Reponomics</p>
     </footer>
     <ElDialog @closed="aboutLauncher?.ref?.focus()" data-testid="about-dialog" v-model="about" title="About the data" class="about-dialog" header-class="about-header" body-class="about-body" width="min(700px, calc(100vw - 32px))" align-center append-to-body destroy-on-close>
-      <p class="about-lede">Explore what open source projects report about the way they build, maintain, and secure their software.</p>
-      <section class="about-section">
-        <h3>A public archive and research collection</h3>
-        <p>We retrieve assessments from the OpenSSF Best Practices badge public API and make them searchable, alongside studies of patterns across the dataset. This is an independent community project by Reponomics, with no affiliation with or endorsement by OpenSSF or the Best Practices contributors.</p>
-      </section>
+      <p>The data shown here is a snapshot of public assessments retrieved through the OpenSSF Best Practices badge API. The brief studies analyze patterns within this dataset.</p>
       <section class="about-section about-context">
         <h3>Read patterns in context</h3>
-        <p>We aim to refresh the dataset daily, on a best-effort basis. Captured responses can differ from the latest submissions at bestpractices.dev. The retrieval times below describe the data available here.</p>
-        <p>These records should not be used to judge the security posture or overall quality of individual projects or authors. We encourage questions about broader trends and design the analyses to avoid disproportionate attention to perceived positive or negative qualities of individual projects.</p>
+        <p>We aim to refresh the snapshot daily. Captured responses can differ from the latest submissions at bestpractices.dev. The retrieval times below describe the data available here.</p>
+        <p>These records should not be used to judge the security posture or overall quality of individual projects or authors.</p>
       </section>
       <section class="about-section">
-        <h3>Open methods, shared questions</h3>
+        <h3>Methods and feedback</h3>
         <p>Explore our <a :href="projectMethodologyUrl" target="_blank" rel="noopener noreferrer">methodology</a> and <a :href="projectRepositoryUrl" target="_blank" rel="noopener noreferrer">source code</a>, or <a :href="`${projectRepositoryUrl}/issues`" target="_blank" rel="noopener noreferrer">suggest a research question</a>. Contributions and discoveries are welcome.</p>
-        <p>We are grateful to the OpenSSF Best Practices badge contributors for making their data available for reuse. Licensing and attribution are recorded below.</p>
+        <p>This is an independent community resource, not endorsed by OpenSSF or the Best Practices contributors. We are grateful to the Best Practices badge contributors for making their data available for reuse. Licensing and attribution are recorded below.</p>
       </section>
 
       <div class="about-details" data-testid="about-details">

@@ -10,10 +10,9 @@ describe('data provenance', () => {
       acquisition_completed_at: '2026-12-02T00:45:12+02:00',
       analysis_completed_at: '2026-12-03T11:05:30Z',
     } } })
-    expect(wrapper.get('[data-testid="disclosure-toggle"]').element.tagName).toBe('SUMMARY')
-    expect(wrapper.get('details').attributes('open')).toBeUndefined()
+    expect(wrapper.find('details').exists()).toBe(false)
     for (const [id, label, datetime] of [
-      ['analysis-time', '3 Dec 2026, 11:05 UTC', '2026-12-03T11:05:30.000Z'],
+      ['analysis-time', '3 Dec 2026, 11:05:30 UTC', '2026-12-03T11:05:30.000Z'],
       ['retrieval-start', '1 Dec 2026, 22:30:00 UTC', '2026-12-01T22:30:00.000Z'],
       ['retrieval-end', '1 Dec 2026, 22:45:12 UTC', '2026-12-01T22:45:12.000Z'],
     ]) {
@@ -22,7 +21,7 @@ describe('data provenance', () => {
       expect(time.attributes('datetime')).toBe(datetime)
     }
     await wrapper.setProps({ timing: { analysis_completed_at: '2026-12-04T10:00:00Z' } })
-    expect(wrapper.get('[data-testid="analysis-time"]').get('time').text()).toBe('4 Dec 2026, 10:00 UTC')
+    expect(wrapper.get('[data-testid="analysis-time"]').get('time').text()).toBe('4 Dec 2026, 10:00:00 UTC')
     for (const id of ['retrieval-start', 'retrieval-end']) expect(wrapper.get(`[data-testid="${id}"]`).find('time').exists()).toBe(false)
   })
 

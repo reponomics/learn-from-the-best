@@ -88,7 +88,7 @@ describe('missing URL finding', () => {
       expect(row.findAll('[data-testid="url-assessment-dot"]')).toHaveLength(count)
       expect(row.find('[data-testid="url-badge-bar"]').exists()).toBe(false)
     }
-    expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 20:30 UTC')
+    expect(wrapper.get('[data-testid="data-provenance"]').text()).toContain('3 Dec 2026, 20:30:00 UTC')
     expect(wrapper.text()).not.toContain('hidden-snapshot-hash')
     expect(wrapper.text()).not.toContain('hidden-generation-value')
     expect(wrapper.get('[data-testid="url-responses"]').attributes('href')).toMatch(/^#responses\?search=1&/)
