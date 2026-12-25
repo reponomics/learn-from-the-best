@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from email.utils import formatdate
 from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError, URLError
@@ -67,7 +68,7 @@ class CatalogRefreshTests(unittest.TestCase):
 
     def test_failed_fetch_or_generation_preserves_existing_catalog(self):
         previous = self.existing_catalog()
-        for failure in (URLError("offline"), TimeoutError(), ValueError("Invalid YAML")):
+        for failure in (URLError("offline"), TimeoutError(), ValueError("Invalid YAML"), RuntimeError("Retries exhausted")):
             with self.subTest(failure=failure), patch("refresh_catalog.generate_snapshot", side_effect=failure):
                 with self.assertRaises(type(failure)):
                     refresh.refresh_catalog(self.output, self.client)
@@ -186,12 +187,72 @@ class GitHubCatalogTests(unittest.TestCase):
                 with self.assertRaises((ValueError, KeyError)):
                     client.production_revision()
 
-    def test_missing_upstream_file_and_http_failures_are_not_silently_ignored(self):
-        for status in (401, 403, 404, 429, 500):
+    def test_permanent_http_failures_report_the_url_without_retrying(self):
+        for status in (401, 403, 404):
             failure = HTTPError("https://example.com", status, "failed", {}, None)
-            with self.subTest(status=status), patch("refresh_catalog.urlopen", side_effect=failure), patch("refresh_catalog.time.sleep"):
-                with self.assertRaises(HTTPError):
+            with self.subTest(status=status), patch("refresh_catalog.urlopen", side_effect=failure) as fetch, \
+                    patch("refresh_catalog.time.sleep") as sleep:
+                with self.assertRaisesRegex(RuntimeError, f"HTTP {status}.*LICENSE.*attempt 1/3"):
                     refresh.GitHub().source_file(SHA, "LICENSE")
+            self.assertEqual(fetch.call_count, 1)
+            self.assertEqual([call.args for call in sleep.call_args_list], [(0.5,)])
+
+    def test_transient_http_errors_recover_with_backoff_and_visible_diagnostics(self):
+        for status in (429, 500, 502, 503, 504):
+            failures = [HTTPError("https://example.com", status, "failed", {}, None) for _ in range(2)]
+            response = io.BytesIO(b"catalog source")
+            response.headers = {}
+            errors = io.StringIO()
+            with self.subTest(status=status), patch("refresh_catalog.urlopen", side_effect=[*failures, response]) as fetch, \
+                    patch("refresh_catalog.time.sleep") as sleep, redirect_stderr(errors):
+                self.assertEqual(refresh.GitHub().source_file(SHA, "LICENSE"), b"catalog source")
+            self.assertEqual(fetch.call_count, 3)
+            self.assertTrue(all(call.args[0].full_url.endswith(f"/{SHA}/LICENSE") for call in fetch.call_args_list))
+            self.assertEqual([call.args for call in sleep.call_args_list], [(0.5,), (2,), (0.5,), (4,), (0.5,)])
+            self.assertIn(f"HTTP {status}", errors.getvalue())
+            self.assertIn("LICENSE", errors.getvalue())
+            self.assertIn("attempt 2/3", errors.getvalue())
+
+    def test_retry_after_seconds_and_http_date_are_respected(self):
+        for value in ("7", formatdate(1_700_000_007, usegmt=True)):
+            failure = HTTPError("https://example.com", 503, "busy", {"Retry-After": value}, None)
+            response = io.BytesIO(b"source")
+            response.headers = {}
+            with self.subTest(value=value), patch("refresh_catalog.urlopen", side_effect=[failure, response]), \
+                    patch("refresh_catalog.time.sleep") as sleep, patch("refresh_catalog.time.time", return_value=1_700_000_000), \
+                    redirect_stderr(io.StringIO()):
+                self.assertEqual(refresh.GitHub().source_file(SHA, "LICENSE"), b"source")
+            self.assertEqual([call.args for call in sleep.call_args_list], [(0.5,), (7,), (0.5,)])
+
+    def test_transient_failure_stops_after_three_attempts(self):
+        failures = [HTTPError("https://example.com", 503, "Backend.max_conn reached", {}, None) for _ in range(3)]
+        with patch("refresh_catalog.urlopen", side_effect=failures) as fetch, patch("refresh_catalog.time.sleep") as sleep, \
+                redirect_stderr(io.StringIO()):
+            with self.assertRaisesRegex(RuntimeError, "HTTP 503.*Backend.max_conn reached.*LICENSE.*attempt 3/3"):
+                refresh.GitHub().source_file(SHA, "LICENSE")
+        self.assertEqual(fetch.call_count, 3)
+        self.assertEqual([call.args for call in sleep.call_args_list], [(0.5,), (2,), (0.5,), (4,), (0.5,)])
+
+    def test_retry_after_exceeding_budget_fails_without_retrying_early(self):
+        failure = HTTPError("https://example.com", 503, "busy", {"Retry-After": "120"}, None)
+        with patch("refresh_catalog.urlopen", side_effect=failure) as fetch, patch("refresh_catalog.time.sleep") as sleep:
+            with self.assertRaisesRegex(RuntimeError, "LICENSE.*retry delay exceeds.*90s"):
+                refresh.GitHub().source_file(SHA, "LICENSE")
+        self.assertEqual(fetch.call_count, 1)
+        self.assertEqual([call.args for call in sleep.call_args_list], [(0.5,)])
+
+    def test_elapsed_budget_and_network_errors_report_the_request(self):
+        with patch("refresh_catalog.time.monotonic", side_effect=[0, 91]), patch("refresh_catalog.time.sleep"), \
+                patch("refresh_catalog.urlopen") as fetch:
+            with self.assertRaisesRegex(RuntimeError, "budget exhausted.*LICENSE"):
+                refresh.GitHub().source_file(SHA, "LICENSE")
+        fetch.assert_not_called()
+        for failure in (URLError("offline"), TimeoutError("timed out")):
+            with self.subTest(failure=failure), patch("refresh_catalog.urlopen", side_effect=failure) as fetch, \
+                    patch("refresh_catalog.time.sleep"):
+                with self.assertRaisesRegex(RuntimeError, "Network error fetching.*LICENSE"):
+                    refresh.GitHub().source_file(SHA, "LICENSE")
+            self.assertEqual(fetch.call_count, 1)
 
     def test_exhausted_rate_limit_and_oversized_response_fail(self):
         response = io.BytesIO(b"{}")

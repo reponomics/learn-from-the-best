@@ -9,7 +9,9 @@ import sys
 import tempfile
 import time
 from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +20,43 @@ UPSTREAM_URL = f"https://github.com/{UPSTREAM}"
 SOURCE_FILES = ("criteria/criteria.yml", "criteria/baseline_criteria.yml", "config/locales/en.yml", "LICENSE")
 OUTPUT_FILES = ("criteria.json", "source.json", "LICENSE.txt")
 LEVELS = {"passing", "silver", "gold", "baseline-1", "baseline-2", "baseline-3"}
+REQUEST_ATTEMPTS = 3
+REQUEST_BUDGET = 90
+RETRYABLE_HTTP = {429, 500, 502, 503, 504}
+
+
+def retry_delay(error, attempt):
+    value = error.headers.get("Retry-After", "")
+    try:
+        delay = float(value)
+    except ValueError:
+        try:
+            delay = parsedate_to_datetime(value).timestamp() - time.time()
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            delay = 0
+    return max(2 ** attempt, delay)
+
+
+def retry_http_error(error, url, attempt, deadline):
+    message = f"HTTP {error.code}: {error.reason} fetching {url} (attempt {attempt}/{REQUEST_ATTEMPTS})"
+    if error.code not in RETRYABLE_HTTP or attempt == REQUEST_ATTEMPTS:
+        raise RuntimeError(message) from error
+    delay = retry_delay(error, attempt)
+    if time.monotonic() + delay + 0.5 >= deadline:
+        raise RuntimeError(f"{message}; retry delay exceeds the remaining {REQUEST_BUDGET}s request budget") from error
+    print(f"Catalog request retry: {message}; retrying in {delay:g}s", file=sys.stderr)
+    time.sleep(delay)
+
+
+def read_response(request, timeout):
+    with urlopen(request, timeout=timeout) as response:
+        if response.headers.get("X-RateLimit-Remaining") == "0":
+            raise RuntimeError("GitHub API rate limit exhausted; retry after reset "
+                               + response.headers.get("X-RateLimit-Reset", "(see GitHub)"))
+        content = response.read(5_000_001)
+    if len(content) > 5_000_000:
+        raise ValueError("Upstream response exceeded 5 MB")
+    return content
 
 
 def commit_sha(value):
@@ -38,15 +77,21 @@ class GitHub:
             headers.update({"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
             if self.token:
                 headers["Authorization"] = f"Bearer {self.token}"
-        time.sleep(0.5)
-        with urlopen(Request(url, headers=headers), timeout=30) as response:
-            if response.headers.get("X-RateLimit-Remaining") == "0":
-                raise RuntimeError("GitHub API rate limit exhausted; retry after reset "
-                                   + response.headers.get("X-RateLimit-Reset", "(see GitHub)"))
-            content = response.read(5_000_001)
-        if len(content) > 5_000_000:
-            raise ValueError("Upstream response exceeded 5 MB")
-        return content
+        request = Request(url, headers=headers)
+        deadline = time.monotonic() + REQUEST_BUDGET
+        for attempt in range(1, REQUEST_ATTEMPTS + 1):
+            time.sleep(0.5)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise RuntimeError(f"Request budget exhausted fetching {url}")
+            try:
+                return read_response(request, min(30, remaining))
+            except HTTPError as error:
+                error.close()
+                retry_http_error(error, url, attempt, deadline)
+            except (URLError, TimeoutError) as error:
+                raise RuntimeError(f"Network error fetching {url}: {error}") from error
+        raise AssertionError("Catalog retry limit did not stop the request")
 
     def production_revision(self):
         ref = json.loads(self.request(f"https://api.github.com/repos/{UPSTREAM}/git/ref/heads/production"))

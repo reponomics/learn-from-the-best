@@ -6,7 +6,6 @@ Operational reference for maintainers.
 
 The ruleset configuration requires these GitHub Actions checks:
 
-- `Python 3.12 — lint, types, tests and coverage`
 - `Python 3.13 — lint, types, tests and coverage`
 - `TypeScript and Vue — lint, types, tests, coverage and build`
 - `OSV scan`, `CodeQL scan`, and `zizmor scan`

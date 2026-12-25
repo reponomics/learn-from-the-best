@@ -13,7 +13,7 @@ Thank you for taking the time to contribute to this project, and for reading thi
 
 ## Set up local data and run the application
 
-Use Python 3.12 or later and Node 24 with npm. For the time being, development processes require you to download the full BadgeApp (bestpractices.dev) dataset, which is over 200MB. It takes about 15 minutes to retrieve the full dataset, as requests are spaced at least one second apart. The following commands handle installation of the projects development dependencies, and retrieval of the upstream dataset. From the repository root:
+Use Python 3.13 and Node 24 with npm. The Makefile creates `venv` with `python3.13`; set `PYTHON_BOOTSTRAP` to the interpreter path if needed. For the time being, development processes require you to download the full BadgeApp (bestpractices.dev) dataset, which is over 200MB. It takes about 15 minutes to retrieve the full dataset, as requests are spaced at least one second apart. The following commands handle installation of the projects development dependencies, and retrieval of the upstream dataset. From the repository root:
 
 ```sh
 make setup-dev
