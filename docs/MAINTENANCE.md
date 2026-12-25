@@ -6,13 +6,18 @@ Operational reference for maintainers.
 
 The ruleset configuration requires these GitHub Actions checks:
 
-- `Python 3.12 — lint, types, tests and coverage`
 - `Python 3.13 — lint, types, tests and coverage`
 - `TypeScript and Vue — lint, types, tests, coverage and build`
 - `OSV scan`, `CodeQL scan`, and `zizmor scan`
 - `Fuzz project_conditions` and `Fuzz origin_auth`
 
 The `quality / …` deployment variants do not run on PRs and must not be required. Scanner completion checks verify execution; code-scanning requirements for `CodeQL`, `osv-scanner`, and `zizmor` enforce the selected alert thresholds. Tools become selectable after uploading SARIF. Scorecard and Codecov comparisons remain informational.
+
+## Dependency maintenance
+
+Update each Dependabot branch by merging the current `main` into it. Wait for all reported checks to finish successfully, apart from explicitly inapplicable jobs such as the full OSV scan on a PR. Approve the tested commit without review text or inline comments, then squash merge it.
+
+After each merge, wait for the workflows on that exact new `main` commit to finish before merging another PR or deploying. Investigate failures first; one retry of an affected job is appropriate for an identified transient infrastructure error. A failed test needs diagnosis rather than repeated retries. For dependency-only deployments, use the captured-data workflow with Findings recalculation disabled to reuse the deployed capture, catalog, and Findings.
 
 ## Reports and services
 

@@ -1,6 +1,6 @@
 -r requirements-catalog.txt
 # Quality tools and resolved dependencies, verified on PyPI 2026-11-30.
-# Hashes include every published distribution for cross-platform Python 3.12/3.13 installs.
+# Hashes include every published distribution for cross-platform Python 3.13 installs.
 # Runtime requirements remain separate in requirements-service.txt.
 coverage==7.18.0 \
     --hash=sha256:019291ddc4e663c4e3c9ca2e93b4928333d117019c9760b827b287dd8f88e1c2 \

@@ -1,4 +1,4 @@
-PYTHON_BOOTSTRAP ?= python3
+PYTHON_BOOTSTRAP ?= python3.13
 PYTHON ?= venv/bin/python
 SNAPSHOT ?= $(SNAPSHOT_DIR)/projects.json
 DATABASE ?= data/search.sqlite
